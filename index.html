@@ -141,6 +141,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
   .touchui .right{top:auto;bottom:320px}
 }
 @media (max-height:420px){.touchui .right{top:44px}.touchui .bottom{bottom:116px}}
+.touchui #stick{opacity:.45;transition:opacity .15s}.touchui #stick.live{opacity:1}
 </style>
 </head>
 <body>
@@ -1393,7 +1394,14 @@ const stick = $('stick'), knob = $('knob'); let sid = null;
 function moveStick(e){ const r = stick.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const m = Math.hypot(dx, dy), max = r.width / 2 - 10; if (m > max){ dx *= max / m; dy *= max / m; } joy = {x:dx / max, y:dy / max}; knob.style.transform = `translate(${dx}px,${dy}px)`; }
 stick.addEventListener('pointerdown', e => { sid = e.pointerId; try { stick.setPointerCapture(sid); } catch(_){} moveStick(e); });
 stick.addEventListener('pointermove', e => { if (e.pointerId === sid) moveStick(e); });
-const endStick = () => { sid = null; joy = {x:0, y:0}; knob.style.transform = ''; }; stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
+// floating stick: appears wherever the left thumb touches down
+function placeStick(x, y){ const w = stick.offsetWidth || 96; stick.style.left = Math.max(4, x - w / 2) + 'px'; stick.style.top = Math.max(4, Math.min(innerHeight - w - 4, y - w / 2)) + 'px'; stick.style.bottom = 'auto'; stick.classList.add('live'); }
+const endStick = e => { if (e && e.pointerId !== undefined && e.pointerId !== sid) return; sid = null; joy = {x:0, y:0}; knob.style.transform = ''; stick.classList.remove('live'); stick.style.left = stick.style.top = stick.style.bottom = ''; };
+stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
+canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || e.clientX >= innerWidth * .45 || sid !== null || !S.run) return; sid = e.pointerId; try { canvas.setPointerCapture(sid); } catch(_){} placeStick(e.clientX, e.clientY); moveStick(e); });
+addEventListener('pointermove', e => { if (sid !== null && e.pointerId === sid && e.target !== stick) moveStick(e); });
+addEventListener('pointerup', e => { if (sid !== null && e.pointerId === sid) endStick(e); });
+addEventListener('pointercancel', e => { if (sid !== null && e.pointerId === sid) endStick(e); });
 $('gallopBtn').addEventListener('pointerdown', e => { e.preventDefault(); gallopTouch = true; $('gallopBtn').classList.add('on'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('gallopBtn').addEventListener(ev, () => $('gallopBtn').classList.remove('on')));
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('aimBtn').addEventListener(ev, () => { W.aim = false; $('aimBtn').classList.remove('on'); }));
 $('aimBtn').addEventListener('pointerdown', e => { e.preventDefault(); W.aim = true; $('aimBtn').classList.add('on'); });
