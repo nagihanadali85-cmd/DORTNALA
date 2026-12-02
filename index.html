@@ -184,7 +184,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
   <div class="card">
     <p style="letter-spacing:.2em;font-weight:700">— TELGRAF —</p>
     <h1>Vahşi Batı: Dörtnala</h1>
-    <p>Kızıl Kaya kasabasının postacısısın. Torbayı al, mektupları çiftliğe, madene, kampa ve istasyona ulaştır, kasabaya dön. Çölde haydut çeteleri dolaşıyor; kasabalılara dokunursan şerif yardımcıları peşine düşer.</p>
+    <p>Kasabanın postacısısın. Torbayı al, mektupları çiftliğe, madene, kampa ve istasyona ulaştır, kasabaya dön. Çölde haydut çeteleri dolaşıyor; kasabalılara dokunursan şerif yardımcıları peşine düşer.</p>
     <div class="keys">
       <span>W / ↑</span><span>İlerle (basılı tut: tırıs, sonra eşkin)</span>
       <span>Shift</span><span>Dörtnala (atın nefesi biter)</span>
@@ -254,13 +254,17 @@ const MAPS = {
   bataklik:{name:'Kara Bataklık', sub:'Su, sazlık, sis', fog:[0x8a9478, 45, 300], sky:[0x5a6a70, 0x9aa48c, 0xc0c4a8], glow:[.8, .8, .6], hemi:[0xd8e0c0, 0x3a4028, .72], sun:[0xfff0c8, .9], ground:[0x3e3a22, 0x6a6a3a, 0x4a4a28], mesa:[0x4a4a3a, 0x5a5a44, 0x3a3a2a], plant:'cypress', rock:0x5a5a4a, bush:0x4a5a2a, tumble:false, exp:.86, water:.45},
   orman:{name:'Kızılçam Ormanı', sub:'Sık orman, dere, ayılar', fog:[0x6f8266, 35, 230], sky:[0x4a6a90, 0x8aa290, 0x9aa88a], glow:[.55, .5, .35], hemi:[0xd8e8c8, 0x22301a, .62], sun:[0xffeccc, 1.0], ground:[0x3a5226, 0x5e7432, 0x4a3a22], mesa:[0x5a5a4a, 0x6a6a58, 0x4a4a3a], plant:'forest', rock:0x6a6a60, bush:0x3a5a2a, tumble:false, exp:.74},
   cayir:{name:'Yeşil Ova', sub:'Uçsuz çayır, bizon sürüleri', fog:[0xc8d8c0, 150, 620], sky:[0x3a6ab8, 0x9cc0e0, 0xe8e4c8], glow:[1, .9, .7], hemi:[0xf0f4e0, 0x4a5a2a, .7], sun:[0xfff4dc, 1.35], ground:[0x5e7e34, 0x8e9c44, 0x6a7a2e], mesa:[0x6a7a4a, 0x7a8a5a, 0x5a6a3a], plant:'oak', rock:0x8a8070, bush:0x5a7a2a, tumble:false, exp:.9},
+  sahil:{name:'Mavi Koy', sub:'Deniz, kumsal, deniz feneri', fog:[0xcfe0ea, 140, 600], sky:[0x2f6ab8, 0x8ec0e8, 0xe6eef0], glow:[1, .95, .8], hemi:[0xf0f6ff, 0x5a6a4a, .72], sun:[0xfff6e8, 1.4], ground:[0x6a8a44, 0x8a9a50, 0x7a7a48], mesa:[0x8a8070, 0x9a9080, 0x7a7060], plant:'oak', rock:0x8a8478, bush:0x5a7a3a, tumble:false, exp:.88, water:.3},
+  tuz:{name:'Ak Tuz Gölü', sub:'Bembeyaz tuz düzlüğü', fog:[0xe8e4dc, 160, 700], sky:[0x4a7ac8, 0xb8d0e8, 0xf4f0e8], glow:[1, .95, .85], hemi:[0xffffff, 0x8a8070, .75], sun:[0xfff8f0, 1.35], ground:[0xb8a888, 0xd8ccb0, 0x9a8a6a], mesa:[0xa89a80, 0xc0b49a, 0x8a7c64], plant:'dead', rock:0x9a9080, bush:0x8a7a5a, tumble:true, exp:.8},
   kanyon:{name:'Derin Kanyon', sub:'Kızıl duvarlar, nehir', fog:[0xd89a6a, 140, 600], sky:[0x3a64a8, 0xe8a870, 0xf4cfa0], glow:[1, .75, .45], hemi:[0xffd8b0, 0x6a3a22, .62], sun:[0xffc890, 1.3], ground:[0xa85a32, 0xc88a58, 0x7a5a3a], mesa:[0x9c4426, 0xc4683a, 0xe0a070], plant:'cactus', rock:0x8a5038, bush:0x7a5a35, tumble:true, exp:.9, water:-29}
 };
 const TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
 if (TOUCH) document.body.classList.add('touchui');
-const SET = Object.assign({sens:1, invY:false, fov:60, q:TOUCH ? 'orta' : 'yuksek', vol:.8, time:'aksam', hud:true}, (() => { try { return JSON.parse(localStorage.getItem('dortnala_set')) || {}; } catch(e){ return {}; } })());
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const SET = Object.assign({sens:1, invY:false, fov:60, q:IOS ? 'dusuk' : TOUCH ? 'orta' : 'yuksek', vol:.8, time:'aksam', hud:true}, (() => { try { return JSON.parse(localStorage.getItem('dortnala_set')) || {}; } catch(e){ return {}; } })());
 function saveSet(){ try { localStorage.setItem('dortnala_set', JSON.stringify(SET)); } catch(e){} }
 let GORE = true; try { GORE = localStorage.getItem('dortnala_gore') !== '0'; } catch(e){}
+const LITE = TOUCH || SET.q === 'dusuk', LF = LITE ? (IOS ? .35 : .5) : 1;
 const MAPKEY = MAPS[(location.hash || '').slice(1)] ? location.hash.slice(1) : 'col';
 const KIND = MAPKEY;
 const MAP = Object.assign({}, MAPS[MAPKEY]);
@@ -268,8 +272,8 @@ if (SET.time === 'gun'){ const fc = new THREE.Color(MAP.fog[0]).lerp(new THREE.C
   Object.assign(MAP, {fog:[fc, MAP.fog[1] * 1.2, MAP.fog[2] * 1.25], sky:[0x3f6fb8, 0x8fb6de, 0xdfe6ea], glow:[1, .95, .85], hemi:[0xffffff, MAP.hemi[1], .8], sun:[0xfff2dc, 1.45], exp:.9}); }
 else if (SET.time === 'gece') Object.assign(MAP, {fog:[0x0e0c16, 40, 300], sky:[0x03040a, 0x121a30, 0x1c1a2a], glow:KIND === 'col' ? [1, .25, .2] : [.6, .65, .8], hemi:[0x4a5a7a, 0x080808, .24], sun:[KIND === 'col' ? 0xff8a7a : 0x9ab0ff, .45], night:true, exp:.8});
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? 2 : SET.q === 'orta' ? 1.25 : .8));
+const renderer = new THREE.WebGLRenderer({canvas, antialias:!LITE, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? 2 : SET.q === 'orta' ? 1.25 : (TOUCH ? 1 : .8)));
 renderer.shadowMap.enabled = SET.q !== 'dusuk'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = MAP.exp;
@@ -287,7 +291,7 @@ const skyMat = new THREE.ShaderMaterial({side:THREE.BackSide, depthWrite:false, 
 scene.add(new THREE.Mesh(skyGeo, skyMat));
 scene.add(new THREE.HemisphereLight(MAP.hemi[0], MAP.hemi[1], MAP.hemi[2]));
 const sun = new THREE.DirectionalLight(MAP.sun[0], MAP.sun[1]);
-sun.castShadow = SET.q !== 'dusuk'; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
+sun.castShadow = SET.q !== 'dusuk'; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048); if (LITE && IOS) sun.castShadow = false;
 Object.assign(sun.shadow.camera, {left:-30, right:30, top:30, bottom:-30, near:1, far:200});
 scene.add(sun, sun.target);
 const SUNDIR = new THREE.Vector3(.55, .32, -.83).normalize();
@@ -306,13 +310,16 @@ const PLACES = [
   {key:'camp', name:'Kanyon Kampı', x:-80, z:-230},
   {key:'station', name:'Demiryolu İstasyonu', x:210, z:-170}
 ];
-function flatW(x, z){ let w = 1; for (const p of [{x:0, z:0, r:60}, ...PLACES.map(p => ({x:p.x, z:p.z, r:30}))]){ const d = Math.hypot(x - p.x, z - p.z); w = Math.min(w, Math.min(1, Math.max(0, (d - p.r) / 40))); } return w; }
+const HAMLETS = ({kar:[{x:-250, z:-120}, {x:280, z:120}], sahil:[{x:-400, z:150}, {x:120, z:-380}]}[KIND] || [{x:-400, z:150}, {x:330, z:-300}]).map(h => Object.assign({}, h));
+function flatW(x, z){ let w = 1; for (const p of [{x:0, z:0, r:60}, ...PLACES.map(p => ({x:p.x, z:p.z, r:30})), ...HAMLETS.map(p => ({x:p.x, z:p.z, r:34}))]){ const d = Math.hypot(x - p.x, z - p.z); w = Math.min(w, Math.min(1, Math.max(0, (d - p.r) / 40))); } return w; }
 function baseH(x, z){ return Math.sin(x * .011) * 6 + Math.cos(z * .013) * 5 + Math.sin((x + z) * .021) * 3 + Math.sin(x * .05 + z * .03) * .8; }
 const WATER = MAP.water === undefined ? null : MAP.water;
 const LAKE = {x:110, z:-150, r:62};
 const PEAKS = [[-330, -320, 70, 120], [360, 260, 60, 110], [-400, 330, 55, 100], [420, -380, 65, 120], [40, 440, 50, 90], [-470, -40, 60, 100]];
 const canyonZ = x => -150 + 30 * Math.sin(x * .008);
 const creekZ = x => 270 + 40 * Math.sin(x * .01);
+const coastX = z => 330 + 40 * Math.sin(z * .006);
+const SALT = {x:120, z:120, r:330};
 const BRIDGES = [-20, 260, -330].map(bx => { const zc = canyonZ(bx); return {x:bx, z0:zc - 52, z1:zc + 52}; });
 function rawH(x, z){
   let h = baseH(x, z);
@@ -321,6 +328,8 @@ function rawH(x, z){
     const lw = Math.min(1, Math.max(0, (Math.hypot(x - LAKE.x, z - LAKE.z) - LAKE.r) / 35)); h = h * lw - 2 * (1 - lw); }
   else if (KIND === 'bataklik') h = Math.sin(x * .03) * Math.cos(z * .027) * 1.6 + Math.sin(x * .011 + z * .007) * 1.3 + Math.sin(x * .07 - z * .05) * .35 + .2;
   else if (KIND === 'orman'){ h = baseH(x, z) * .7 + 3; const t = Math.min(1, Math.max(0, (Math.abs(z - creekZ(x)) - 4) / 10)), q = t * t * (3 - 2 * t); h = h * q - 1.6 * (1 - q); }
+  else if (KIND === 'sahil'){ h = baseH(x, z) * .35 + 6; const c = coastX(z), t = Math.min(1, Math.max(0, (c + 20 - x) / 80)), q = t * t * (3 - 2 * t); h = h * q + (-9) * (1 - q); }
+  else if (KIND === 'tuz'){ const d = Math.hypot(x - SALT.x, z - SALT.z), t = Math.min(1, Math.max(0, (d - SALT.r) / 160)); h = (Math.sin(x * .05) * Math.cos(z * .04) * .15 + .6) * (1 - t) + (baseH(x, z) * 1.6 + 8 + t * 30) * t; }
   else if (KIND === 'cayir') h = Math.sin(x * .006) * 5 + Math.cos(z * .007) * 4 + Math.sin((x - z) * .013) * 1.5 + 2;
   else if (KIND === 'kanyon'){ h = baseH(x, z) * .6 + 6; const t = Math.min(1, Math.max(0, (Math.abs(z - canyonZ(x)) - 22) / 26)), q = t * t * (3 - 2 * t); h = -31 * (1 - q) + h * q; }
   return h;
@@ -330,7 +339,7 @@ function H(x, z){ const h = H0(x, z); if (KIND !== 'kanyon') return h;
   for (const b of BRIDGES) if (Math.abs(x - b.x) < 2.6 && z > b.z0 && z < b.z1){ const k = (z - b.z0) / (b.z1 - b.z0); return Math.max(h, H0(b.x, b.z0) * (1 - k) + H0(b.x, b.z1) * k + .2); }
   return h; }
 function inWater(x, z){ if (KIND === 'orman') return Math.abs(z - creekZ(x)) < 5.5 && H(x, z) < 0; return WATER !== null && H(x, z) < WATER - .2; }
-const SIZE = 1700, SEG = 300;
+const SIZE = 1700, SEG = LITE ? 170 : 300;
 const tg = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); tg.rotateX(-Math.PI / 2);
 const pos = tg.attributes.position, cols = [];
 const cA = new THREE.Color(MAP.ground[0]), cB = new THREE.Color(MAP.ground[1]), cC = new THREE.Color(MAP.ground[2]), tmp = new THREE.Color();
@@ -342,6 +351,8 @@ for (let i = 0; i < pos.count; i++){
   if (KIND === 'kar'){ if (y > 12) tmp.lerp(new THREE.Color(0xffffff), Math.min(1, (y - 12) / 14)); if (y < -1.5) tmp.setHex(0x9aa6b0); }
   if (KIND === 'bataklik' && y < .6) tmp.setHex(0x2e2c1a).lerp(cC, n * .3);
   if (KIND === 'orman' && y < .2) tmp.setHex(0x5a4a32).lerp(cC, n * .2);
+  if (KIND === 'sahil' && x > coastX(z) - 75) tmp.setHex(y < .1 ? 0xb8a070 : 0xe8d6a8).lerp(cC, n * .1);
+  if (KIND === 'tuz'){ const d = Math.hypot(x - SALT.x, z - SALT.z); if (d < SALT.r + 40) tmp.lerp(new THREE.Color(0xf4f2ec), Math.min(1, (SALT.r + 40 - d) / 60) * (.85 + n * .15)); }
   cols.push(tmp.r, tmp.g, tmp.b);
 }
 tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); tg.computeVertexNormals();
@@ -368,7 +379,7 @@ function cactus(x, z, s){
     add(g, CYL, cactM, d * .42 * s, hgt, 0, .18 * s, .18 * s, .18 * s).rotation.z = Math.PI / 2; g.children[g.children.length - 1].scale.set(.18 * s, .7 * s, .18 * s); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .6 * s);
 }
-function near(x, z, r){ if (Math.hypot(x - TOWN.x, z - TOWN.z) < 70) return true; for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < r) return true; return Math.abs(z + (x * .1) - 60) < 6 && false; }
+function near(x, z, r){ if (Math.hypot(x - TOWN.x, z - TOWN.z) < 70) return true; for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < r) return true; for (const p of HAMLETS) if (Math.hypot(x - p.x, z - p.z) < r + 12) return true; return Math.abs(z + (x * .1) - 60) < 6 && false; }
 function pine(x, z, s){ const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1 * s, 0, .25 * s, 2 * s, .25 * s);
   for (let k = 0; k < 3; k++){ add(g, new THREE.ConeGeometry((2.2 - k * .55) * s, 2.6 * s, 9), pineM, 0, (2.4 + k * 1.5) * s, 0, 1); if (KIND === 'kar' || SET.time === 'kis') add(g, new THREE.ConeGeometry((1.5 - k * .4) * s, 1.0 * s, 9), snowM, 0, (3.3 + k * 1.5) * s, 0, 1); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .5 * s); }
@@ -380,41 +391,43 @@ function cypress(x, z, s){ const g = new THREE.Group(); add(g, new THREE.Cylinde
 const cypM = M(0x3a4a26), mossM = M(0x7a8a6a), reedM = M(0x8a8a4a);
 const LEAFG = new THREE.IcosahedronGeometry(1, 1);
 const leafMs = [M(0x3e6a26), M(0x4e7a2e), M(0x5e7a28), M(0x8a7a22), M(0xa8541a)];
+function deadTree(x, z, s){ const g = new THREE.Group(), bm = M(0x8a7a66); add(g, CYL, bm, 0, 1.8 * s, 0, .2 * s, 3.6 * s, .2 * s); for (let k = 0; k < 4; k++){ const b = add(g, CYL, bm, 0, (2.4 + k * .5) * s, 0, .07 * s, 1.8 * s, .07 * s); b.rotation.z = rnd(-1.1, 1.1); b.rotation.y = rnd(0, 6); b.position.x = Math.sin(b.rotation.z) * -.8 * s; } g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .3 * s); }
 function oak(x, z, s){ const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1.6 * s, 0, .3 * s, 3.2 * s, .3 * s); const lm = leafMs[Math.random() < .8 ? Math.floor(rnd(0, 3)) : Math.floor(rnd(3, 5))];
   for (let k = 0; k < 4; k++){ const a = rnd(0, 6.28), r = k ? rnd(.8, 1.6) * s : 0; add(g, LEAFG, lm, Math.cos(a) * r, (4 + rnd(-.3, 1)) * s, Math.sin(a) * r, rnd(1.6, 2.4) * s, rnd(1.3, 1.8) * s, rnd(1.6, 2.4) * s); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .5 * s); }
 const inLake = (x, z) => KIND === 'kar' && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6;
-for (let i = 0; i < 330; i++){ const x = rnd(-690, 690), z = rnd(-690, 690); if (near(x, z, 35) || inLake(x, z)) continue;
+for (let i = 0; i < Math.round(330 * LF); i++){ const x = rnd(-690, 690), z = rnd(-690, 690); if (near(x, z, 35) || inLake(x, z)) continue;
   if (KIND === 'kanyon' && H0(x, z) < -6) continue;
-  if (MAP.plant === 'pine') pine(x, z, rnd(.9, 1.6)); else if (MAP.plant === 'cypress') cypress(x, z, rnd(.8, 1.3)); else if (MAP.plant === 'forest' || MAP.plant === 'oak'){ if (MAP.plant === 'oak' && i % 3) continue; if (inWater(x, z)) continue; oak(x, z, rnd(.8, 1.4)); } else cactus(x, z, rnd(.8, 1.3)); }
+  if (MAP.plant === 'pine') pine(x, z, rnd(.9, 1.6)); else if (MAP.plant === 'cypress') cypress(x, z, rnd(.8, 1.3)); else if (MAP.plant === 'dead'){ if (i % 2 || Math.hypot(x - SALT.x, z - SALT.z) < SALT.r) continue; deadTree(x, z, rnd(.8, 1.3)); } else if (MAP.plant === 'forest' || MAP.plant === 'oak'){ if (MAP.plant === 'oak' && i % 3) continue; if (inWater(x, z)) continue; oak(x, z, rnd(.8, 1.4)); } else cactus(x, z, rnd(.8, 1.3)); }
 if (KIND === 'orman'){ const PATCH = Array.from({length:26}, () => [rnd(-620, 620), rnd(-620, 620), rnd(60, 130)]);
-  for (let i = 0; i < 3600; i++){ const pc = PATCH[i % PATCH.length], ang = rnd(0, 6.28), rr = Math.sqrt(Math.random()) * pc[2]; const x = i % 5 ? pc[0] + Math.cos(ang) * rr : rnd(-690, 690), z = i % 5 ? pc[1] + Math.sin(ang) * rr : rnd(-690, 690); if (Math.hypot(x, z) > 700 || near(x, z, 32) || inWater(x, z) || Math.abs(z - creekZ(x)) < 8) continue; if (Math.random() < .45) pine(x, z, rnd(1, 1.9)); else oak(x, z, rnd(.9, 1.6)); }
-  const logM = M(0x5a3a22); for (let i = 0; i < 70; i++){ const x = rnd(-650, 650), z = rnd(-650, 650); if (near(x, z, 30) || inWater(x, z)) continue; const l = add(scene, CYL, logM, x, H(x, z) + .35, z, .35, rnd(3, 6), .35); l.rotation.z = Math.PI / 2; l.rotation.y = rnd(0, 3); col(x, z, 1, true); }
-  const capM = M(0xb02a1a), stemM = M(0xf0e8d8); for (let i = 0; i < 160; i++){ const x = rnd(-650, 650), z = rnd(-650, 650); if (near(x, z, 25) || inWater(x, z)) continue; add(scene, CYL, stemM, x, H(x, z) + .1, z, .04, .2, .04, false); add(scene, SPH, capM, x, H(x, z) + .22, z, .12, .07, .12, false); } }
+  for (let i = 0; i < Math.round(3600 * LF); i++){ const pc = PATCH[i % PATCH.length], ang = rnd(0, 6.28), rr = Math.sqrt(Math.random()) * pc[2]; const x = i % 5 ? pc[0] + Math.cos(ang) * rr : rnd(-690, 690), z = i % 5 ? pc[1] + Math.sin(ang) * rr : rnd(-690, 690); if (Math.hypot(x, z) > 700 || near(x, z, 32) || inWater(x, z) || Math.abs(z - creekZ(x)) < 8) continue; if (Math.random() < .45) pine(x, z, rnd(1, 1.9)); else oak(x, z, rnd(.9, 1.6)); }
+  const logM = M(0x5a3a22); for (let i = 0; i < Math.round(70 * LF); i++){ const x = rnd(-650, 650), z = rnd(-650, 650); if (near(x, z, 30) || inWater(x, z)) continue; const l = add(scene, CYL, logM, x, H(x, z) + .35, z, .35, rnd(3, 6), .35); l.rotation.z = Math.PI / 2; l.rotation.y = rnd(0, 3); col(x, z, 1, true); }
+  const capM = M(0xb02a1a), stemM = M(0xf0e8d8); for (let i = 0; i < Math.round(160 * LF); i++){ const x = rnd(-650, 650), z = rnd(-650, 650); if (near(x, z, 25) || inWater(x, z)) continue; add(scene, CYL, stemM, x, H(x, z) + .1, z, .04, .2, .04, false); add(scene, SPH, capM, x, H(x, z) + .22, z, .12, .07, .12, false); } }
 const GRASSG = new THREE.ConeGeometry(.35, .8, 5);
 if (KIND === 'cayir'){ const gM = [M(0x4e6e24), M(0x62802c), M(0x587426)], fM = [M(0xe8d040), M(0xd84a6a), M(0xf0f0f0), M(0x8a6ad8)];
-  for (let i = 0; i < 2600; i++){ const x = rnd(-680, 680), z = rnd(-680, 680); if (near(x, z, 28)) continue; const t = add(scene, GRASSG, gM[i % 3], x, H(x, z) + .3, z, rnd(.8, 1.4), rnd(.5, 1.0), rnd(.8, 1.4), false); t.rotation.y = rnd(0, 3); }
-  for (let i = 0; i < 900; i++){ const x = rnd(-680, 680), z = rnd(-680, 680); if (near(x, z, 28)) continue; add(scene, SPH, fM[i % 4], x, H(x, z) + .3, z, .09, .07, .09, false); }
+  for (let i = 0; i < Math.round(2600 * LF); i++){ const x = rnd(-680, 680), z = rnd(-680, 680); if (near(x, z, 28)) continue; const t = add(scene, GRASSG, gM[i % 3], x, H(x, z) + .3, z, rnd(.8, 1.4), rnd(.5, 1.0), rnd(.8, 1.4), false); t.rotation.y = rnd(0, 3); }
+  for (let i = 0; i < Math.round(900 * LF); i++){ const x = rnd(-680, 680), z = rnd(-680, 680); if (near(x, z, 28)) continue; add(scene, SPH, fM[i % 4], x, H(x, z) + .3, z, .09, .07, .09, false); }
   const hay = M(0xd8b860); for (let i = 0; i < 26; i++){ const x = rnd(-600, 600), z = rnd(-600, 600); if (near(x, z, 40)) continue; add(scene, CYL, hay, x, H(x, z) + .7, z, 1.1, 1.4, 1.1).rotation.z = Math.PI / 2; col(x, z, 1.3); }
   const wm = M(0x7a5a3a), bl = M(0xd8d0c0); for (const [x, z] of [[260, 120], [-280, -60], [120, -330], [-160, 300]]){ if (near(x, z, 30)) continue; const y = H(x, z);
     for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const leg = add(scene, CYL, wm, x + ox * .9, y + 5, z + oz * .9, .1, 10.2, .1); leg.rotation.z = -ox * .09; leg.rotation.x = oz * .09; }
     add(scene, BOX, wm, x, y + 10.2, z, 1, .8, 1.4); for (let k = 0; k < 6; k++){ const b = add(scene, BOX, bl, x, y + 10.4, z - .8, .25, 3.2, .05); b.rotation.z = k * Math.PI / 3; b.position.x = x + Math.sin(k * Math.PI / 3) * 1.6; b.position.y = y + 10.4 + Math.cos(k * Math.PI / 3) * 1.6; }
     add(scene, CYL, M(0x5a5a5a, {metalness:.5}), x + 2.2, y + .8, z, 1.2, 1.6, 1.2); col(x, z, 1.6); } }
-if (KIND === 'kar') for (let i = 0; i < 200; i++){ const a = rnd(0, 6.28), d = rnd(60, 200); const x = -260 + Math.cos(a) * d * .7, z = 220 + Math.sin(a) * d * .5; if (!near(x, z, 35)) pine(x, z, rnd(1, 1.8)); }
-if (KIND === 'bataklik') for (let i = 0; i < 900; i++){ const x = rnd(-690, 690), z = rnd(-690, 690); if (near(x, z, 30)) continue; const h = H(x, z); if (h > .9 || h < -.6) continue;
+if (KIND === 'kar') for (let i = 0; i < Math.round(200 * LF); i++){ const a = rnd(0, 6.28), d = rnd(60, 200); const x = -260 + Math.cos(a) * d * .7, z = 220 + Math.sin(a) * d * .5; if (!near(x, z, 35)) pine(x, z, rnd(1, 1.8)); }
+if (KIND === 'bataklik') for (let i = 0; i < Math.round(900 * LF); i++){ const x = rnd(-690, 690), z = rnd(-690, 690); if (near(x, z, 30)) continue; const h = H(x, z); if (h > .9 || h < -.6) continue;
   for (let k = 0; k < 5; k++){ const r = add(scene, CYL, reedM, x + rnd(-.6, .6), h + .9, z + rnd(-.6, .6), .03, rnd(1.4, 2.2), .03, false); r.rotation.z = rnd(-.2, .2); } }
-for (let i = 0; i < (KIND === 'bataklik' ? 50 : 220); i++){ const x = rnd(-700, 700), z = rnd(-700, 700); if (near(x, z, 30) || inLake(x, z)) continue; const s = rnd(1, 4);
+for (let i = 0; i < Math.round((KIND === 'bataklik' ? 50 : 220) * LF); i++){ const x = rnd(-700, 700), z = rnd(-700, 700); if (near(x, z, 30) || inLake(x, z) || inWater(x, z)) continue; const s = rnd(1, 4);
   const r = add(scene, new THREE.DodecahedronGeometry(1, 0), rockM, x, H(x, z) + s * .3, z, s, s * .6, s * rnd(.7, 1.2)); r.rotation.y = rnd(0, 6); col(x, z, s * .9, s < 1.6); }
 const bushes = [];
-for (let i = 0; i < 150; i++){ const x = rnd(-690, 690), z = rnd(-690, 690); const b = add(scene, new THREE.IcosahedronGeometry(1, 0), bushM, x, H(x, z) + .5, z, rnd(.5, .9), .5, rnd(.5, .9)); b.material = bushM; bushes.push(b); }
+for (let i = 0; i < Math.round(150 * LF); i++){ const x = rnd(-690, 690), z = rnd(-690, 690); const b = add(scene, new THREE.IcosahedronGeometry(1, 0), bushM, x, H(x, z) + .5, z, rnd(.5, .9), .5, rnd(.5, .9)); b.material = bushM; bushes.push(b); }
 // tumbleweeds
 const tumble = [];
 for (let i = 0; i < (MAP.tumble ? 8 : 0); i++){ const t = add(scene, new THREE.IcosahedronGeometry(.7, 1), new THREE.MeshStandardMaterial({color:0x9a7a45, wireframe:true}), rnd(-150, 150), 0, rnd(-150, 150), 1); tumble.push(t); }
 
 // map features
+const darkWood0 = M(0x3a2414);
 const waterSurf = [];
 if (KIND === 'bataklik'){ const w = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE, 1, 1), new THREE.MeshStandardMaterial({color:0x34402a, roughness:.12, metalness:.2, transparent:true, opacity:.86})); w.rotation.x = -Math.PI / 2; w.position.y = WATER; scene.add(w); waterSurf.push(w);
-  const padM = M(0x4a7a32); for (let i = 0; i < 260; i++){ const x = rnd(-600, 600), z = rnd(-600, 600); if (H(x, z) < WATER - .3) add(scene, new THREE.CircleGeometry(rnd(.4, .9), 8), padM, x, WATER + .03, z, 1, 1, 1, false).rotation.x = -Math.PI / 2; }
+  const padM = M(0x4a7a32); for (let i = 0; i < Math.round(260 * LF); i++){ const x = rnd(-600, 600), z = rnd(-600, 600); if (H(x, z) < WATER - .3) add(scene, new THREE.CircleGeometry(rnd(.4, .9), 8), padM, x, WATER + .03, z, 1, 1, 1, false).rotation.x = -Math.PI / 2; }
   const plank = M(0x5a4028); for (const [x0, z0, x1, z1] of [[60, 0, 160, 40], [-60, 20, -200, 60], [0, 60, 40, 140]]){ const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0);
     for (let t = 0; t < L; t += 1.2){ const x = x0 + Math.sin(a) * t, z = z0 + Math.cos(a) * t; const b = add(scene, BOX, plank, x, Math.max(WATER + .25, H(x, z) + .1), z, 2.4, .12, 1); b.rotation.y = a; if (t % 6 < 1.2) for (const sd of [-1, 1]) add(scene, CYL, plank, x + Math.cos(a) * sd * 1.2, WATER, z - Math.sin(a) * sd * 1.2, .1, 1.4, .1); } } }
 if (KIND === 'kanyon'){ const rg = new THREE.PlaneGeometry(SIZE, 30, 300, 1); rg.rotateX(-Math.PI / 2); const rp = rg.attributes.position; for (let i = 0; i < rp.count; i++) rp.setZ(i, rp.getZ(i) + canyonZ(rp.getX(i)));
@@ -426,6 +439,14 @@ if (KIND === 'kanyon'){ const rg = new THREE.PlaneGeometry(SIZE, 30, 300, 1); rg
 if (KIND === 'orman'){ const rg = new THREE.PlaneGeometry(SIZE, 13, 340, 1); rg.rotateX(-Math.PI / 2); const rp = rg.attributes.position; for (let i = 0; i < rp.count; i++) rp.setZ(i, rp.getZ(i) + creekZ(rp.getX(i)));
   const rv = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({color:0x3a6a6a, roughness:.12, metalness:.25, transparent:true, opacity:.85})); rv.position.y = -.75; scene.add(rv); waterSurf.push(rv);
   const pl = M(0x6a4a2a); for (const bx of [-150, 120, 420]){ const zc = creekZ(bx); for (let z = zc - 9; z < zc + 9; z += .9) add(scene, BOX, pl, bx, Math.max(H(bx, z), -.4) + .1, z, 3.6, .14, .8); } }
+if (KIND === 'sahil'){ const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 2400, 1, 1), new THREE.MeshStandardMaterial({color:0x2a6a98, roughness:.1, metalness:.3, transparent:true, opacity:.88})); sea.rotation.x = -Math.PI / 2; sea.position.set(820, WATER, 0); scene.add(sea); waterSurf.push(sea);
+  const lz = -100, lx = coastX(lz) - 30, ly = H(lx, lz); const lh = new THREE.Group(); for (let k = 0; k < 6; k++) add(lh, CYL, M(k % 2 ? 0xb83a2a : 0xf4f0e8), 0, 1.5 + k * 3, 0, 2.2 - k * .2, 3, 2.2 - k * .2);
+  add(lh, CYL, M(0xfff0a0, {emissive:0xffe080, emissiveIntensity:MAP.night ? 2 : .4}), 0, 19.2, 0, 1.2, 1.6, 1.2); add(lh, new THREE.ConeGeometry(1.6, 1.8, 10), M(0x2a2a2a), 0, 21, 0, 1); lh.position.set(lx, ly, lz); scene.add(lh); col(lx, lz, 2.6);
+  const pz = 60, px0 = coastX(pz) - 15, pl = M(0x6a4a2a); for (let x = px0; x < px0 + 60; x += 1){ add(scene, BOX, pl, x, Math.max(H(x, pz), WATER) + 1.1, pz, .9, .14, 3.2, false); if (Math.round(x) % 5 === 0) for (const s of [-1, 1]) add(scene, CYL, darkWood0, x, WATER - .5, pz + s * 1.5, .15, 4, .15); }
+  for (let k = 0; k < 4; k++){ const bx = px0 + 18 + k * 10, bz = pz + (k % 2 ? 6 : -6), b = new THREE.Group(); add(b, BOX, M([0xd84a3a, 0x3a7ab8, 0xe8d04a, 0xf0f0f0][k]), 0, .3, 0, 1.6, .6, 4.2); add(b, BOX, M(0x5a3a22), 0, .62, 0, 1.3, .05, 3.6); b.position.set(bx, WATER, bz); b.rotation.y = rnd(-.3, .3); scene.add(b); } }
+if (KIND === 'tuz'){ const wm = M(0xf6f4ee); for (let i = 0; i < 40; i++){ const a = rnd(0, 6.28), r = rnd(30, SALT.r - 20), x = SALT.x + Math.cos(a) * r, z = SALT.z + Math.sin(a) * r; if (near(x, z, 20)) continue; add(scene, new THREE.ConeGeometry(rnd(1, 2.4), rnd(1, 2.2), 7), wm, x, H(x, z) + .8, z, 1); col(x, z, 1.6, true); }
+  const bone = M(0xeee8d8); for (let i = 0; i < 14; i++){ const x = SALT.x + rnd(-250, 250), z = SALT.z + rnd(-250, 250); if (near(x, z, 20)) continue; for (let k = 0; k < 6; k++){ const r = add(scene, new THREE.TorusGeometry(.6, .05, 4, 10, Math.PI), bone, x + k * .35, H(x, z) + .2, z, 1, 1, 1, false); r.rotation.y = Math.PI / 2; } add(scene, SPH, bone, x - .7, H(x, z) + .3, z, .35, .3, .45, false); }
+  const cartM = M(0x5a4a3a); for (let i = 0; i < 6; i++){ const x = SALT.x + rnd(-200, 200), z = SALT.z + rnd(-200, 200); if (near(x, z, 20)) continue; add(scene, BOX, cartM, x, H(x, z) + .9, z, 1.6, .9, 2.4); add(scene, BOX, wm, x, H(x, z) + 1.4, z, 1.4, .3, 2.2); col(x, z, 1.6); } }
 if (KIND === 'kar'){ const ice = add(scene, new THREE.CircleGeometry(LAKE.r + 12, 48), new THREE.MeshStandardMaterial({color:0xcfe8f4, roughness:.08, metalness:.3, transparent:true, opacity:.9}), LAKE.x, -1.85, LAKE.z, 1, 1, 1, false); ice.rotation.x = -Math.PI / 2;
   const logM = M(0x5a3a22), roofS = M(0xeef3f7);
   for (const [x, z, r] of [[-120, -60, .4], [60, 210, 2.1], [-300, 150, 1.2], [300, -40, -.6], [160, -230, 2.8]]){ if (near(x, z, 20)) continue; const g = new THREE.Group();
@@ -471,15 +492,130 @@ function building(x, z, w, d, h, rot, sign, colr){
   col(x, z, r * .8); col(x + Math.cos(rot) * w * .3, z - Math.sin(rot) * w * .3, r * .55); col(x - Math.cos(rot) * w * .3, z + Math.sin(rot) * w * .3, r * .55);
   return g;
 }
-// town: two rows facing a main street along x
+// ---------- villages: every map has its own style ----------
+const VSTYLE = {col:'western', kar:'log', bataklik:'stilt', kanyon:'adobe', orman:'timber', cayir:'farm', sahil:'fish', tuz:'stone'}[KIND] || 'western';
+const VNAME = {col:'KIZIL KAYA', kar:'ÇAMLIK', bataklik:'SAZLIK', kanyon:'KIZILTAŞ', orman:'MEŞELİK', cayir:'OVAKÖY', sahil:'MARTI LİMANI', tuz:'TUZLA'}[KIND] || 'KASABA';
+const VPAL = {
+  western:[0x8a5a35, 0x3f6f6a, 0xb08a3a, 0x9e3a2a, 0xd8cfb8, 0x6e4528, 0xa8784a, 0x5a5a7a],
+  log:[0x6a4528, 0x5a3a20, 0x7a5230], stilt:[0x6a5a3a, 0x5a4a30, 0x7a6a44], adobe:[0xc8865a, 0xd09a6a, 0xb8764a, 0xdcae80],
+  timber:[0xece4d2, 0xe2d8c0, 0xf0e8da], farm:[0xf2efe6, 0xe8e2d4, 0xf6f2ea], fish:[0x3a6a9a, 0xd8b83a, 0xb83a2a, 0x4a8a5a, 0xe8e0d0, 0x2a8a9a], stone:[0xd8d4c8, 0xc8c2b4, 0xe4e0d6]}[VSTYLE];
+const darkWood = M(0x3a2414), doorM = M(VSTYLE === 'adobe' ? 0x2a5a8a : VSTYLE === 'fish' ? 0x2a3a4a : 0x3a2414);
+const roofCols = {western:roofM, log:M(0xeef3f7), stilt:M(0xb89a5a), adobe:M(0xb8764a), timber:M(0x2a4a3a), farm:M(0x9e2f22), fish:M(0x3a3e44), stone:M(0xc8c2b4)};
+function gable(g, w, d, h, mat, pitch, wallM){
+  const half = d / 2, rise = Math.tan(pitch) * half, len = half / Math.cos(pitch) + .35;
+  for (const s of [-1, 1]){ const r = add(g, BOX, mat, 0, h + rise / 2, s * half / 2, w + .7, .22, len); r.rotation.x = s * pitch; }
+  const sh = new THREE.Shape(); sh.moveTo(-half, 0); sh.lineTo(half, 0); sh.lineTo(0, rise); sh.lineTo(-half, 0);
+  const tg = new THREE.ExtrudeGeometry(sh, {depth:.2, bevelEnabled:false});
+  for (const s of [-1, 1]){ const t = add(g, tg, wallM, s * (w / 2 - .1), h, 0, 1); t.rotation.y = Math.PI / 2; }
+  return rise;
+}
+function signOn(g, text, w, y, z){ const sm = new THREE.MeshStandardMaterial({map:signTex(text, '#f3e2c0', '#2a1a10'), roughness:.8}); const sp = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * .8, 7), Math.min(w * .2, 1.75)), sm); sp.position.set(0, y, z); sp.rotation.y = Math.PI; g.add(sp); }
+function villageHouse(x, z, w, d, h, rot, sign, i){
+  const g = new THREE.Group(), wallM = M(VPAL[i % VPAL.length]), roof = roofCols[VSTYLE], fz = -d / 2;
+  const win = (wx, wy, ww, wh) => { add(g, BOX, winM, wx, wy, fz - .03, ww, wh, .05); add(g, BOX, darkWood, wx, wy - wh / 2 - .06, fz - .1, ww + .2, .1, .2); };
+  if (VSTYLE === 'western'){
+    add(g, BOX, wallM, 0, h / 2, 0, w, h, d);
+    add(g, BOX, wallM, 0, h + 1.3, fz + .1, w, 2.6, .25); add(g, BOX, darkWood, 0, h + 2.65, fz + .1, w + .3, .2, .4);
+    add(g, BOX, roofM, 0, h + .05, 0, w + .4, .2, d + .4);
+    const two = i % 2 === 0;
+    if (two){ add(g, BOX, woodC, 0, 3.1, fz - 1.3, w, .15, 2.6); for (const k of [-1, -.33, .33, 1]) add(g, CYL, darkWood, k * (w / 2 - .2), 3.6, fz - 2.5, .05, .9, .05); add(g, BOX, darkWood, 0, 4.05, fz - 2.5, w, .08, .08);
+      for (const k of [-1, 1]) add(g, CYL, woodB, k * (w / 2 - .2), 1.55, fz - 2.5, .1, 3.1, .1); win(-w / 4, h * .72, w / 5, h / 5); win(w / 4, h * .72, w / 5, h / 5); }
+    else { add(g, BOX, woodB, 0, 3.2, fz - 1.4, w, .15, 2.8); for (const k of [-1, 1]) add(g, CYL, woodB, k * (w / 2 - .2), 1.6, fz - 2.6, .1, 3.2, .1); }
+    add(g, BOX, woodC, 0, .15, fz - 1.4, w, .3, 2.8);
+    win(-w / 3, 1.6, w / 6, 1.5); win(w / 3, 1.6, w / 6, 1.5);
+    if (sign) signOn(g, sign, w, h + 1.3, fz - .04);
+  } else if (VSTYLE === 'log'){
+    const lm = wallM; for (let k = 0; k < 9; k++){ const y = .25 + k * .44;
+      for (const s of [-1, 1]){ add(g, CYL, lm, 0, y, s * d / 2, .24, w + .5, .24).rotation.z = Math.PI / 2; add(g, CYL, lm, s * w / 2, y, 0, .24, d + .5, .24).rotation.x = Math.PI / 2; } }
+    add(g, BOX, M(0x2a1a10), 0, 2, 0, w - .4, 3.9, d - .4, false);
+    const hh = 4.1, rise = gable(g, w, d, hh, roof, .72, lm);
+    add(g, BOX, M(0x6a6a6a), w / 3, hh + rise * .7, d / 5, .9, rise + 1.4, .9); add(g, SPH, M(0x9aa0a6, {transparent:true, opacity:.6}), w / 3, hh + rise * 1.3 + 1, d / 5, .7, .5, .7, false);
+    win(-w / 4, 2.1, 1.2, 1.1); win(w / 4, 2.1, 1.2, 1.1);
+    add(g, BOX, woodB, 0, 3, fz - 1.2, 3.6, .15, 2.4); for (const s of [-1, 1]) add(g, CYL, woodB, s * 1.6, 1.5, fz - 2.3, .1, 3, .1);
+    if (sign) signOn(g, sign, 9, 3.6, fz - .3);
+  } else if (VSTYLE === 'stilt'){
+    const ph = 1.5; for (const [px, pz] of [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]]) add(g, CYL, darkWood, px * (w / 2 - .3), ph / 2 - .4, pz * (d / 2 - .3), .16, ph + .8, .16);
+    add(g, BOX, woodB, 0, ph, 0, w + 1, .2, d + 2.4);
+    add(g, BOX, wallM, 0, ph + h * .4, .5, w, h * .8, d - 1);
+    const pr = add(g, new THREE.ConeGeometry(Math.hypot(w, d) * .62, 3.2, 4), roof, 0, ph + h * .8 + 1.55, .5, 1); pr.rotation.y = Math.PI / 4; pr.scale.z = d / w;
+    for (let k = 0; k < 4; k++) add(g, BOX, woodB, 0, ph - .3 - k * .35, fz - 1.4 - k * .5, 1.6, .12, .5);
+    for (const s of [-1, 1]) add(g, CYL, darkWood, s * (w / 2 + .3), ph + .5, fz - 1, .05, 1, .05);
+    add(g, BOX, darkWood, 0, ph + .9, fz - 1.15, w + .6, .06, .06);
+    add(g, BOX, doorM, 0, ph + 1.05, fz + .99, 1.2, 2.1, .05); add(g, BOX, winM, w / 3, ph + 1.4, fz + .98, 1.1, .9, .05);
+    if (sign) signOn(g, sign, 8, ph + h * .8 + .1, fz + .96);
+  } else if (VSTYLE === 'adobe'){
+    add(g, BOX, wallM, 0, h * .45, 0, w, h * .9, d); add(g, BOX, wallM, -w * .18, h * .9 + 1.3, d * .15, w * .55, 2.6, d * .6);
+    add(g, BOX, wallM, 0, h * .9 + .2, fz + .2, w, .4, .4); for (let k = 0; k < 6; k++) add(g, CYL, darkWood, -w / 2 + .8 + k * (w - 1.6) / 5, h * .8, fz - .25, .1, .9, .1).rotation.x = Math.PI / 2;
+    const lad = new THREE.Group(); lad.position.set(w * .3, h * .9 + 1, fz + 1.4); lad.rotation.x = -.25; g.add(lad); for (const s of [-1, 1]) add(lad, CYL, darkWood, s * .3, 0, 0, .05, 3.4, .05); for (let k = 0; k < 6; k++) add(lad, CYL, darkWood, 0, -1.4 + k * .55, 0, .04, .6, .04).rotation.z = Math.PI / 2;
+    add(g, BOX, doorM, 0, 1.2, fz - .02, 1.3, 2.4, .06); for (const s of [-1, 1]){ add(g, BOX, M(0x2a5a8a), s * w / 3, 2, fz - .03, 1.1, 1.1, .05); add(g, BOX, M(0x9a2a1a), s * w / 3 + .7, 2.3, fz - .1, .12, .9, .12, false); }
+    if (sign) signOn(g, sign, 8, h * .9 - .5, fz - .05);
+  } else if (VSTYLE === 'timber' || VSTYLE === 'farm' || VSTYLE === 'fish'){
+    add(g, BOX, wallM, 0, h / 2, 0, w, h, d);
+    const rise = gable(g, w, d, h, roof, VSTYLE === 'timber' ? .8 : .6, wallM);
+    if (VSTYLE === 'timber'){ const bm = M(0x3a2618); for (const s of [-1, 1]){ add(g, BOX, bm, 0, s > 0 ? h - .1 : .2, fz - .03, w, .18, .06); add(g, BOX, bm, s * (w / 2 - .1), h / 2, fz - .03, .18, h, .06); const dg = add(g, BOX, bm, s * w / 4, h / 2, fz - .04, .14, h * 1.1, .05); dg.rotation.z = s * .5; }
+      add(g, BOX, bm, 0, h * .55, fz - .03, w, .14, .06); for (const s of [-1, 1]) add(g, BOX, M(0xb03a2a), s * w / 3, 1.55, fz - .25, 1.3, .25, .35); }
+    if (VSTYLE === 'farm'){ add(g, BOX, M(0xeae6dc), 0, 2.8, fz - 1.3, w, .12, 2.6); for (let k = 0; k < 4; k++) add(g, CYL, M(0xf6f2ea), -w / 2 + .3 + k * (w - .6) / 3, 1.4, fz - 2.5, .09, 2.8, .09); add(g, BOX, woodC, 0, .12, fz - 1.3, w, .24, 2.6);
+      for (let k = 1; k < 7; k++) add(g, BOX, M(0xd8d2c4), 0, k * h / 7, fz - .02, w, .05, .03, false); }
+    if (VSTYLE === 'fish'){ add(g, BOX, M(0x6a5a4a), w / 2 + .6, 1, 0, .1, 2, d * .7, false); for (let k = 0; k < 5; k++) add(g, CYL, M(0x5a4a3a), -w / 2 + 1 + k * .5, .45, fz - .8, .3, .9, .3); }
+    add(g, BOX, doorM, 0, 1.1, fz - .03, 1.2, 2.2, .06); win(-w / 3, h * .55, 1.3, 1.1); win(w / 3, h * .55, 1.3, 1.1);
+    if (sign) signOn(g, sign, 9, h + rise * .35, fz - .06);
+  } else { // stone
+    add(g, BOX, wallM, 0, h / 2, 0, w, h, d); add(g, BOX, wallM, 0, h + .3, fz + .15, w + .2, .6, .3);
+    for (let k = 0; k < 12; k++) add(g, BOX, M(0xbdb6a6), rnd(-w / 2 + .5, w / 2 - .5), rnd(.4, h - .4), fz - .04, rnd(.6, 1.1), .35, .08, false);
+    if (i % 2 === 0) add(g, SPH, M(0xf0ece2), 0, h, 0, Math.min(w, d) * .38, Math.min(w, d) * .3, Math.min(w, d) * .38);
+    add(g, BOX, doorM, 0, 1.2, fz - .03, 1.3, 2.4, .06); win(-w / 3, 2, 1, 1); win(w / 3, 2, 1, 1);
+    if (sign) signOn(g, sign, 9, h - .6, fz - .06);
+  }
+  if (VSTYLE !== 'western' && VSTYLE !== 'stilt' && VSTYLE !== 'adobe' && VSTYLE !== 'stone' && VSTYLE !== 'log') {}
+  if (VSTYLE !== 'stilt' && VSTYLE !== 'western' && VSTYLE !== 'log' && VSTYLE !== 'farm') add(g, BOX, doorM, 0, 1.1, fz - .025, 1.2, 2.2, .05);
+  g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g);
+  const r = Math.max(w, d) * .55; col(x, z, r * .8); col(x + Math.cos(rot) * w * .3, z - Math.sin(rot) * w * .3, r * .55); col(x - Math.cos(rot) * w * .3, z + Math.sin(rot) * w * .3, r * .55);
+  return g;
+}
+// main town: two rows facing the main street (shop doors stay where they are)
 const townSigns = ['SALON', 'POSTA', 'BANKA', 'BERBER', 'OTEL', 'ŞERİF', 'DEMİRCİ', 'BAKKAL'];
 for (let i = 0; i < 4; i++){
-  building(-30 + i * 16, -22, 12, 10, rnd(5, 7), Math.PI, townSigns[i], [woodA, woodC, M(0xb07a50), woodA][i]);
-  building(-30 + i * 16, 22, 12, 10, rnd(5, 7), 0, townSigns[i + 4], [woodC, woodA, M(0x9a6a40), woodC][i]);
+  villageHouse(-30 + i * 16, -22, 12, 10, rnd(5, 7), Math.PI, townSigns[i], i);
+  villageHouse(-30 + i * 16, 22, 12, 10, rnd(5, 7), 0, townSigns[i + 4], i + 4);
 }
+villageHouse(36, -22, 10, 10, 5.5, Math.PI, VSTYLE === 'western' ? 'TERZİ' : null, 9); villageHouse(36, 22, 10, 10, 5, 0, null, 11);
+// street furniture
+const lampM = M(0xffd890, MAP.night ? {emissive:0xffb050, emissiveIntensity:1.6} : {});
+for (let x = -38; x <= 42; x += 13) for (const s of [-1, 1]){ const z = s * 14.5; add(scene, CYL, darkWood, x, H(x, z) + 1.7, z, .08, 3.4, .08); add(scene, BOX, darkWood, x, H(x, z) + 3.4, z - s * .35, .08, .08, .8); add(scene, BOX, lampM, x, H(x, z) + 3.15, z - s * .7, .28, .38, .28); }
+for (let k = 0; k < 14; k++){ const s = k % 2 ? 1 : -1, x = rnd(-36, 40), z = s * rnd(15.5, 16.5); if (Math.random() < .5){ add(scene, CYL, M(0x6a4428), x, H(x, z) + .5, z, .38, 1, .38); col(x, z, .5, true); } else { add(scene, BOX, M(0x8a6a40), x, H(x, z) + .4, z, .8, .8, .8); col(x, z, .6, true); } }
+for (const [x, s] of [[-20, -1], [14, 1], [26, -1]]){ const z = s * 12.5; for (const dx of [-1.4, 1.4]) add(scene, CYL, darkWood, x + dx, H(x, z) + .55, z, .08, 1.1, .08); add(scene, BOX, darkWood, x, H(x, z) + 1.05, z, 3, .1, .1); }
+// town landmark by style
+function steepleChurch(x, z, rot, wallC){ const g = new THREE.Group(), wm = M(wallC); add(g, BOX, wm, 0, 3, 0, 8, 6, 14); gable(g, 8, 14, 6, roofCols.western === roofM ? M(0x4a3020) : roofCols[VSTYLE], .6, wm).toString();
+  add(g, BOX, wm, 0, 7, -6, 3.2, 14, 3.2); add(g, new THREE.ConeGeometry(2.4, 5, 4), M(0x3a2a20), 0, 16.5, -6, 1).rotation.y = Math.PI / 4;
+  add(g, CYL, M(0xb8a040, {metalness:.7}), 0, 11.5, -7.65, .5, .8, .5); add(g, BOX, M(0xd8cfb8), 0, 20, -6, .15, 1.6, .15); add(g, BOX, M(0xd8cfb8), 0, 20.3, -6, .9, .15, .15);
+  add(g, BOX, doorM, 0, 1.6, -7.05, 1.8, 3.2, .1); for (const s of [-1, 1]) add(g, BOX, M(0x5a7aa0, {roughness:.3}), s * 4.02, 3.5, 0, .06, 2.4, 1.2);
+  g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g); col(x, z, 5); col(x - Math.sin(rot) * 5, z - Math.cos(rot) * 5, 4); col(x + Math.sin(rot) * 5, z + Math.cos(rot) * 5, 4); }
+function well(x, z){ for (let k = 0; k < 10; k++){ const a = k / 10 * 6.28; add(scene, BOX, M(0x8a8478, {flatShading:true}), x + Math.cos(a) * 1.1, H(x, z) + .45, z + Math.sin(a) * 1.1, .7, .9, .5).rotation.y = -a; }
+  for (const s of [-1, 1]) add(scene, CYL, darkWood, x + s * 1.1, H(x, z) + 1.4, z, .1, 2.8, .1); const rf = add(scene, new THREE.ConeGeometry(1.8, 1.2, 4), M(0x4a3020), x, H(x, z) + 3.2, z, 1); rf.rotation.y = Math.PI / 4; col(x, z, 1.4); }
+if (VSTYLE === 'western'){ steepleChurch(-48, -36, Math.PI / 2, 0xe8e0cc); well(10, 0); }
+else if (VSTYLE === 'adobe'){ const g = new THREE.Group(), wm = M(0xdcae80); add(g, BOX, wm, 0, 3.5, 0, 9, 7, 14); add(g, BOX, wm, 0, 9, -6.5, 7, 4, 1.2); for (const s of [-1, 1]) add(g, BOX, wm, s * 2.4, 10.5, -6.5, 1.6, 3, 1.2);
+  add(g, CYL, M(0xb8a040, {metalness:.7}), 0, 10, -6.5, .55, .9, .55); add(g, BOX, doorM, 0, 1.8, -7.05, 2, 3.6, .1); g.position.set(-48, H(-48, -36), -36); g.rotation.y = Math.PI / 2; scene.add(g); col(-48, -36, 7);
+  for (let k = 0; k < 10; k++){ const x = rnd(-30, 30), z = (k % 2 ? 1 : -1) * rnd(15.5, 16.5); add(scene, SPH, M(0xb8764a), x, H(x, z) + .4, z, .4, .5, .4); } well(10, 0); }
+else if (VSTYLE === 'log'){ steepleChurch(-48, -36, Math.PI / 2, 0x6a4528); for (let k = 0; k < 6; k++){ const x = -40 + k * 14, z = (k % 2 ? 1 : -1) * 30; add(scene, BOX, M(0x6a4428), x, H(x, z) + .5, z, 2.2, 1, 1); col(x, z, 1.2); } }
+else if (VSTYLE === 'stilt'){ for (let x = -44; x <= 44; x += 1.1) add(scene, BOX, M(0x5a4028), x, H(x, 0) + .12, 0, .9, .1, 4.2, false); for (let k = 0; k < 3; k++){ const x = -20 + k * 22, z = 40; const b = add(scene, BOX, M(0x5a4028), x, H(x, z) + .3, z, 1.2, .4, 4); b.rotation.y = rnd(0, 3); } }
+else if (VSTYLE === 'timber'){ well(10, 0); const g = new THREE.Group(); add(g, BOX, M(0x5a3a22), 0, 2.5, 0, 12, .3, 8); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(g, CYL, darkWood, a * 5.6, 1.2, b * 3.6, .15, 2.6, .15);
+  const saw = add(g, CYL, M(0xaaaaaa, {metalness:.8, roughness:.3}), 0, 1.6, 0, 1.3, .05, 1.3); saw.rotation.x = Math.PI / 2; for (let k = 0; k < 6; k++) add(g, CYL, M(0x8a6a40), -4, .35 + (k % 3) * .6, -3 + Math.floor(k / 3) * .7, .3, 6, .3).rotation.z = Math.PI / 2;
+  g.position.set(-48, H(-48, -36), -36); scene.add(g); col(-48, -36, 6); }
+else if (VSTYLE === 'farm'){ for (const [x, z] of [[-48, -36], [-48, 36]]){ add(scene, CYL, M(0xc8c4bc, {metalness:.3}), x, H(x, z) + 6, z, 2.6, 12, 2.6); add(scene, SPH, M(0x9a9aa0, {metalness:.4}), x, H(x, z) + 12, z, 2.6, 1.6, 2.6); col(x, z, 2.8); } }
+else if (VSTYLE === 'fish'){ well(10, 0); for (let k = 0; k < 4; k++){ const x = -40 + k * 26, z = 34; for (const s of [-1, 1]) add(scene, CYL, darkWood, x + s * 2, H(x, z) + 1.2, z, .08, 2.4, .08); add(scene, BOX, M(0x6a6a5a), x, H(x, z) + 1.5, z, 4, 1.8, .05); } }
+else if (VSTYLE === 'stone'){ well(10, 0); for (let k = 0; k < 8; k++){ const x = rnd(-50, 50), z = (k % 2 ? 1 : -1) * rnd(30, 40); add(scene, new THREE.ConeGeometry(1.4, 1.6, 7), M(0xf6f4ee), x, H(x, z) + .8, z, 1); col(x, z, 1.2); } }
+// name arches at both street ends
+for (const ax of [-58, 58]){ for (const s of [-1, 1]) add(scene, CYL, darkWood, ax, H(ax, s * 7) + 3, s * 7, .25, 6, .25); add(scene, BOX, darkWood, ax, H(ax, 0) + 5.9, 0, .4, .4, 15);
+  const sm = new THREE.MeshStandardMaterial({map:signTex(VNAME, '#f3e2c0', '#2a1a10'), roughness:.8, side:THREE.DoubleSide}); const sp = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.75), sm); sp.position.set(ax, H(ax, 0) + 5, 0); sp.rotation.y = Math.PI / 2; scene.add(sp); }
+// small villages (hamlets) out in the wild
+const HNAMES = {col:['KURUKUYU', 'AKBAYIR'], kar:['KARAÇAM', 'BUZPINAR'], bataklik:['KURBAĞALI', 'SAZTEPE'], kanyon:['KAYAKÖY', 'YARBAŞI'], orman:['GEYİKLİ', 'DEREBAŞI'], cayir:['SARIBAŞAK', 'TEPEKÖY'], sahil:['BALIKÇILAR', 'KUMBURNU'], tuz:['AKKUM', 'TUZKAYA']}[KIND] || ['KÖY', 'KÖY'];
+HAMLETS.forEach((hm, hi) => { hm.name = HNAMES[hi];
+  for (let k = 0; k < 5; k++){ const a = k / 5 * 6.28 + hi, x = hm.x + Math.cos(a) * 19, z = hm.z + Math.sin(a) * 19; villageHouse(x, z, 9, 8, rnd(4.2, 5.2), Math.atan2(Math.cos(a), Math.sin(a)), k === 0 ? hm.name : null, k + hi * 3); }
+  well(hm.x, hm.z); });
+
 // water tower + windmill in town
 const wt = new THREE.Group(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(wt, CYL, woodB, a * 1.6, 4, b * 1.6, .15, 8, .15);
-add(wt, CYL, woodA, 0, 9.5, 0, 2.6, 3, 2.6); add(wt, new THREE.ConeGeometry(2.9, 1.6, 14), roofM, 0, 11.8, 0, 1); wt.position.set(38, H(38, 8), 8); scene.add(wt); col(38, 8, 3);
+add(wt, CYL, woodA, 0, 9.5, 0, 2.6, 3, 2.6); add(wt, new THREE.ConeGeometry(2.9, 1.6, 14), roofM, 0, 11.8, 0, 1); wt.position.set(48, H(48, 34), 34); if (['western', 'farm', 'stone'].includes(VSTYLE)){ scene.add(wt); col(48, 34, 3); }
 const mill = new THREE.Group(); add(mill, CYL, woodB, 0, 6, 0, .2, 12, .2); const blades = new THREE.Group(); blades.position.set(0, 12, -.4); mill.add(blades);
 for (let k = 0; k < 8; k++){ const b = add(blades, BOX, woodC, 0, 1.4, 0, .4, 2.8, .05); const pv = new THREE.Group(); pv.rotation.z = k * Math.PI / 4; pv.add(b); blades.add(pv); }
 mill.position.set(-48, H(-48, 6), 6); scene.add(mill); col(-48, 6, 1);
@@ -573,6 +709,9 @@ const CHARS = [
   {id:'ali', name:'Postacı Ali', desc:'Dengeli', shirt:0x3c5a7a, vest:0x5a3a22, jeans:0x2f3f5a, hat:0x7a5232, scarf:0xa8321e, skin:0xd9a27a, hp:100, spd:1, dmg:1, mustache:true},
   {id:'leyla', name:'Kara Leyla', desc:'Hızlı, az can', shirt:0x6a1a1a, jeans:0x3a2a20, hat:0x1a1410, scarf:0xd9b24a, skin:0xc68a62, hp:80, spd:1.18, dmg:1, hair:0x1a0f08, coat:0x2a2420},
   {id:'huseyin', name:'Yaşlı Hüseyin', desc:'Çok can, yavaş', shirt:0xe8dcc0, vest:0x4a3a2a, jeans:0x4a3a2a, hat:0xb09070, scarf:0x3a5a3a, skin:0xe0b48f, hp:150, spd:.88, dmg:1, beard:0xd8d8d0, coat:0x8a7050},
+  {id:'can', name:'Can', desc:'Hızlı · güç %50', shirt:0x2a6ab8, vest:0x1a2a4a, jeans:0x2a3a5a, hat:0x5a3a22, scarf:0xe8c040, skin:0xe0b48f, hp:100, spd:1.22, dmg:.5},
+  {id:'selim', name:'Selim', desc:'Hızlı ve güçlü', shirt:0x1a1a1a, vest:0x8a1a1a, jeans:0x2a2a3a, hat:0x1a1410, scarf:0xc8361b, skin:0xd9a27a, hp:110, spd:1.22, dmg:1.5},
+  {id:'aras', name:'Aras', desc:'Kısa boylu, hızlı · güç %50', shirt:0x3a8a3a, vest:0x5a3a22, jeans:0x3a3a2a, hat:0x7a5232, scarf:0xd87a2a, skin:0xc68a62, hp:90, spd:1.3, dmg:.5, scale:.78},
   {id:'ramiz', name:'Bandanalı Ramiz', desc:'Sert vurur', shirt:0x8a3a1a, vest:0x2a1a10, jeans:0x2a2a3a, hat:0x3a2414, scarf:0xc8361b, skin:0x8d5a3b, hp:100, spd:1, dmg:1.3, mask:true, bandolier:true}
 ];
 let CH = CHARS[0]; try { const c = CHARS.find(c => c.id === localStorage.getItem('dortnala_char')); if (c) CH = c; } catch(e){}
@@ -584,7 +723,7 @@ const torso = riderRig.torso, arms = riderRig.arms, rhead = riderRig.head;
 riderRig.legs.forEach((l, i) => { l.hip.rotation.set(1.3, 0, (i ? 1 : -1) * .42); l.knee.rotation.x = -1.45; });
 arms.forEach((a, i) => { a.sh.rotation.set(.75, 0, (i ? -1 : 1) * .12); a.el.rotation.x = .55; });
 riderRig.tails.forEach(t => t.rotation.x = -.7);
-const playerRigs = [riderRig];
+const playerRigs = [riderRig]; let RIDER_Y = 1.2;
 // reins
 const reinM = new THREE.LineBasicMaterial({color:0x2a1a10});
 const reinGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -728,6 +867,8 @@ function spawnNPC(type, x, z, home){
 for (let i = 0; i < 10; i++) spawnNPC('town', rnd(-35, 35), rnd(-8, 8), {x:0, z:0, r:36, street:true});
 for (let i = 0; i < 2; i++) spawnNPC('deputy', 2 + i * 3, 12, {x:2, z:12, r:6});
 const GANGS = [{x:110, z:30}, {x:-140, z:-60}, {x:60, z:-150}, {x:-160, z:160}, {x:150, z:-40}, {x:420, z:300}, {x:-450, z:250}, {x:-380, z:-420}, {x:350, z:-450}, {x:560, z:-60}, {x:-600, z:-80}, {x:30, z:560}];
+for (const g of GANGS){ if (KIND === 'sahil' && g.x > coastX(g.z) - 90) g.x = coastX(g.z) - 120; if (WATER !== null && H(g.x, g.z) < WATER){ const p = dryNear(g.x, g.z); g.x = p.x; g.z = p.z; } }
+for (const hm of HAMLETS) for (let i = 0; i < 4; i++) spawnNPC('town', hm.x + rnd(-8, 8), hm.z + rnd(-8, 8), {x:hm.x, z:hm.z, r:14});
 for (const g of GANGS) for (let i = 0; i < 3; i++) spawnNPC('bandit', g.x + rnd(-6, 6), g.z + rnd(-6, 6), {x:g.x, z:g.z, r:22});
 
 // ---------- weapons ----------
@@ -758,7 +899,7 @@ function splatDecal(x, z, s, life){
   if (decals.length > 450){ const k = decals.shift(); scene.remove(k.m); } return o;
 }
 // particle pool: thousands of blood droplets in one draw call
-const BP = 9000, bpPos = new Float32Array(BP * 3), bpVel = new Float32Array(BP * 3), bpLife = new Float32Array(BP), bpCol = new Float32Array(BP * 3);
+const BP = LITE ? 2500 : 9000, bpPos = new Float32Array(BP * 3), bpVel = new Float32Array(BP * 3), bpLife = new Float32Array(BP), bpCol = new Float32Array(BP * 3);
 for (let i = 0; i < BP; i++) bpPos[i * 3 + 1] = -999;
 let bpI = 0;
 const dropTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d'); const g = c.createRadialGradient(16, 16, 2, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(.6, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(16, 16, 15, 0, 7); c.fill(); return new THREE.CanvasTexture(cv); })();
@@ -859,7 +1000,7 @@ function damageNPC(n, dmg, dir, point, headshot, zone, wkey){
   if (zone === 'head' && n.hp <= 0 && dmg >= 55) detach(n, n.rig.head, dir, 1.2);
   else if (zone === 'torso' && heavy && Math.random() < .55) detach(n, limbOf(n, 'arms'), dir, 1);
   else if (zone === 'legs' && heavy && Math.random() < .6) detach(n, limbOf(n, 'legs'), dir, .8);
-  if (n.hp <= 0 && heavy && Math.random() < .5) detach(n, limbOf(n, Math.random() < .5 ? 'arms' : 'legs'), dir, 1);
+  if (n.hp <= 0 && GORE){ const up = new THREE.Vector3(dir.x, 0, dir.z); const k = heavy ? 3 : 2; for (let q = 0; q < k; q++){ const zn = pick(['arms', 'arms', 'legs', 'legs', q === k - 1 && Math.random() < .5 ? 'head' : 'arms']); detach(n, limbOf(n, zn), up.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), rnd(-1.2, 1.2)), rnd(1.7, 2.6)); } }
   if (n.type === 'town' || (n.type === 'deputy' && !n.hostile)) crime();
   if (n.type !== 'bandit' && n.type !== 'deputy') n.fear = 10;
   if (n.type === 'bandit' || n.type === 'deputy') n.alert = 20;
@@ -1016,15 +1157,43 @@ const MISSIONS = [
   {id:'raid', name:'Çete İni Baskını', desc:'Madenin kuzeyindeki haydut inini temizle.', x:-150, z:115, waves:[7], reward:60},
   {id:'defend', name:'Kasabayı Savun', desc:'Haydutlar dört bir yandan kasabaya saldırıyor. Hepsini durdur!', x:0, z:0, waves:[9], edge:true, reward:80},
   {id:'boss', name:'Ödül Avı: Kara Kemal', desc:'Aranan haydut Kara Kemal istasyonun ötesinde saklanıyor. Onu ve korumalarını indir.', x:255, z:-60, waves:[4], boss:true, reward:150},
-  {id:'ambush', name:'Kanyonda Pusu', desc:'Kanyon yolunda pusuya düştün. Üç dalga haydutu atlat.', x:-60, z:-160, waves:[4, 5, 7], reward:120}
+  {id:'ambush', name:'Yolda Pusu', desc:'Issız yolda pusuya düştün. Üç dalga haydutu atlat.', x:-60, z:-160, waves:[4, 5, 7], reward:120},
+  {id:'bank', name:'Banka Soygunu', desc:'Haydutlar kasabanın bankasını basmış. Sokaktaki soyguncuları indir.', x:2, z:-8, waves:[6], reward:90, town:true},
+  {id:'train', name:'İstasyon Baskını', desc:'Çete istasyonu basıyor. İki dalgayı da püskürt.', x:210, z:-170, waves:[5, 6], reward:110},
+  {id:'ranch', name:'Sürü Hırsızları', desc:'Çiftliğe dadanan at ve sığır hırsızlarını yakala.', x:190, z:150, waves:[6], reward:90},
+  {id:'wolves', name:'Kurt Baskını', desc:'Kurt sürüsü bir köyü sarmış. Köylüleri kurtar, kurtları indir!', type:'beasts', beast:'kurt', count:9, hamlet:1, reward:80},
+  {id:'bear', name:'Dev Ayı Avı', desc:'Köylüleri korkutan dev ayıyı bul ve avla. Dikkat, çok güçlü!', type:'beasts', beast:'ayi', count:1, giant:true, x:-220, z:-300, reward:130},
+  {id:'rescue1', name:'Kurtarma: Bakkalın Kızı', desc:'Haydutlar Bakkal Rıza’nın kızı Elif’i kaçırdı. Muhafızları indir, Elif’i çöz, atına bindirip kasabaya getir.', type:'rescue', x:-160, z:160, waves:[6], hostage:{name:'Elif', dress:true, top:0x6a3a8a}, dest:'town', reward:120},
+  {id:'rescue2', name:'Kurtarma: Esir Şerif', desc:'Şerif madende esir tutuluyor. Onu kurtar ve en yakın köye götür. Çete peşine düşecek!', type:'rescue', x:-230, z:70, waves:[7], hostage:{name:'Şerif Tahsin', star:true, top:0xd9c7a0}, dest:'hamlet0', chase:5, reward:150},
+  {id:'rescue3', name:'Kurtarma: Kaçırılan Doktor', desc:'Kasabanın doktoru Nuri yolda kaçırıldı. Haydut kampını bul, doktoru kurtar ve kasabaya getir.', type:'rescue', x:300, z:-40, waves:[5], hostage:{name:'Doktor Nuri', top:0xe8e8e8}, dest:'town', chase:4, reward:140}
 ];
-const CM = {active:false, def:null, wave:0, enemies:[], t:0, nextWaveT:0, spawned:false};
+const CM = {active:false, def:null, wave:0, enemies:[], beasts:[], t:0, nextWaveT:0, spawned:false, phase:'', hostage:null, passenger:null, dest:null};
 let mBest = {}; try { mBest = JSON.parse(localStorage.getItem('dortnala_missions') || '{}'); } catch(e){}
 function renderMissionList(){
   $('mlist').innerHTML = MISSIONS.map((m, i) => `<div class="mrow"><div><b>${m.name}</b><span>${m.desc}</span><em>Ödül: $${m.reward}${mBest[m.id] ? ' · En iyi: ' + fmt(mBest[m.id]) : ''}</em></div><button data-m="${i}">Başla</button></div>`).join('');
   $('mlist').querySelectorAll('button').forEach(b => b.onclick = () => startCombat(+b.dataset.m));
 }
-function clearMissionEnemies(){ for (const n of CM.enemies){ scene.remove(n.rig.root); n.gone = true; } CM.enemies = []; }
+function clearMissionEnemies(){ for (const n of CM.enemies){ scene.remove(n.rig.root); n.gone = true; } CM.enemies = [];
+  for (const a of CM.beasts){ scene.remove(a.rig.root); const i = animals.indexOf(a); if (i >= 0) animals.splice(i, 1); } CM.beasts = [];
+  if (CM.hostage){ scene.remove(CM.hostage.root); CM.hostage = null; } if (CM.passenger){ CM.passenger.root.parent && CM.passenger.root.parent.remove(CM.passenger.root); CM.passenger = null; } CM.phase = ''; }
+function missionSpot(d){ if (d.fixed) return; d.fixed = true; if (d.hamlet !== undefined){ d.x = HAMLETS[d.hamlet].x; d.z = HAMLETS[d.hamlet].z; return; } if (d.town || d.edge) return; const p = dryNear(d.x, d.z); d.x = p.x; d.z = p.z;
+  if (KIND === 'sahil' && d.x > coastX(d.z) - 60) d.x = coastX(d.z) - 90; }
+function hostageLook(h){ return {skin:pick(skinCols), top:M(h.top || 0xe8dcc0), pants:M(0x4a3a2a), boots:M(0x2a1a10), dress:!!h.dress, bonnet:h.dress ? M(0xf3e2c0) : null, hat:h.dress ? null : M(0x5a3a22), star:!!h.star, vest:h.star ? M(0x2a2a2a) : null, mustache:!h.dress}; }
+function spawnHostage(d){ const rig = makePerson(hostageLook(d.hostage)); const x = d.x, z = d.z; rig.root.position.set(x, H(x, z) - .42, z); rig.root.rotation.y = rnd(0, 6.28);
+  rig.legs.forEach(l => { l.hip.rotation.x = 0; l.knee.rotation.x = -1.55; }); rig.arms.forEach((a, i) => { a.sh.rotation.set(-.6, 0, (i ? -1 : 1) * .25); a.el.rotation.x = -.9; }); rig.head.rotation.x = .25;
+  const rope = M(0xb89a5a); add(rig.torso, CYL, rope, 0, .3, 0, .23, .08, .23, false); add(scene, CYL, M(0x5a3a22), x, H(x, z) + 1, z + .5, .12, 2, .12); col(x, z + .5, .3);
+  scene.add(rig.root); CM.hostage = rig; CM.hx = x; CM.hz = z; }
+function freeHostage(){ const d = CM.def; if (CM.hostage){ scene.remove(CM.hostage.root); CM.hostage = null; }
+  const p = makePerson(hostageLook(d.hostage)); p.legs.forEach((l, i) => { l.hip.rotation.set(1.3, 0, (i ? 1 : -1) * .42); l.knee.rotation.x = -1.45; }); p.arms.forEach((a, i) => { a.sh.rotation.set(.9, 0, (i ? -1 : 1) * .5); a.el.rotation.x = .9; });
+  p.root.position.set(0, 1.18, .72); hb.add(p.root); CM.passenger = p; CM.phase = 'carry'; tone(600, 900, .2, 'triangle', .06); sfx.neigh();
+  const dn = d.dest === 'town' ? VNAME : HAMLETS[0].name; toast(d.hostage.name + ' atına bindi! ' + dn + '’e götür');
+  if (!S.foot) {} else setTimeout(() => toast('Atına bin (V) ve yola çık'), 2200);
+  if (d.chase){ for (let i = 0; i < d.chase; i++){ const a = rnd(0, 6.28), r = rnd(45, 65); const n = spawnNPC('bandit', S.x + Math.cos(a) * r, S.z + Math.sin(a) * r, {x:S.x, z:S.z, r:20}); n.mission = true; n.alert = 9999; CM.enemies.push(n); } setTimeout(() => toast('Çete peşinde! Kaç ya da savaş'), 4200); }
+  beam.position.set(CM.dest.x, H(CM.dest.x, CM.dest.z) + 40, CM.dest.z); ring.position.set(CM.dest.x, H(CM.dest.x, CM.dest.z) + .3, CM.dest.z); beam.visible = ring.visible = true; }
+function spawnBeasts(d){ for (let i = 0; i < d.count; i++){ let x = d.x + rnd(-25, 25), z = d.z + rnd(-25, 25); if (!okSpot(x, z, d.beast)){ const c = dryNear(x, z); x = c.x; z = c.z; }
+    const a = spawnAnimal(d.beast, x, z); a.angry = 99999; a.mission = true; a.home = {x:d.x, z:d.z};
+    if (d.giant){ a.s = 1.9; a.rig.root.scale.setScalar(1.9); a.hp = 900; } CM.beasts.push(a); }
+  CM.spawned = true; toast(d.giant ? 'Dev ayı yakınlarda!' : 'Kurtlar köyü sardı!'); }
 function spawnWave(){
   const d = CM.def, count = d.waves[CM.wave];
   for (let i = 0; i < count; i++){
@@ -1033,7 +1202,7 @@ function spawnWave(){
     else if (CM.wave > 0 || d.id === 'ambush'){ const a = rnd(0, Math.PI * 2), r = rnd(35, 55); x = S.x + Math.cos(a) * r; z = S.z + Math.sin(a) * r; }
     else { x = d.x + rnd(-14, 14); z = d.z + rnd(-14, 14); }
     const n = spawnNPC('bandit', x, z, {x:d.x, z:d.z, r:15}); n.mission = true;
-    if (d.edge || CM.wave > 0 || d.id === 'ambush') n.alert = 9999;
+    if (d.edge || CM.wave > 0 || d.id === 'ambush' || d.id === 'bank') n.alert = 9999;
     if (d.boss && i === 0){ n.boss = true; n.hp = 450; n.rig.root.scale.setScalar(1.22); n.rig.torso.children.forEach(c => { if (c.material && c.material.color && c.material.color.getHex() === 0x8a1a12) c.material = M(0xd9b24a); }); }
     CM.enemies.push(n);
   }
@@ -1041,26 +1210,30 @@ function spawnWave(){
   if (CM.wave > 0 || d.edge || d.id === 'ambush') toast(d.waves.length > 1 ? (CM.wave + 1) + '. dalga geliyor!' : 'Haydutlar geliyor!');
   if (d.boss) toast('Kara Kemal ve adamları orada!');
 }
-function aliveEnemies(){ return CM.enemies.filter(n => n.state !== 'dead' && !n.gone); }
+function aliveEnemies(){ if (CM.def && CM.def.type === 'beasts') return CM.beasts.filter(a => !a.dead); return CM.enemies.filter(n => n.state !== 'dead' && !n.gone); }
 function checkCombat(){
-  if (!CM.active) return;
-  const left = aliveEnemies().length;
+  if (!CM.active || !CM.spawned) return;
+  const left = aliveEnemies().length, d = CM.def;
+  if (d.type === 'rescue'){ if (CM.phase === 'guards' && left === 0){ CM.phase = 'free'; toast('Muhafızlar temiz! ' + d.hostage.name + '’i çöz (G)'); beam.position.set(CM.hx, H(CM.hx, CM.hz) + 40, CM.hz); ring.position.set(CM.hx, H(CM.hx, CM.hz) + .3, CM.hz); beam.visible = ring.visible = true; } return; }
   if (left === 0){
-    if (CM.wave < CM.def.waves.length - 1){ CM.wave++; CM.nextWaveT = 4; toast('Dalga temizlendi! Hazırlan…'); }
+    if (d.waves && CM.wave < d.waves.length - 1){ CM.wave++; CM.nextWaveT = 4; CM.spawned = false; toast('Dalga temizlendi! Hazırlan…'); }
     else endCombat(true);
   }
 }
 function startCombat(i){
   if (S.inside) S.inside = null; if (DLG.open) closeDialog();
   ac(); clearMissionEnemies(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; }
-  const d = MISSIONS[i]; Object.assign(CM, {active:true, def:d, wave:0, t:0, nextWaveT:0, spawned:false});
+  const d = MISSIONS[i]; missionSpot(d); Object.assign(CM, {active:true, def:d, wave:0, t:0, nextWaveT:0, spawned:false, phase:d.type === 'rescue' ? 'guards' : ''});
+  CM.dest = d.dest === 'town' ? {x:-4, z:0} : d.dest === 'hamlet0' ? {x:HAMLETS[0].x, z:HAMLETS[0].z} : null;
   S.run = true; S.mission = false; S.t = 0; S.stam = 1; P.hp = P.maxHp; W.dyn = 5; W.ammo = WEAPONS.map(w => w.mag); P.wantedT = 0; P.bounty = 0;
   if (d.id !== 'defend' && d.id !== 'ambush'){ S.x = -8; S.z = 4; }
+  if (d.id === 'bank'){ S.x = -50; S.z = 0; }
   if (d.id === 'ambush'){ S.x = d.x + 40; S.z = d.z + 60; }
   S.head = Math.atan2(-(d.x - S.x), -(d.z - S.z)); S.yaw = S.head; S.speed = 0;
   ['start', 'done', 'missions'].forEach(id => $(id).classList.add('hidden')); $('compass').classList.remove('hidden');
   beam.position.set(d.x, H(d.x, d.z) + 40, d.z); ring.position.set(d.x, H(d.x, d.z) + .3, d.z); beam.visible = ring.visible = !d.edge;
-  if (d.edge || d.id === 'ambush') spawnWave(); else spawnWave();
+  if (d.type === 'beasts') spawnBeasts(d); else spawnWave();
+  if (d.type === 'rescue') spawnHostage(d);
   toast(d.name); sfx.neigh(); showWeapon(); updateHealthHud();
 }
 function endCombat(win){
@@ -1070,7 +1243,7 @@ function endCombat(win){
   let info;
   if (win){ P.money += d.reward; const nb = !mBest[d.id] || CM.t < mBest[d.id]; if (nb){ mBest[d.id] = CM.t; try { localStorage.setItem('dortnala_missions', JSON.stringify(mBest)); } catch(e){} }
     info = d.name + ': ödülün $' + d.reward + '.' + (nb ? ' Yeni rekor!' : ''); sfx.win(); }
-  else info = d.name + ': haydutlar bu sefer kazandı. Tekrar dene!';
+  else info = d.name + ': bu sefer olmadı. Tekrar dene!';
   $('finalInfo').textContent = info; updateHealthHud();
   lastMission = MISSIONS.indexOf(d);
   setTimeout(() => { $('done').classList.remove('hidden'); if (document.pointerLockElement) document.exitPointerLock(); }, win ? 1500 : 600);
@@ -1084,13 +1257,19 @@ function updateCombat(dt){
   const alive = aliveEnemies(), d = CM.def;
   let tx = d.x, tz = d.z;
   const distArea = Math.hypot(d.x - S.x, d.z - S.z);
-  if (alive.length && (distArea < 90 || d.edge || d.id === 'ambush')){ let bd = 1e9; for (const n of alive){ const dd = Math.hypot(n.x - S.x, n.z - S.z); if (dd < bd){ bd = dd; tx = n.x; tz = n.z; } } }
-  if (distArea < 70) for (const n of alive) n.alert = Math.max(n.alert, 30);
+  if (d.type === 'rescue' && CM.phase === 'free'){ tx = CM.hx; tz = CM.hz; }
+  else if (d.type === 'rescue' && CM.phase === 'carry'){ tx = CM.dest.x; tz = CM.dest.z;
+    const hx = S.foot ? HS.x : S.x, hz = S.foot ? HS.z : S.z; if (Math.hypot(hx - tx, hz - tz) < 16){ toast(d.hostage.name + ' kurtarıldı!'); endCombat(true); return; } }
+  else if (alive.length && (distArea < 90 || d.edge || d.id === 'ambush' || d.type === 'beasts')){ let bd = 1e9; for (const n of alive){ const dd = Math.hypot(n.x - S.x, n.z - S.z); if (dd < bd){ bd = dd; tx = n.x; tz = n.z; } } }
+  if (distArea < 70 && d.type !== 'beasts') for (const n of alive) n.alert = Math.max(n.alert, 30);
   const dx = tx - S.x, dz = tz - S.z;
   $('dist').textContent = Math.round(Math.hypot(dx, dz)) + ' m';
   const camAng = Math.atan2(S.x - camera.position.x, -(S.z - camera.position.z));
   $('arrowG').setAttribute('transform', 'rotate(' + ((Math.atan2(dx, -dz) - camAng) * 180 / Math.PI) + ')');
-  $('mission').textContent = d.name + ' · Kalan haydut: ' + alive.length + (d.waves.length > 1 ? ' · Dalga ' + (CM.wave + 1) + '/' + d.waves.length : '');
+  if (d.type === 'rescue') $('mission').textContent = d.name + ' · ' + (CM.phase === 'guards' ? 'Muhafız: ' + alive.length : CM.phase === 'free' ? d.hostage.name + '’i çöz (G)' : (d.dest === 'town' ? VNAME : HAMLETS[0].name) + '’e götür' + (alive.length ? ' · Peşindeki: ' + alive.length : ''));
+  else if (d.type === 'beasts') $('mission').textContent = d.name + ' · Kalan: ' + alive.length;
+  else $('mission').textContent = d.name + ' · Kalan haydut: ' + alive.length + (d.waves.length > 1 ? ' · Dalga ' + (CM.wave + 1) + '/' + d.waves.length : '');
+  checkCombat();
 }
 
 
@@ -1101,6 +1280,7 @@ function applyChar(c){
   for (const r of playerRigs){ const o = r.opt;
     o.hair.visible = !!c.hair; o.beard.visible = !!c.beard; o.must.visible = !!c.mustache || !!c.beard; o.mask.visible = !!c.mask; o.scarf.visible = !c.mask;
     o.vest.forEach(m => m.visible = !!c.vest); o.coat.forEach(m => m.visible = !!c.coat); }
+  const sc = c.scale || 1; for (const r of playerRigs) r.root.scale.setScalar(sc); RIDER_Y = 1.2 + .95 * (1 - sc) * .9;
   P.maxHp = c.hp + (P.armor ? 25 : 0); P.hp = Math.min(P.hp, P.maxHp); if (!S.run) P.hp = P.maxHp; try { localStorage.setItem('dortnala_char', c.id); } catch(e){}
   if (typeof updateHealthHud === 'function') updateHealthHud();
 }
@@ -1267,7 +1447,7 @@ const SPECIES = {
   timsah:{name:'Timsah', col:0x3a4a2a, L:2.8, Hh:.36, W:.6, leg:.22, head:.28, spd:7, walk:1, hp:180, kind:'predator', aggro:9, dmg:35, meat:4, pelt:25, gator:true}
 };
 const FAUNA = {col:{tavsan:14, cakal:8, geyik:5}, kar:{geyik:12, kurt:9, ayi:3, tavsan:10}, bataklik:{timsah:8, domuz:8, tavsan:8, geyik:4},
-  kanyon:{cakal:8, tavsan:12, geyik:6, bizon:5}, orman:{geyik:16, ayi:5, kurt:9, tavsan:12, domuz:8}, cayir:{bizon:30, geyik:10, tavsan:12, kurt:6}};
+  kanyon:{cakal:8, tavsan:12, geyik:6, bizon:5}, orman:{geyik:16, ayi:5, kurt:9, tavsan:12, domuz:8}, sahil:{geyik:10, tavsan:12, domuz:8, kurt:4}, tuz:{cakal:10, tavsan:10, kurt:6}, cayir:{bizon:30, geyik:10, tavsan:12, kurt:6}};
 const NIGHT = SET.time === 'gece';
 function makeAnimal(sp){
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -1329,7 +1509,7 @@ function animalHits(a){ const f = a.face, fx = -Math.sin(f), fz = -Math.cos(f), 
           [a.x + fx * (sp.L * .5 + sp.head) * s, a.y + by + (sp.neck || 0) * s, a.z + fz * (sp.L * .5 + sp.head) * s, sp.head * 1.1 * s, true]]; }
 function damageAnimal(a, dmg, dir, p){
   if (a.dead) return; a.hp -= dmg; bleed(p, dir, Math.min(14, 3 + dmg / 6));
-  if (a.hp <= 0){ a.dead = true; a.deadT = 0; tone(a.sp.L > 1.5 ? 180 : 600, a.sp.L > 1.5 ? 70 : 300, .35, 'sawtooth', .05); bleed(p, dir, 8); toast(a.sp.name + ' vuruldu, yanına git: G ile avla'); return; }
+  if (a.hp <= 0){ a.dead = true; a.deadT = 0; tone(a.sp.L > 1.5 ? 180 : 600, a.sp.L > 1.5 ? 70 : 300, .35, 'sawtooth', .05); bleed(p, dir, 8); toast(a.sp.name + ' vuruldu, yanına git: G ile avla'); if (CM.active) checkCombat(); return; }
   if (a.sp.kind === 'prey') a.fleeT = 9; else a.angry = 25;
   tone(a.sp.L > 1.5 ? 140 : 700, a.sp.L > 1.5 ? 90 : 500, .2, 'sawtooth', .04);
 }
@@ -1410,7 +1590,8 @@ function berryBush(x, z){ const g = new THREE.Group(); g.position.set(x, H(x, z)
   PLACES.slice(1).forEach((p, i) => chuckWagon(p.x + spots[i][0], p.z + spots[i][1], rnd(0, 6.28), COOKS[i]));
   [[320, 60], [-310, -160], [80, 390], [-120, 330]].forEach(([x, z], i) => chuckWagon(x, z, rnd(0, 6.28), COOKS[4 + i] || 'Aşçı Nuri'));
   for (let i = 0; i < 12; i++){ const c = findSpot('geyik', 100); if (c) campfire(c.x, c.z, false); }
-  const nb = {orman:70, cayir:50, bataklik:35, kar:30, col:20, kanyon:20}[KIND] || 30;
+  const nb = {orman:70, cayir:50, bataklik:35, kar:30, col:20, kanyon:20, sahil:40, tuz:15}[KIND] || 30;
+  HAMLETS.forEach((hm, k) => chuckWagon(hm.x + 9, hm.z - 30, rnd(0, 6.28), ['Aşçı Melek', 'Aşçı Osman'][k]));
   for (let i = 0; i < nb; i++){ const c = findSpot('geyik', 100); if (c) berryBush(c.x, c.z); }
   campfire(-12, 26, false); }
 const RAW = 'Çiğ et', COOKED = 'Pişmiş et', BERRYF = 'Yabani meyve';
@@ -1544,6 +1725,7 @@ function interactTarget(){
     return null; }
   if (!S.foot) return null;
   for (const sh of SHOPS) if (Math.hypot(S.x - sh.door.x, S.z - sh.door.z) < 3) return {label:sh.name + '’a gir', fn:() => enterShop(sh)};
+  if (CM.active && CM.phase === 'free' && Math.hypot(S.x - CM.hx, S.z - CM.hz) < 2.6) return {label:CM.def.hostage.name + '’i çöz ve atına bindir', fn:freeHostage};
   const et = eatTargets(); if (et) return et;
   const n = nearestTalkable(); if (n) return {label:npcName(n) + ' ile konuş', fn:() => npcDialog(n)};
   return null;
@@ -1585,7 +1767,7 @@ function renderPickers(){
 }
 // ---------- settings ----------
 let SETOPEN = false;
-function applyQuality(){ renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? 2 : SET.q === 'orta' ? 1.25 : .8)); const sh = SET.q !== 'dusuk';
+function applyQuality(){ renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? 2 : SET.q === 'orta' ? 1.25 : (TOUCH ? 1 : .8))); const sh = SET.q !== 'dusuk';
   if (renderer.shadowMap.enabled !== sh){ renderer.shadowMap.enabled = sh; sun.castShadow = sh; scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }); }
   resize(); }
 function seg(id, opts, cur, fn){ $(id).innerHTML = opts.map(([v, t]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join(''); $(id).querySelectorAll('button').forEach(b => b.onclick = () => fn(b.dataset.v)); }
@@ -1695,7 +1877,7 @@ function loop(now){
   // gait: holding forward climbs from walk to trot to canter; shift = gallop
   if (thr > .2){ S.holdW += dt; } else S.holdW = 0;
   let target = 0;
-  if (thr > .2){ target = S.holdW < .6 ? 3 : S.holdW < 1.6 ? 7 : 12; target *= Math.min(1, thr + .2); if (gallop && S.stam > .02) target = 19; }
+  if (thr > .2){ target = S.holdW < .6 ? 3 : S.holdW < 1.6 ? 7 : 12; target *= Math.min(1, thr + .2); if (gallop && S.stam > .02) target = 19; target *= CH.spd; }
   else if (thr < -.2) target = -2.5;
   if (inWater(S.x, S.z)) target *= .6;
   const accel = target > S.speed ? (target > 12 ? 5 : 4) : 7;
@@ -1738,7 +1920,7 @@ function loop(now){
   hb.position.y = bob; hb.rotation.x += gallopy ? Math.cos(S.phase) * .05 * amp : 0;
   head.rotation.x = (gallopy ? Math.sin(S.phase + 1) * .18 : Math.sin(S.phase * 2) * .06) * amp;
   htail.rotation.x = .3 + Math.min(.9, as * .05) + Math.sin(T * 6) * .05; htail.rotation.z = Math.sin(T * 3) * .15;
-  rider.position.y = 1.2 - bob * .6 + (gallopy ? Math.max(0, Math.sin(S.phase + .6)) * .06 : 0);
+  rider.position.y = RIDER_Y - bob * .6 + (gallopy ? Math.max(0, Math.sin(S.phase + .6)) * .06 : 0);
   torso.rotation.x = gallopy ? -.35 : -.08; rider.rotation.z = -steer * .06;
   // footstep sounds
   if (as > .3 && S.air === 0){ stepAcc += dt * freq * 4; while (stepAcc >= 1){ stepAcc -= 1; clop(); } }
