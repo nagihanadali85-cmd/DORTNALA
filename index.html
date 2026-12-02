@@ -151,6 +151,13 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 #wlist .pick,#blist .pick{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 #wmenu .card,#build .card{width:min(720px,100%)}
 .touchui #tsec button.cbtn{min-width:44px}
+#chooser{display:none;position:fixed;inset:0;z-index:20;place-items:center;padding:16px;background:linear-gradient(180deg,#3b5fa0 0%,#f2a65a 60%,#c8865a 100%)}
+#chooser .card{width:min(620px,100%)}
+.chooseRow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.choice{font-family:Rye,serif;font-size:26px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 12px;background:var(--sand);color:var(--ink)}
+.choice .ic{font-size:44px;line-height:1}.choice small{font-family:"Barlow Condensed",sans-serif;font-weight:500;font-size:16px;line-height:1.25}
+.choice.rec{background:var(--rust);color:var(--paper)}
+@media (max-width:460px){.chooseRow{grid-template-columns:1fr}.choice{flex-direction:row;font-size:22px;text-align:left}.choice .ic{font-size:34px}}
 </style>
 </head>
 <body>
@@ -256,8 +263,28 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 </div>
 
 <script src="three.min.js"></script>
+<div id="chooser">
+  <div class="card">
+    <p style="letter-spacing:.2em;font-weight:700">— TELGRAF —</p>
+    <h1>Vahşi Batı: Dörtnala</h1>
+    <p>Nerede oynayacaksın?</p>
+    <div class="chooseRow">
+      <button id="goMobil" class="choice"><span class="ic">📱</span>Mobil<small>Telefon ve tablet · dokunmatik tuşlar · hafif, akıcı sürüm</small></button>
+      <button id="goPc" class="choice"><span class="ic">💻</span>Bilgisayar<small>Klavye ve fare · tam grafik · bütün efektler</small></button>
+    </div>
+  </div>
+</div>
 <script>
-{
+window.__GO = new URLSearchParams(location.search).get('mod');
+if (window.__GO !== 'pc' && window.__GO !== 'mobil'){ window.__GO = null;
+  const ch = document.getElementById('chooser'); ch.style.display = 'grid';
+  const touchy = matchMedia('(hover:none) and (pointer:coarse)').matches || navigator.maxTouchPoints > 1;
+  document.getElementById(touchy ? 'goMobil' : 'goPc').classList.add('rec');
+  const go = m => { const u = new URL(location.href); u.searchParams.set('mod', m); location.href = u.toString(); };
+  document.getElementById('goMobil').onclick = () => go('mobil'); document.getElementById('goPc').onclick = () => go('pc'); }
+</script>
+<script>
+if (window.__GO) {
 const $ = id => document.getElementById(id);
 const MAPS = {
   col:{name:'Kızıl Çöl', sub:'Açık çöl, mesalar', fog:[0xe7a46a, 120, 520], sky:[0x3b5fa0, 0xf2a65a, 0xf7d39a], glow:[1.0, .7, .4], hemi:[0xffd7a8, 0x6a4026, .6], sun:[0xffc488, 1.25], ground:[0xb86a3a, 0xd09a62, 0x8a7a40], mesa:[0xb4582f, 0xc96a3a, 0x9c4a2a], plant:'cactus', rock:0x9a6a48, bush:0x7a5a35, tumble:true, exp:.88},
@@ -269,7 +296,7 @@ const MAPS = {
   tuz:{name:'Ak Tuz Gölü', sub:'Bembeyaz tuz düzlüğü', fog:[0xe8e4dc, 160, 700], sky:[0x4a7ac8, 0xb8d0e8, 0xf4f0e8], glow:[1, .95, .85], hemi:[0xffffff, 0x8a8070, .75], sun:[0xfff8f0, 1.35], ground:[0xb8a888, 0xd8ccb0, 0x9a8a6a], mesa:[0xa89a80, 0xc0b49a, 0x8a7c64], plant:'dead', rock:0x9a9080, bush:0x8a7a5a, tumble:true, exp:.8},
   kanyon:{name:'Derin Kanyon', sub:'Kızıl duvarlar, nehir', fog:[0xd89a6a, 140, 600], sky:[0x3a64a8, 0xe8a870, 0xf4cfa0], glow:[1, .75, .45], hemi:[0xffd8b0, 0x6a3a22, .62], sun:[0xffc890, 1.3], ground:[0xa85a32, 0xc88a58, 0x7a5a3a], mesa:[0x9c4426, 0xc4683a, 0xe0a070], plant:'cactus', rock:0x8a5038, bush:0x7a5a35, tumble:true, exp:.9, water:-29}
 };
-const QMODE = (() => { const q = new URLSearchParams(location.search).get('mod'); if (q === 'pc' || q === 'mobil' || q === 'oto'){ try { localStorage.setItem('dortnala_mod', q); } catch(e){} return q; } try { return localStorage.getItem('dortnala_mod') || 'oto'; } catch(e){ return 'oto'; } })();
+const QMODE = window.__GO;
 const AUTO_TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
 const TOUCH = QMODE === 'mobil' ? true : QMODE === 'pc' ? false : AUTO_TOUCH;
 function setMode(v){ try { localStorage.setItem('dortnala_mod', v); } catch(e){} const u = new URL(location.href); u.searchParams.set('mod', v); location.href = u.toString(); }
@@ -1927,7 +1954,7 @@ function begin(mission){
   sfx.neigh(); showWeapon(); updateHealthHud();
 }
 function renderPickers(){
-  $('modePick').innerHTML = [['oto', 'Otomatik', 'Cihaza göre seçer'], ['pc', 'Bilgisayar', 'Klavye ve fare'], ['mobil', 'Mobil', 'Dokunmatik tuşlar']].map(([k, t, d]) => `<button data-m="${k}" aria-pressed="${k === QMODE}">${t}<small>${d}${k === 'oto' ? ' (şu an ' + (TOUCH ? 'mobil' : 'bilgisayar') + ')' : ''}</small></button>`).join('');
+  $('modePick').innerHTML = [['pc', 'Bilgisayar', 'Tam sürüm, klavye ve fare'], ['mobil', 'Mobil', 'Hafif sürüm, dokunmatik']].map(([k, t, d]) => `<button data-m="${k}" aria-pressed="${k === QMODE}">${t}<small>${d}</small></button>`).join('');
   $('modePick').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.m !== QMODE) setMode(b.dataset.m); });
   $('mapPick').innerHTML = Object.entries(MAPS).map(([k, m]) => `<button data-k="${k}" aria-pressed="${k === MAPKEY}">${m.name}<small>${m.sub}</small></button>`).join('');
   $('charPick').innerHTML = CHARS.map(c => `<button data-c="${c.id}" aria-pressed="${c.id === CH.id}">${c.name}<small>${c.desc} · ${c.hp} can</small></button>`).join('');
