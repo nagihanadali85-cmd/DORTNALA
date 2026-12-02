@@ -146,6 +146,11 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 .foodbar i{background:linear-gradient(90deg,#a8641a,#e8b84a)!important}
 #foodRow.low .foodbar{animation:hungry 1s infinite}@keyframes hungry{50%{border-color:#ff3a1a;box-shadow:0 0 8px #ff3a1a}}
 .touchui .barrow span{font-size:11px}
+.cbtn{display:none}.creative .cbtn{display:inline-block}
+#downBtn{display:none}.touchui.flying #downBtn{display:block}.touchui #downBtn{right:calc(20px + env(safe-area-inset-right));bottom:156px;width:54px;height:54px;font-size:12px}
+#wlist .pick,#blist .pick{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+#wmenu .card,#build .card{width:min(720px,100%)}
+.touchui #tsec button.cbtn{min-width:44px}
 </style>
 </head>
 <body>
@@ -177,7 +182,8 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 <button class="touch tbtn soft" id="aimBtn">Nişan</button>
 <button class="touch tbtn soft" id="jumpBtn">Zıpla</button>
 <button class="touch tbtn soft" id="gallopBtn">Dörtnala</button>
-<div id="tsec"><button id="weapBtn">Silah</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button></div>
+<button class="touch tbtn soft" id="downBtn">Alçal</button>
+<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button></div>
 <div id="rotHint">Daha rahat oynamak için telefonu yan çevir.<br><button id="rotClose" class="ghost">Tamam</button></div>
 
 <div class="panel" id="start">
@@ -192,7 +198,9 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
       <span>S / ↓</span><span>Yavaşla, geri</span>
       <span>Boşluk</span><span>Çitlerin üstünden zıpla</span>
       <span>Fare</span><span>Ekrana tıkla: fareyle nişan al, sol tık ateş, sağ tık yakın nişan (Esc ile çık)</span>
-      <span>1 2 3 4 5</span><span>Yumruk, tabanca, tüfek, pompalı, dinamit (E ile sıradaki)</span>
+      <span>Tab / Q</span><span>Silah menüsü: 30 silah</span>
+      <span>1 – 7</span><span>Silah türü: yakın dövüş, tabanca, tüfek, pompalı, ağır, yay, fırlatmalı (tekrar basınca sıradaki)</span>
+      <span>Yaratıcı</span><span>B: bir şey koy, Z: geri al, U: uç (Boşluk yüksel, C alçal)</span>
       <span>R</span><span>Şarjör doldur</span>
       <span>V / H</span><span>Attan in ya da bin / ıslık çalıp atı çağır</span>
       <span>G</span><span>Konuş, dükkâna gir, satıcıyla alışveriş yap</span>
@@ -206,7 +214,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
     <div class="pickTitle">Harita</div><div class="pick" id="mapPick"></div>
     <div class="pickTitle">Karakter</div><div class="pick" id="charPick"></div>
     <div class="pickTitle">Kan</div><div class="pick" id="gorePick"></div>
-    <div class="row"><button id="play">Posta görevi</button><button id="combat">Çatışma görevleri</button><button id="free" class="ghost">Serbest gez</button></div>
+    <div class="row"><button id="play">Posta görevi</button><button id="combat">Çatışma görevleri</button><button id="free" class="ghost">Serbest gez</button><button id="creative" class="ghost">Yaratıcı mod</button></div>
     <div class="row"><button id="setOpen" class="ghost">⚙ Ayarlar</button></div>
   </div>
 </div>
@@ -226,6 +234,8 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
     <button id="setClose">Kapat</button>
   </div>
 </div>
+<div class="panel hidden" id="wmenu"><div class="card"><p style="letter-spacing:.2em;font-weight:700">— SİLAHLAR —</p><div id="wlist"></div><button id="wclose" class="ghost">Kapat</button></div></div>
+<div class="panel hidden" id="build"><div class="card"><p style="letter-spacing:.2em;font-weight:700">— YARATICI MOD —</p><h1>Ne koyalım?</h1><p>Seçtiğin şey önüne konur.</p><div id="blist"></div><div class="row"><button id="bundo" class="ghost">Son koyduğunu sil</button><button id="bclose">Kapat</button></div></div></div>
 <div class="panel hidden" id="missions">
   <div class="card">
     <p style="letter-spacing:.2em;font-weight:700">— ARANIYOR —</p>
@@ -754,12 +764,43 @@ const sfx = { neigh:() => { for (let i = 0; i < 6; i++) tone(900 - i * 60, 700 -
 const skinCols = [0xd9a27a, 0xc68a62, 0xe0b48f, 0x8d5a3b, 0xb07850];
 
 function gunMesh(kind){
-  const g = new THREE.Group();
-  if (kind === 'revolver'){ add(g, BOX, gunM, 0, -.02, -.12, .04, .05, .26, false); add(g, CYL, gunM, 0, -.02, -.04, .035, .05, .035, false).rotation.x = Math.PI / 2; add(g, BOX, stockM, 0, -.09, .02, .035, .1, .05, false); }
-  else if (kind === 'rifle'){ add(g, BOX, gunM, 0, 0, -.45, .03, .035, .8, false); add(g, BOX, stockM, 0, -.03, .05, .05, .08, .35, false); add(g, BOX, stockM, 0, -.02, -.25, .045, .05, .3, false); }
-  else if (kind === 'shotgun'){ for (const s of [-1, 1]) add(g, CYL, gunM, s * .022, 0, -.4, .02, .7, .02, false).rotation.x = Math.PI / 2; add(g, BOX, stockM, 0, -.03, .05, .06, .08, .35, false); }
-  else if (kind === 'dynamite'){ add(g, CYL, M(0xb0201a), 0, 0, -.05, .035, .22, .035, false).rotation.x = Math.PI / 2; add(g, CYL, M(0xeeeeee), 0, 0, -.17, .006, .06, .006, false).rotation.x = Math.PI / 2; }
-  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, kind === 'revolver' ? -.26 : kind === 'dynamite' ? -.2 : -.86); g.add(muzzle); g.userData.muzzle = muzzle;
+  const g = new THREE.Group(), wd = stockM, mt = gunM, gold = M(0xd9b24a, {metalness:.85, roughness:.25}), steel = M(0xb8bcc0, {metalness:.85, roughness:.25});
+  let mz = -.86;
+  const barrel = (len, r, x, y, m) => { const b = add(g, CYL, m || mt, x || 0, y || 0, -len / 2 - .05, r, len, r, false); b.rotation.x = Math.PI / 2; return b; };
+  const pistol = (len, m, grip) => { add(g, BOX, m || mt, 0, -.02, -.1, .04, .06, .16, false); barrel(len, .016, 0, 0, m); add(g, CYL, m || mt, 0, -.02, -.04, .035, .05, .035, false).rotation.x = Math.PI / 2; add(g, BOX, grip || wd, 0, -.09, .02, .035, .11, .05, false); mz = -len - .08; };
+  const longgun = (len, stockLen, m, extra) => { barrel(len, .018, 0, 0, m); add(g, BOX, wd, 0, -.03, .05, .05, .08, stockLen, false); add(g, BOX, wd, 0, -.025, -.22, .045, .05, .28, false); mz = -len - .08; };
+  switch (kind){
+    case 'revolver': pistol(.2); break;
+    case 'derringer': pistol(.08, mt, M(0xe8e0d0)); break;
+    case 'volcanic': pistol(.22); add(g, CYL, mt, 0, -.045, -.15, .012, .2, .012, false).rotation.x = Math.PI / 2; break;
+    case 'buntline': pistol(.36); break;
+    case 'gold': pistol(.21, gold, M(0xf0ece0)); break;
+    case 'dual': pistol(.2); { const g2 = gunMesh('revolver'); g2.position.x = -.1; g.add(g2); } break;
+    case 'rifle': longgun(.8, .35); break;
+    case 'carbine': longgun(.6, .3); add(g, CYL, mt, 0, -.04, -.3, .013, .5, .013, false).rotation.x = Math.PI / 2; break;
+    case 'bolt': longgun(.9, .38); add(g, CYL, steel, .04, .01, -.02, .008, .06, .008, false).rotation.z = Math.PI / 2; break;
+    case 'sniper': longgun(1.05, .4); add(g, CYL, mt, 0, .06, -.25, .025, .38, .025, false).rotation.x = Math.PI / 2; for (const z of [-.1, -.4]) add(g, BOX, mt, 0, .035, z, .015, .04, .015, false); break;
+    case 'buffalo': longgun(1.0, .4); barrel(1.0, .026); break;
+    case 'varmint': longgun(.7, .32, steel); break;
+    case 'shotgun': for (const s of [-1, 1]) barrel(.7, .02, s * .022); add(g, BOX, wd, 0, -.03, .05, .06, .08, .35, false); mz = -.8; break;
+    case 'double': for (const s of [-1, 1]) barrel(.75, .022, s * .024, 0, steel); add(g, BOX, wd, 0, -.03, .05, .06, .08, .35, false); mz = -.85; break;
+    case 'sawed': for (const s of [-1, 1]) barrel(.32, .024, s * .026); add(g, BOX, wd, 0, -.05, .03, .05, .12, .1, false); mz = -.4; break;
+    case 'autoshot': barrel(.65, .024); add(g, CYL, mt, 0, -.045, -.3, .018, .5, .018, false).rotation.x = Math.PI / 2; add(g, BOX, wd, 0, -.03, .05, .06, .08, .35, false); mz = -.75; break;
+    case 'gatling': for (let k = 0; k < 6; k++){ const a = k / 6 * 6.28; barrel(.75, .014, Math.cos(a) * .045, Math.sin(a) * .045); } add(g, CYL, mt, 0, 0, -.05, .07, .15, .07, false).rotation.x = Math.PI / 2; add(g, BOX, gold, 0, .08, .02, .1, .08, .12, false); add(g, BOX, mt, .09, 0, .05, .03, .03, .12, false); mz = -.85; break;
+    case 'cannon': barrel(.55, .06, 0, 0, M(0x3a3a3a, {metalness:.6})); add(g, SPH, M(0x3a3a3a, {metalness:.6}), 0, 0, -.02, .08, .08, .08, false); add(g, BOX, wd, 0, -.08, .05, .05, .12, .12, false); mz = -.65; break;
+    case 'bow': { const arc = add(g, new THREE.TorusGeometry(.42, .014, 5, 16, Math.PI * .9), wd, 0, 0, 0, 1, 1, 1, false); arc.rotation.set(0, Math.PI / 2, Math.PI / 2 + Math.PI * .05); add(g, CYL, M(0xe8e0d0), 0, 0, .16, .003, .8, .003, false); mz = -.3; break; }
+    case 'crossbow': longgun(.45, .3); add(g, BOX, wd, 0, .0, -.4, .7, .03, .04, false); add(g, CYL, M(0xe8e0d0), 0, 0, -.33, .003, .65, .003, false).rotation.z = Math.PI / 2; mz = -.55; break;
+    case 'firebow': { const arc = add(g, new THREE.TorusGeometry(.42, .016, 5, 16, Math.PI * .9), M(0x5a1a10), 0, 0, 0, 1, 1, 1, false); arc.rotation.set(0, Math.PI / 2, Math.PI / 2 + Math.PI * .05); add(g, CYL, M(0xe8e0d0), 0, 0, .16, .003, .8, .003, false); add(g, SPH, new THREE.MeshBasicMaterial({color:0xff8a2a}), 0, 0, -.32, .03, .03, .05, false); mz = -.3; break; }
+    case 'dynamite': add(g, CYL, M(0xb0201a), 0, 0, -.05, .035, .22, .035, false).rotation.x = Math.PI / 2; add(g, CYL, M(0xeeeeee), 0, 0, -.17, .006, .06, .006, false).rotation.x = Math.PI / 2; mz = -.2; break;
+    case 'molotov': add(g, CYL, M(0x4a7a3a, {transparent:true, opacity:.8, roughness:.2}), 0, 0, -.06, .045, .16, .045, false).rotation.x = Math.PI / 2; add(g, CYL, M(0x4a7a3a, {transparent:true, opacity:.8}), 0, 0, -.17, .015, .07, .015, false).rotation.x = Math.PI / 2; add(g, BOX, M(0xe8dcc0), 0, 0, -.22, .02, .02, .05, false); mz = -.24; break;
+    case 'tomahawk': add(g, CYL, wd, 0, 0, -.18, .015, .42, .015, false).rotation.x = Math.PI / 2; add(g, BOX, steel, 0, .05, -.36, .015, .12, .08, false); mz = -.4; break;
+    case 'knife': add(g, BOX, wd, 0, 0, -.02, .03, .03, .11, false); add(g, BOX, steel, 0, 0, -.16, .008, .035, .2, false); mz = -.26; break;
+    case 'machete': add(g, BOX, wd, 0, 0, -.02, .03, .035, .12, false); add(g, BOX, steel, 0, .01, -.3, .008, .06, .48, false); mz = -.54; break;
+    case 'axe': add(g, CYL, wd, 0, 0, -.25, .018, .6, .018, false).rotation.x = Math.PI / 2; add(g, BOX, steel, 0, .07, -.5, .03, .18, .12, false); mz = -.55; break;
+    case 'saber': add(g, BOX, gold, 0, 0, -.02, .1, .02, .02, false); add(g, BOX, wd, 0, 0, .05, .028, .03, .1, false); for (let k = 0; k < 4; k++){ const b = add(g, BOX, steel, 0, k * .012, -.13 - k * .16, .006, .035, .17, false); b.rotation.x = -k * .06; } mz = -.75; break;
+    case 'hammer': add(g, CYL, wd, 0, 0, -.2, .02, .5, .02, false).rotation.x = Math.PI / 2; add(g, BOX, M(0x3a3a3a, {metalness:.6}), 0, 0, -.45, .1, .1, .18, false); mz = -.5; break;
+  }
+  const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, mz); g.add(muzzle); g.userData.muzzle = muzzle;
   return g;
 }
 function makePerson(o){
@@ -873,19 +914,56 @@ for (const g of GANGS) for (let i = 0; i < 3; i++) spawnNPC('bandit', g.x + rnd(
 
 // ---------- weapons ----------
 const WEAPONS = [
-  {key:'fists', name:'Yumruk', mag:0, rate:.42, reload:0, dmg:26, head:26, range:0, pellets:0, spread:0},
-  {key:'revolver', name:'Tabanca', mag:6, rate:.32, reload:1.4, dmg:40, head:110, range:75, pellets:1, spread:.012},
-  {key:'rifle', name:'Tüfek', mag:5, rate:.95, reload:2.0, dmg:80, head:160, range:170, pellets:1, spread:.003},
-  {key:'shotgun', name:'Pompalı', mag:2, rate:.7, reload:1.8, dmg:20, head:30, range:32, pellets:8, spread:.07},
-  {key:'dynamite', name:'Dinamit', mag:1, rate:1.0, reload:.6, dmg:0, head:0, range:0, pellets:0, spread:0}
+  // yakın dövüş
+  {key:'fists', name:'Yumruk', cat:'melee', dmg:26, rate:.42, reach:2.1},
+  {key:'knife', name:'Bıçak', cat:'melee', dmg:50, rate:.45, reach:2.2, sever:.35},
+  {key:'machete', name:'Pala', cat:'melee', dmg:65, rate:.6, reach:2.6, sever:.6},
+  {key:'axe', name:'Balta', cat:'melee', dmg:85, rate:.85, reach:2.4, sever:.75},
+  {key:'saber', name:'Süvari Kılıcı', cat:'melee', dmg:75, rate:.55, reach:2.9, sever:.6, horse:true},
+  {key:'hammer', name:'Demirci Çekici', cat:'melee', dmg:95, rate:1.0, reach:2.3},
+  // tabancalar
+  {key:'revolver', name:'Tabanca', cat:'pistol', mag:6, rate:.32, reload:1.4, dmg:40, head:110, range:75, pellets:1, spread:.012, sfx:'revolver'},
+  {key:'derringer', name:'Cep Tabancası', cat:'pistol', mag:2, rate:.3, reload:1.0, dmg:55, head:130, range:35, pellets:1, spread:.02, sfx:'light'},
+  {key:'volcanic', name:'Seri Tabanca', cat:'pistol', mag:10, rate:.16, reload:1.8, dmg:28, head:80, range:60, pellets:1, spread:.02, sfx:'light', auto:true},
+  {key:'buntline', name:'Uzun Namlu Tabanca', cat:'pistol', mag:6, rate:.4, reload:1.6, dmg:48, head:130, range:110, pellets:1, spread:.006, sfx:'revolver'},
+  {key:'gold', name:'Altın Altıpatlar', cat:'pistol', mag:6, rate:.3, reload:1.3, dmg:62, head:160, range:85, pellets:1, spread:.01, sfx:'revolver'},
+  {key:'dual', name:'Çift Tabanca', cat:'pistol', mag:12, rate:.14, reload:2.2, dmg:36, head:100, range:70, pellets:1, spread:.018, sfx:'revolver', auto:true},
+  // tüfekler
+  {key:'rifle', name:'Tüfek', cat:'rifle', mag:5, rate:.95, reload:2.0, dmg:80, head:160, range:170, pellets:1, spread:.003, sfx:'rifle'},
+  {key:'carbine', name:'Süvari Karabinası', cat:'rifle', mag:12, rate:.45, reload:2.4, dmg:58, head:130, range:140, pellets:1, spread:.005, sfx:'rifle'},
+  {key:'bolt', name:'Mekanizmalı Tüfek', cat:'rifle', mag:5, rate:1.1, reload:2.2, dmg:95, head:200, range:200, pellets:1, spread:.002, sfx:'rifle'},
+  {key:'sniper', name:'Keskin Nişancı Tüfeği', cat:'rifle', mag:4, rate:1.5, reload:2.6, dmg:140, head:300, range:320, pellets:1, spread:.0005, sfx:'rifle', zoom:.32, scope:true},
+  {key:'buffalo', name:'Bizon Tüfeği', cat:'rifle', mag:1, rate:1.2, reload:2.4, dmg:220, head:400, range:260, pellets:1, spread:.002, sfx:'big'},
+  {key:'varmint', name:'Av Tüfeği', cat:'rifle', mag:8, rate:.5, reload:2.0, dmg:45, head:140, range:150, pellets:1, spread:.004, sfx:'light'},
+  // pompalılar
+  {key:'shotgun', name:'Pompalı', cat:'shotgun', mag:2, rate:.7, reload:1.8, dmg:20, head:30, range:32, pellets:8, spread:.07, sfx:'shotgun'},
+  {key:'double', name:'Çift Namlu', cat:'shotgun', mag:2, rate:.35, reload:2.0, dmg:22, head:32, range:30, pellets:10, spread:.08, sfx:'shotgun'},
+  {key:'sawed', name:'Kısa Namlu', cat:'shotgun', mag:2, rate:.4, reload:1.6, dmg:24, head:34, range:18, pellets:12, spread:.14, sfx:'shotgun'},
+  {key:'autoshot', name:'Otomatik Pompalı', cat:'shotgun', mag:5, rate:.45, reload:2.6, dmg:18, head:28, range:30, pellets:8, spread:.075, sfx:'shotgun'},
+  // ağır
+  {key:'gatling', name:'Makineli Tüfek', cat:'heavy', mag:60, rate:.07, reload:3.0, dmg:30, head:70, range:120, pellets:1, spread:.025, sfx:'gat', auto:true},
+  {key:'cannon', name:'El Topu', cat:'heavy', mag:1, rate:1.5, reload:2.5, dmg:0, head:0, range:0, sfx:'big', proj:'shell', speed:70},
+  // yaylar
+  {key:'bow', name:'Yay', cat:'bow', mag:1, rate:.7, reload:.45, dmg:60, head:160, sfx:'bow', proj:'arrow', speed:55},
+  {key:'crossbow', name:'Arbalet', cat:'bow', mag:1, rate:1.0, reload:1.3, dmg:95, head:220, sfx:'bow', proj:'arrow', speed:85},
+  {key:'firebow', name:'Ateşli Ok', cat:'bow', mag:1, rate:.8, reload:.6, dmg:50, head:140, sfx:'bow', proj:'arrow', speed:55, burn:true},
+  // fırlatmalı
+  {key:'dynamite', name:'Dinamit', cat:'throw', rate:1.0},
+  {key:'molotov', name:'Molotof', cat:'throw', rate:1.0, proj:'molotov', speed:18},
+  {key:'tomahawk', name:'Fırlatma Baltası', cat:'throw', rate:.7, proj:'tomahawk', speed:30, dmg:90, sever:.6}
 ];
-const W = {cur:1, ammo:[0, 6, 5, 2, 1], dyn:5, punchT:0, cool:0, reloading:0, aim:false, lastShot:-9};
+const WCATS = [['melee', 'Yakın dövüş'], ['pistol', 'Tabancalar'], ['rifle', 'Tüfekler'], ['shotgun', 'Pompalılar'], ['heavy', 'Ağır silahlar'], ['bow', 'Yaylar'], ['throw', 'Fırlatmalı']];
+WEAPONS.forEach(w => { w.mag = w.mag || 0; w.reload = w.reload || 0; w.head = w.head || w.dmg; w.range = w.range || 0; w.pellets = w.pellets || 0; w.spread = w.spread || 0; });
+const WI = k => WEAPONS.findIndex(w => w.key === k);
+const STOCK0 = {dynamite:5, molotov:5, tomahawk:6};
+const W = {cur:WI('revolver'), ammo:WEAPONS.map(w => w.mag), stock:Object.assign({}, STOCK0), punchT:0, cool:0, reloading:0, aim:false, lastShot:-9, trigger:false};
+let CREATIVE = false;
 const riderGuns = WEAPONS.map(w => { const g = gunMesh(w.key); g.position.set(0, -.31, 0); g.rotation.x = -Math.PI / 2; g.visible = false; arms[1].el.add(g); return g; });
 function showWeapon(){ riderGuns.forEach((g, i) => g.visible = !S.foot && i === W.cur); if (typeof walkerGuns !== 'undefined') walkerGuns.forEach((g, i) => g.visible = S.foot && i === W.cur); updateWeaponHud(); }
 function updateWeaponHud(){ const w = WEAPONS[W.cur];
-  $('weap').textContent = w.name; $('ammo').textContent = w.key === 'fists' ? '—' : w.key === 'dynamite' ? W.dyn + ' adet' : (W.reloading > 0 ? 'dolduruluyor…' : W.ammo[W.cur] + ' / ' + w.mag); }
+  $('weap').textContent = w.name; $('ammo').textContent = w.cat === 'melee' ? '—' : w.cat === 'throw' ? (CREATIVE ? '∞' : W.stock[w.key] + ' adet') : CREATIVE ? '∞' : (W.reloading > 0 ? 'dolduruluyor…' : W.ammo[W.cur] + ' / ' + w.mag); }
 function selectWeapon(i){ if (i === W.cur) return; W.cur = i; W.reloading = 0; W.cool = .25; showWeapon(); tone(600, 500, .05, 'square', .04); }
-function reload(){ const w = WEAPONS[W.cur]; if (w.key === 'dynamite' || w.key === 'fists' || W.reloading > 0 || W.ammo[W.cur] === w.mag) return; W.reloading = w.reload; updateWeaponHud(); for (let k = 0; k < 3; k++) tone(1200, 900, .03, 'square', .04, k * .25); }
+function reload(){ const w = WEAPONS[W.cur]; if (w.cat === 'throw' || w.cat === 'melee' || W.reloading > 0 || W.ammo[W.cur] === w.mag) return; W.reloading = w.reload; updateWeaponHud(); for (let k = 0; k < 3; k++) tone(1200, 900, .03, 'square', .04, k * .25); }
 
 // ---------- effects ----------
 const blood = [], decals = [], tracers = [];
@@ -934,6 +1012,7 @@ function noise(dur, freq, vol, delay){ const a = ac(); if (!a || muted) return; 
   s.connect(f).connect(g).connect(out(a)); s.start(t); }
 const gunSfx = {revolver:() => { noise(.35, 2400, .6); tone(120, 50, .15, 'triangle', .2); }, rifle:() => { noise(.6, 3200, .7); tone(90, 40, .25, 'triangle', .25); },
   shotgun:() => { noise(.7, 1800, .9); tone(80, 35, .3, 'triangle', .3); }, far:() => noise(.35, 1200, .18), boom:() => { noise(1.6, 700, 1.0); tone(60, 25, .9, 'sine', .4); },
+  light:() => { noise(.25, 3200, .45); tone(160, 70, .1, 'triangle', .14); }, big:() => { noise(.9, 1600, 1.0); tone(55, 25, .5, 'sine', .4); }, gat:() => { noise(.12, 2800, .45); tone(140, 60, .06, 'triangle', .1); }, bow:() => { tone(320, 120, .14, 'triangle', .09); noise(.08, 4500, .08); },
   hurt:() => tone(rnd(180, 240), 110, .25, 'sawtooth', .07), click:() => tone(1400, 1400, .03, 'square', .05)};
 
 // ---------- wanted / health ----------
@@ -941,7 +1020,7 @@ const P = {hp:100, maxHp:100, lastHit:-9, bounty:0, wantedT:0, money:20, dead:fa
 function updateHealthHud(){ $('hp').style.width = Math.max(0, P.hp / P.maxHp * 100) + '%'; $('food').style.width = Math.max(0, P.food) + '%'; $('foodRow').classList.toggle('low', P.food < 30); $('money').textContent = '$' + P.money; $('bag').textContent = Object.values(P.inv).reduce((a, b) => a + b, 0);
   $('wanted').classList.toggle('hidden', P.wantedT <= 0); $('bounty').textContent = '$' + P.bounty; }
 function hurtPlayer(d){
-  if (P.dead || !S.run) return; P.hp -= d; bleed(new THREE.Vector3(S.x, S.y + (S.foot ? 1.2 : 2.2), S.z), new THREE.Vector3(rnd(-1, 1), 0, rnd(-1, 1)), 3); P.lastHit = performance.now() / 1000; gunSfx.hurt();
+  if (P.dead || !S.run || CREATIVE) return; P.hp -= d; bleed(new THREE.Vector3(S.x, S.y + (S.foot ? 1.2 : 2.2), S.z), new THREE.Vector3(rnd(-1, 1), 0, rnd(-1, 1)), 3); P.lastHit = performance.now() / 1000; gunSfx.hurt();
   const v = $('hurt'); v.style.opacity = Math.min(.8, .35 + d / 40); clearTimeout(hurtPlayer.t); hurtPlayer.t = setTimeout(() => v.style.opacity = 0, 180);
   if (d > 9 && Math.random() < .5) screenSplat();
   if (P.hp <= 0) die();
@@ -950,10 +1029,10 @@ function hurtPlayer(d){
 function die(){
   P.dead = true; toast('Vuruldun!'); $('hurt').style.opacity = .9; screenSplat();
   if (CM.active) setTimeout(() => endCombat(false), 1200);
-  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } S.x = -8; S.z = 4; S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.dyn = 5; W.ammo = WEAPONS.map(w => w.mag);
+  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } S.x = -8; S.z = 4; S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
     for (const n of npcs) if (n.type === 'deputy') n.hostile = false; $('hurt').style.opacity = 0; toast('Kasaba doktoru seni yamadı'); updateHealthHud(); updateWeaponHud(); }, 2200);
 }
-function crime(){ P.bounty += 25; P.wantedT = 60; for (const n of npcs) if (n.type === 'deputy' && n.state !== 'dead') n.hostile = true; toast('Aranıyorsun! Ödül: $' + P.bounty); updateHealthHud(); }
+function crime(){ if (CREATIVE) return; P.bounty += 25; P.wantedT = 60; for (const n of npcs) if (n.type === 'deputy' && n.state !== 'dead') n.hostile = true; toast('Aranıyorsun! Ödül: $' + P.bounty); updateHealthHud(); }
 
 // ---------- shooting ----------
 const ray = new THREE.Ray(), camDir = new THREE.Vector3(), hitP = new THREE.Vector3(), mz = new THREE.Vector3(), tmpS = new THREE.Vector3();
@@ -996,7 +1075,7 @@ function updateGibs(dt){
 function damageNPC(n, dmg, dir, point, headshot, zone, wkey){
   if (n.state === 'dead') return;
   n.hp -= dmg; bleed(point, dir, headshot ? 18 : 9, headshot); n.flinch = .25;
-  const heavy = dmg >= 38 || wkey === 'shotgun';
+  const heavy = dmg >= 38 || wkey === 'shotgun' || wkey === 'big';
   if (zone === 'head' && n.hp <= 0 && dmg >= 55) detach(n, n.rig.head, dir, 1.2);
   else if (zone === 'torso' && heavy && Math.random() < .55) detach(n, limbOf(n, 'arms'), dir, 1);
   else if (zone === 'legs' && heavy && Math.random() < .6) detach(n, limbOf(n, 'legs'), dir, .8);
@@ -1012,14 +1091,19 @@ function damageNPC(n, dmg, dir, point, headshot, zone, wkey){
   else if (headshot) toast('Kafadan!');
 }
 function fire(){
-  if (!S.run || P.dead) return;
+  if (!S.run || P.dead || WMOPEN || BUILDOPEN) return;
   const w = WEAPONS[W.cur];
   if (W.cool > 0 || W.reloading > 0) return;
   if (S.talk) return;
-  if (w.key === 'fists'){ punch(); W.cool = w.rate; return; }
-  if (w.key === 'dynamite'){ if (W.dyn <= 0){ gunSfx.click(); toast('Dinamit kalmadı'); return; } throwDynamite(); W.dyn--; W.cool = w.rate; updateWeaponHud(); return; }
+  if (w.cat === 'melee'){ melee(w); W.cool = w.rate; return; }
+  if (w.cat === 'throw'){ if (!CREATIVE && W.stock[w.key] <= 0){ gunSfx.click(); toast(w.name + ' kalmadı (demirciden al)'); return; } if (!CREATIVE) W.stock[w.key]--; W.cool = w.rate; W.lastShot = performance.now() / 1000;
+    if (w.key === 'dynamite') throwDynamite(); else { camera.getWorldDirection(camDir); launch(w, camDir); tone(300, 600, .15, 'sawtooth', .03); } updateWeaponHud(); return; }
   if (W.ammo[W.cur] <= 0){ gunSfx.click(); reload(); return; }
-  W.ammo[W.cur]--; W.cool = w.rate; W.lastShot = performance.now() / 1000; gunSfx[w.key](); W.recoil = w.key === 'shotgun' ? 1.8 : w.key === 'rifle' ? 1.3 : 1; S.pitch = Math.max(-.25, S.pitch - (w.key === 'shotgun' ? .05 : .025)); updateAimPose(W.lastShot);
+  if (!CREATIVE) W.ammo[W.cur]--; W.cool = w.rate; W.lastShot = performance.now() / 1000; gunSfx[w.sfx || 'revolver']();
+  W.recoil = w.cat === 'shotgun' || w.key === 'buffalo' || w.key === 'cannon' ? 1.8 : w.cat === 'rifle' ? 1.3 : w.cat === 'bow' ? .3 : w.key === 'gatling' ? .5 : 1; S.pitch = Math.max(-.25, S.pitch - (w.cat === 'shotgun' || w.key === 'buffalo' ? .05 : w.key === 'gatling' ? .008 : .025)); updateAimPose(W.lastShot);
+  if (w.proj){ camera.getWorldDirection(camDir); const o = camShot.lengthSq() ? camShot : camera.position; ray.set(o, camDir); const tgt = o.clone().addScaledVector(camDir, 60);
+    curGuns()[W.cur].userData.muzzle.getWorldPosition(mz); const dir = tgt.sub(mz).normalize(); launch(w, dir); if (w.cat !== 'bow'){ flash.position.copy(mz); flash.intensity = 3; scare(S.x, S.z, 60); animalsHear(S.x, S.z, 70); }
+    if (W.ammo[W.cur] === 0 && !CREATIVE) setTimeout(reload, 150); updateWeaponHud(); return; }
   curGuns()[W.cur].userData.muzzle.getWorldPosition(mz); flash.position.copy(mz); flash.intensity = 3;
   camera.getWorldDirection(camDir);
   if (TOUCH){ let bestA = .14, tgt = null; const o = camShot.lengthSq() ? camShot : camera.position; for (const n of npcs){ if (n.state === 'dead' || !n.hostile) continue; const v = new THREE.Vector3(n.x - o.x, n.y + 1.25 - o.y, n.z - o.z); if (v.length() > w.range) continue; const a = v.normalize().angleTo(camDir); if (a < bestA){ bestA = a; tgt = v; } } if (tgt) camDir.copy(tgt); }
@@ -1039,9 +1123,9 @@ function fire(){
     if (best) damageNPC(best, (head ? w.head : w.dmg) * CH.dmg, d, hitP.clone(), head, zone, w.key);
     else if (hitP.y < H(hitP.x, hitP.z) + .3) puff(hitP);
   }
-  scare(S.x, S.z, 60); animalsHear(S.x, S.z, 70);
+  if (w.cat !== 'bow'){ scare(S.x, S.z, 60); animalsHear(S.x, S.z, 70); }
   for (const n of npcs) if ((n.type === 'bandit' || (n.type === 'deputy' && n.hostile)) && Math.hypot(n.x - S.x, n.z - S.z) < 90) n.alert = 15;
-  if (W.ammo[W.cur] === 0) setTimeout(reload, 250);
+  if (W.ammo[W.cur] === 0 && !CREATIVE) setTimeout(reload, 250);
   updateWeaponHud();
 }
 function rayHitSphere(r, c, rad){ const oc = tmpV.copy(r.origin).sub(c); const b = oc.dot(r.direction), cc = oc.lengthSq() - rad * rad, h = b * b - cc; if (h < 0) return null; const t = -b - Math.sqrt(h); return t > 0 ? t : null; }
@@ -1049,11 +1133,89 @@ const puffs = [];
 function puff(p){ for (let i = 0; i < 5; i++){ const m = new THREE.Mesh(bloodGeo, new THREE.MeshBasicMaterial({color:0xcaa070, transparent:true, opacity:.8})); m.position.copy(p); m.scale.setScalar(2); scene.add(m); puffs.push({m, v:new THREE.Vector3(rnd(-1, 1), rnd(1, 2.5), rnd(-1, 1)), life:.5}); } }
 const dyns = [];
 function throwDynamite(){
-  curGuns()[WEAPONS.length - 1].userData.muzzle.getWorldPosition(mz); camera.getWorldDirection(camDir);
+  curGuns()[W.cur].userData.muzzle.getWorldPosition(mz); camera.getWorldDirection(camDir);
   const m = gunMesh('dynamite'); m.position.copy(mz); scene.add(m);
   const v = camDir.clone().multiplyScalar(16); v.y += 6; v.x += -Math.sin(S.head) * S.speed * .6; v.z += -Math.cos(S.head) * S.speed * .6;
   dyns.push({m, v, fuse:1.8}); tone(300, 600, .2, 'sawtooth', .03);
 }
+// ---------- extra weapon behaviours: melee, projectiles, fire ----------
+function melee(w){
+  if (w.key === 'fists') return punch();
+  if (!S.foot && !w.horse){ toast(w.name + ' için attan in (V)'); return; }
+  W.punchT = .35; W.lastShot = performance.now() / 1000; noise(.15, 1500, .25);
+  const face = S.foot ? F.face : S.yaw, fx = -Math.sin(face), fz = -Math.cos(face), reach = w.reach + (S.foot ? 0 : .9);
+  let best = null, bd = reach, ba = null;
+  for (const n of npcs){ if (n.state === 'dead') continue; const dx = n.x - S.x, dz = n.z - S.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / (d || 1) > .35){ bd = d; best = n; } }
+  for (const a of animals){ if (a.dead) continue; const dx = a.x - S.x, dz = a.z - S.z, d = Math.hypot(dx, dz) - a.sp.L * .4 * a.s; if (d < bd && (dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1) > .35){ bd = d; best = null; ba = a; } }
+  if (ba){ const dir = new THREE.Vector3(ba.x - S.x, 0, ba.z - S.z).normalize(); tone(110, 60, .12, 'sine', .25); damageAnimal(ba, w.dmg * CH.dmg, dir, new THREE.Vector3(ba.x, ba.y + .6, ba.z)); return; }
+  if (!best) return;
+  const dir = new THREE.Vector3(best.x - S.x, 0, best.z - S.z).normalize(); tone(110, 60, .12, 'sine', .25); noise(.1, 700, .4);
+  if (w.key === 'hammer'){ best.x += dir.x * 1.4; best.z += dir.z * 1.4; }
+  if (GORE && w.sever && Math.random() < w.sever) detach(best, limbOf(best, pick(['arms', 'arms', 'head', 'legs'])), dir, 1.3);
+  damageNPC(best, w.dmg * CH.dmg * rnd(.9, 1.2), dir, new THREE.Vector3(best.x, best.y + 1.4, best.z), false, 'torso', w.dmg >= 60 ? 'shotgun' : 'fists');
+  if (best.type === 'bandit' || best.type === 'deputy') best.alert = 20;
+}
+const PROJ = [], FIREZ = [];
+const arrowGeo = new THREE.CylinderGeometry(.012, .012, .8, 5); arrowGeo.rotateX(Math.PI / 2);
+const arrowMat = M(0x8a6a40), fletchM = M(0xe8e0d0);
+function projMesh(kind){ if (kind === 'arrow'){ const g = new THREE.Group(); g.add(new THREE.Mesh(arrowGeo, arrowMat)); const tip = add(g, new THREE.ConeGeometry(.025, .08, 5), gunM, 0, 0, -.43, 1, 1, 1, false); tip.rotation.x = -Math.PI / 2; add(g, BOX, fletchM, 0, 0, .35, .005, .06, .1, false); add(g, BOX, fletchM, 0, 0, .35, .06, .005, .1, false); return g; }
+  if (kind === 'shell') return add(new THREE.Group(), SPH, M(0x222222, {metalness:.6}), 0, 0, 0, .09, .09, .09, false).parent;
+  return gunMesh(kind); }
+const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pd = new THREE.Vector3(), _ray2 = new THREE.Ray();
+function launch(w, dir){ const m = projMesh(w.proj); curGuns()[W.cur].userData.muzzle.getWorldPosition(mz); m.position.copy(mz); scene.add(m);
+  const v = dir.clone().multiplyScalar(w.speed * (w.proj === 'arrow' ? 1 : 1)); if (w.proj === 'molotov' || w.proj === 'tomahawk') v.y += 5;
+  if (!S.foot){ v.x += -Math.sin(S.head) * S.speed * .6; v.z += -Math.cos(S.head) * S.speed * .6; }
+  PROJ.push({m, v, w, kind:w.proj, life:8, stuck:false}); }
+function projHit(p, from, to){
+  _pd.subVectors(to, from); const len = _pd.length(); if (len < 1e-4) return null; _pd.divideScalar(len); _ray2.set(from, _pd);
+  let best = null, bt = len;
+  for (const n of npcs){ if (n.state === 'dead' || Math.abs(n.x - from.x) > 30 || Math.abs(n.z - from.z) > 30) continue;
+    for (const [hy, r, isHead, zn] of [[1.75, .22, true, 'head'], [1.2, .4, false, 'torso'], [.6, .3, false, 'legs']]){ tmpS.set(n.x, n.y + hy, n.z); const t = rayHitSphere(_ray2, tmpS, r); if (t !== null && t >= 0 && t < bt){ bt = t; best = {n, isHead, zn}; } } }
+  for (const a of animals){ if (a.dead || Math.abs(a.x - from.x) > 30 || Math.abs(a.z - from.z) > 30) continue; for (const [hx, hy, hz, r, hd] of animalHits(a)){ tmpS.set(hx, hy, hz); const t = rayHitSphere(_ray2, tmpS, r); if (t !== null && t >= 0 && t < bt){ bt = t; best = {a, isHead:hd}; } } }
+  if (best){ best.t = bt; best.point = from.clone().addScaledVector(_pd, bt); best.dir = _pd.clone(); } return best; }
+function fireZone(x, z){ const g = new THREE.Group(); g.position.set(x, H(x, z), z); scene.add(g); const fl = [];
+  for (let k = 0; k < 9; k++){ const f = new THREE.Mesh(new THREE.ConeGeometry(rnd(.3, .6), rnd(.9, 1.8), 6), k % 2 ? flameM : flameM2); f.position.set(rnd(-2.6, 2.6), .5, rnd(-2.6, 2.6)); g.add(f); fl.push(f); }
+  const l = new THREE.PointLight(0xff7a2a, 2, 14); l.position.y = 1.5; g.add(l); FIREZ.push({g, fl, x, z, t:7, tick:0}); gunSfx.boom(); }
+function updateProjectiles(dt, T){
+  for (let i = PROJ.length - 1; i >= 0; i--){ const p = PROJ[i]; p.life -= dt;
+    if (p.stuck){ if (p.life <= 0){ p.m.parent && p.m.parent.remove(p.m); PROJ.splice(i, 1); } continue; }
+    _pa.copy(p.m.position); p.v.y -= (p.kind === 'arrow' ? 9 : p.kind === 'shell' ? 6 : 16) * dt; p.m.position.addScaledVector(p.v, dt); _pb.copy(p.m.position);
+    if (p.kind === 'arrow' || p.kind === 'shell') p.m.lookAt(_pb.clone().add(p.v)); else p.m.rotation.x -= dt * 14;
+    if (p.kind === 'firebow' || p.w.burn) if (Math.random() < .5) emitBlood(_pb.x, _pb.y, _pb.z, rnd(-.3, .3), .5, rnd(-.3, .3));
+    const hit = p.kind === 'molotov' ? null : projHit(p, _pa, _pb), gy = H(_pb.x, _pb.z);
+    if (hit){ const w = p.w;
+      if (p.kind === 'shell'){ explode(hit.point); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+      const dmg = (hit.isHead ? w.head || w.dmg * 1.8 : w.dmg) * CH.dmg;
+      if (hit.n){ if (GORE && w.sever && Math.random() < w.sever) detach(hit.n, limbOf(hit.n, pick(['arms', 'head', 'legs'])), hit.dir, 1.2);
+        damageNPC(hit.n, dmg, hit.dir, hit.point, hit.isHead, hit.zn || 'torso', p.kind === 'tomahawk' ? 'shotgun' : 'rifle'); if (w.burn) hit.n.burn = 5;
+        if (p.kind === 'arrow'){ p.m.position.copy(hit.point); hit.n.rig.torso.attach(p.m); p.stuck = true; p.life = 25; continue; } }
+      else if (hit.a){ damageAnimal(hit.a, dmg, hit.dir, hit.point); if (w.burn) hit.a.burn = 5; if (p.kind === 'arrow'){ p.m.position.copy(hit.point); hit.a.rig.body.attach(p.m); p.stuck = true; p.life = 25; continue; } }
+      scene.remove(p.m); PROJ.splice(i, 1); continue; }
+    if (_pb.y <= gy + .05){ if (p.kind === 'shell'){ explode(_pb.clone().setY(gy + .2)); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+      if (p.kind === 'molotov'){ noise(.4, 3000, .3); fireZone(_pb.x, _pb.z); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+      p.m.position.y = gy + .15; p.stuck = true; p.life = 20; if (p.w.burn) fireZone(_pb.x, _pb.z); puff(_pb.clone()); continue; }
+    if (p.life <= 0){ scene.remove(p.m); PROJ.splice(i, 1); } }
+  for (let i = FIREZ.length - 1; i >= 0; i--){ const z = FIREZ[i]; z.t -= dt; z.tick -= dt;
+    z.fl.forEach((f, k) => { const s = (1 + Math.sin(T * 14 + k) * .2) * Math.min(1, z.t); f.scale.set(s, s * (1 + Math.sin(T * 9 + k * 2) * .25), s); });
+    if (z.tick <= 0){ z.tick = .4;
+      for (const n of npcs) if (n.state !== 'dead' && Math.hypot(n.x - z.x, n.z - z.z) < 3.4){ n.burn = Math.max(n.burn || 0, 3); damageNPC(n, 9, new THREE.Vector3(0, 0, 1), new THREE.Vector3(n.x, n.y + 1, n.z), false, 'torso', 'rifle'); }
+      for (const a of animals) if (!a.dead && Math.hypot(a.x - z.x, a.z - z.z) < 3.4) damageAnimal(a, 10, new THREE.Vector3(0, 0, 1), new THREE.Vector3(a.x, a.y + .5, a.z));
+      if (Math.hypot(S.x - z.x, S.z - z.z) < 3 && S.foot) hurtPlayer(6); }
+    if (z.t <= 0){ scene.remove(z.g); FIREZ.splice(i, 1); } }
+  // burning targets
+  for (const n of npcs) if (n.burn > 0 && n.state !== 'dead'){ n.burn -= dt; n.fear = 6; if (Math.random() < dt * 3) damageNPC(n, 7, new THREE.Vector3(0, 0, 1), new THREE.Vector3(n.x, n.y + 1.2, n.z), false, 'torso', 'rifle'); emitBlood(n.x + rnd(-.2, .2), n.y + rnd(.8, 1.8), n.z + rnd(-.2, .2), 0, 2, 0); if (!n.flame){ n.flame = new THREE.Mesh(new THREE.ConeGeometry(.35, 1.6, 6), flameM); n.flame.position.y = 1.3; n.rig.root.add(n.flame); } n.flame.scale.y = 1 + Math.sin(T * 15) * .2; }
+    else if (n.flame && !(n.burn > 0)){ n.rig.root.remove(n.flame); n.flame = null; }
+  for (const a of animals) if (a.burn > 0 && !a.dead){ a.burn -= dt; if (Math.random() < dt * 3) damageAnimal(a, 7, new THREE.Vector3(0, 0, 1), new THREE.Vector3(a.x, a.y + .5, a.z)); a.fleeT = 2; }
+}
+// weapon picker menu
+let WMOPEN = false;
+function openWeaponMenu(){ WMOPEN = true; W.trigger = false; if (document.pointerLockElement) document.exitPointerLock();
+  $('wlist').innerHTML = WCATS.map(([c, t]) => `<div class="pickTitle">${t}</div><div class="pick">` + WEAPONS.map((w, i) => w.cat !== c ? '' : `<button data-w="${i}" aria-pressed="${i === W.cur}">${w.name}<small>${w.cat === 'melee' ? 'güç ' + w.dmg : w.cat === 'throw' ? (CREATIVE ? '∞' : W.stock[w.key]) + ' adet' : w.proj ? 'ok / mermi · güç ' + (w.dmg || 'patlar') : 'şarjör ' + w.mag + ' · güç ' + w.dmg * Math.max(1, w.pellets)}</small></button>`).join('') + '</div>').join('');
+  $('wlist').querySelectorAll('button').forEach(b => b.onclick = () => { selectWeapon(+b.dataset.w); closeWeaponMenu(); });
+  $('wmenu').classList.remove('hidden'); }
+function closeWeaponMenu(){ WMOPEN = false; $('wmenu').classList.add('hidden'); }
+function catCycle(ci){ const c = WCATS[ci][0], list = WEAPONS.map((w, i) => w.cat === c ? i : -1).filter(i => i >= 0); const k = list.indexOf(W.cur); selectWeapon(list[(k + 1) % list.length]); toast(WEAPONS[W.cur].name); }
+
 function explode(p){
   gunSfx.boom(); flash.position.copy(p); flash.intensity = 12; shake = .6;
   for (let i = 0; i < 26; i++){ const m = new THREE.Mesh(bloodGeo, new THREE.MeshBasicMaterial({color:i % 3 ? 0xff8a2a : 0x3a3a3a, transparent:true, opacity:.9})); m.position.copy(p); m.scale.setScalar(rnd(3, 6)); scene.add(m); puffs.push({m, v:new THREE.Vector3(rnd(-6, 6), rnd(2, 9), rnd(-6, 6)), life:rnd(.5, 1.0)}); }
@@ -1225,7 +1387,7 @@ function startCombat(i){
   ac(); clearMissionEnemies(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; }
   const d = MISSIONS[i]; missionSpot(d); Object.assign(CM, {active:true, def:d, wave:0, t:0, nextWaveT:0, spawned:false, phase:d.type === 'rescue' ? 'guards' : ''});
   CM.dest = d.dest === 'town' ? {x:-4, z:0} : d.dest === 'hamlet0' ? {x:HAMLETS[0].x, z:HAMLETS[0].z} : null;
-  S.run = true; S.mission = false; S.t = 0; S.stam = 1; P.hp = P.maxHp; W.dyn = 5; W.ammo = WEAPONS.map(w => w.mag); P.wantedT = 0; P.bounty = 0;
+  S.run = true; S.mission = false; S.t = 0; S.stam = 1; P.hp = P.maxHp; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag); CREATIVE = false; document.body.classList.remove('creative'); P.wantedT = 0; P.bounty = 0;
   if (d.id !== 'defend' && d.id !== 'ambush'){ S.x = -8; S.z = 4; }
   if (d.id === 'bank'){ S.x = -50; S.z = 0; }
   if (d.id === 'ambush'){ S.x = d.x + 40; S.z = d.z + 60; }
@@ -1289,7 +1451,8 @@ const walker = makePerson(playerLook()); playerRigs.push(walker);
 walker.root.visible = false; scene.add(walker.root);
 const walkerGuns = WEAPONS.map(w => { const g = gunMesh(w.key); g.position.set(0, -.31, 0); g.rotation.x = -Math.PI / 2; g.visible = false; walker.arms[1].el.add(g); return g; });
 const HS = {x:0, z:0, y:0, head:0, call:false, phase:0};
-const F = {vx:0, vz:0, face:0, phase:0, air:false};
+const F = {vx:0, vz:0, face:0, phase:0, air:false, fly:false}; let flyUp = false, flyDown = false;
+function toggleFly(){ if (!CREATIVE) return; if (!S.foot){ toast('Uçmak için attan in (V)'); return; } F.fly = !F.fly; if (!F.fly){ F.air = true; S.vy = 0; } document.body.classList.toggle('flying', F.fly); toast(F.fly ? 'Uçuyorsun! Boşluk: yüksel, C: alçal' : 'Uçuş kapandı'); }
 function curGuns(){ return S.foot ? walkerGuns : riderGuns; }
 function toggleMount(){
   if (!S.run || P.dead || S.inside || S.talk) return;
@@ -1317,7 +1480,7 @@ function footUpdate(dt, T){
   const cs = Math.cos(S.yaw), sn = Math.sin(S.yaw);
   const wx = ix * cs + iz * sn, wz = -ix * sn + iz * cs;
   const run = (keys.ShiftLeft || keys.ShiftRight || gallopTouch) && S.stam > .02;
-  const sp = (run ? 7 : 3.4) * CH.spd * (inWater(S.x, S.z) ? .55 : 1);
+  const sp = (run ? 7 : 3.4) * CH.spd * (inWater(S.x, S.z) ? .55 : 1) * (F.fly ? 2.6 : 1);
   F.vx += (wx * sp - F.vx) * Math.min(1, dt * 10); F.vz += (wz * sp - F.vz) * Math.min(1, dt * 10);
   if (run && im > .1) S.stam = Math.max(0, S.stam - dt * .06); else S.stam = Math.min(1, S.stam + dt * .15);
   let nx = S.x + F.vx * dt, nz = S.z + F.vz * dt;
@@ -1326,7 +1489,8 @@ function footUpdate(dt, T){
   if (S.inside){ const ox = S.inside.ix; nx = Math.max(ox - 5.5, Math.min(ox + 5.5, nx)); nz = Math.max(IZ - 1.5, Math.min(IZ + 4.5, nz)); }
   S.x = nx; S.z = nz;
   const gy = S.inside ? 0 : H(S.x, S.z);
-  if (F.air){ S.vy -= 22 * dt; S.y += S.vy * dt; if (S.y <= gy){ S.y = gy; F.air = false; S.vy = 0; } } else S.y = gy;
+  if (F.fly){ S.vy = (keys.Space || flyUp) ? 9 : (keys.KeyC || flyDown) ? -9 : 0; S.y = Math.max(gy, S.y + S.vy * dt); F.air = S.y > gy + .05; }
+  else if (F.air){ S.vy -= 22 * dt; S.y += S.vy * dt; if (S.y <= gy){ S.y = gy; F.air = false; S.vy = 0; } } else S.y = gy;
   const mv = Math.hypot(F.vx, F.vz);
   const aimingNow = W.aim || (T - W.lastShot < 1.2);
   if (aimingNow) F.face = S.yaw;
@@ -1614,7 +1778,7 @@ function nearestEat(){ let best = null, bd = 1e9;
   return best.name + ', ' + Math.round(bd) + ' m ' + dir; }
 let hungerWarn = 2;
 function updateHunger(dt, T){
-  if (!S.run || P.dead) return;
+  if (!S.run || P.dead || CREATIVE) return;
   const busy = S.foot ? (Math.hypot(F.vx, F.vz) > 5 ? 1.7 : 1) : (S.speed > 13 ? 1.7 : 1);
   P.food = Math.max(0, P.food - dt * .17 * busy);
   const lvl = P.food < 10 ? 0 : P.food < 30 ? 1 : 2;
@@ -1651,7 +1815,7 @@ const SHOPS = [
    items:[{name:'Sıcak yahni (hemen ye)', price:6, heal:70, now:true}, {name:'Kahve (hemen iç, nefes dolar)', price:2, stam:true, now:true}, {name:'Elmalı turta', price:7, food:'Turta', heal:90}]},
   {id:'demirci', name:'Demirci', keeperName:'Demirci Kâmil', door:{x:2, z:17}, ix:3200, wall:0x4a4a5a,
    greet:'Demir döverim, barut satarım. Neye ihtiyacın var?',
-   items:[{name:'Dinamit', price:8, dyn:1}, {name:'Dinamit (3’lü)', price:20, dyn:3}, {name:'Kalın deri ceket (+25 en yüksek can)', price:40, armor:true}]}
+   items:[{name:'Dinamit', price:8, dyn:1}, {name:'Dinamit (3’lü)', price:20, dyn:3}, {name:'Molotof (3’lü)', price:12, stock:'molotov', n:3, label:'molotof'}, {name:'Fırlatma baltası (3’lü)', price:10, stock:'tomahawk', n:3, label:'fırlatma baltası'}, {name:'Kalın deri ceket (+25 en yüksek can)', price:40, armor:true}]}
 ];
 const FOODS = {'Yabani meyve':{hp:4, food:9}, 'Ekmek':{hp:15, food:25}, 'Fasulye':{hp:30, food:35}, 'Kuru et':{hp:40, food:40}, 'Pişmiş et':{hp:35, food:55}, 'Turta':{hp:80, food:60}, 'Çiğ et':{hp:-6, food:14, raw:true}};
 const keepers = [];
@@ -1700,7 +1864,8 @@ function buy(sh, it){
   if (it.now && it.heal){ P.hp = Math.min(P.maxHp, P.hp + it.heal); P.food = Math.min(100, P.food + 70); toast('Afiyet olsun! Karnın doydu, +' + it.heal + ' can'); }
   else if (it.stam){ S.stam = 1; toast('Kahve iyi geldi, nefesin yerinde'); }
   else if (it.food){ P.inv[it.food] = (P.inv[it.food] || 0) + 1; toast(it.food + ' çantaya kondu (Y ile ye)'); }
-  else if (it.dyn){ W.dyn += it.dyn; toast('+' + it.dyn + ' dinamit'); updateWeaponHud(); }
+  else if (it.dyn){ W.stock.dynamite += it.dyn; toast('+' + it.dyn + ' dinamit'); updateWeaponHud(); }
+  else if (it.stock){ W.stock[it.stock] += it.n; toast('+' + it.n + ' ' + it.label); updateWeaponHud(); }
   else if (it.armor){ P.armor = true; P.maxHp += 25; P.hp += 25; toast('Ceketi giydin: +25 en yüksek can'); }
   updateHealthHud(); shopDialog(sh);
 }
@@ -1750,7 +1915,7 @@ function begin(mission){
   if (S.inside) S.inside = null; if (DLG.open) closeDialog();
   if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; }
   if (CM.active){ CM.active = false; } clearMissionEnemies(); $('missions').classList.add('hidden');
-  P.food = 100; hungerWarn = 2;
+  P.food = 100; hungerWarn = 2; CREATIVE = false; document.body.classList.remove('creative'); W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
   ac(); S.run = true; S.mission = mission; S.t = 0; S.stam = 1;
   $('start').classList.add('hidden'); $('done').classList.add('hidden');
   if (mission){ setStage(0); toast('Hadi, yola!'); $('compass').classList.remove('hidden'); }
@@ -1765,6 +1930,47 @@ function renderPickers(){
   $('gorePick').querySelectorAll('button').forEach(b => b.onclick = () => { GORE = b.dataset.g === '1'; try { localStorage.setItem('dortnala_gore', GORE ? '1' : '0'); } catch(e){} renderPickers(); });
   $('charPick').querySelectorAll('button').forEach(b => b.onclick = () => { applyChar(CHARS.find(c => c.id === b.dataset.c)); renderPickers(); });
 }
+// ---------- creative mode ----------
+let BUILDOPEN = false; const PLACED = [];
+const BUILD = [
+  ['Yapılar', [['Ev', 'house'], ['Kasa', 'crate'], ['Fıçı', 'barrel'], ['Çit', 'fence'], ['Saman balyası', 'hay'], ['Kamp ateşi', 'fire'], ['Fener direği', 'lamp'], ['Kuyu', 'well']]],
+  ['Doğa', [['Çam', 'pine'], ['Meşe', 'oak'], ['Kaktüs', 'cactus'], ['Kaya', 'rock'], ['Meyve çalısı', 'berry']]],
+  ['İnsanlar', [['Haydut', 'bandit'], ['Kasabalı', 'town'], ['Şerif yardımcısı', 'deputy']]],
+  ['Hayvanlar', Object.entries(SPECIES).map(([k, s]) => [s.name, 'a:' + k])]
+];
+function placeSpot(){ const f = S.foot ? F.face : S.head, d = 7; let x = S.x - Math.sin(f) * d, z = S.z - Math.cos(f) * d; return {x, z, rot:f}; }
+function placeItem(id){
+  const {x, z, rot} = placeSpot(), c0 = colliders.length, s0 = scene.children.length, f0 = FIRES.length, b0 = BERRY.length; let rec = {npc:null, animal:null};
+  const y = H(x, z);
+  if (id === 'house') villageHouse(x, z, 9, 8, 4.8, rot + Math.PI, null, Math.floor(rnd(0, 9)));
+  else if (id === 'crate'){ add(scene, BOX, M(0x8a6a40), x, y + .5, z, 1, 1, 1); col(x, z, .7, true); }
+  else if (id === 'barrel'){ add(scene, CYL, M(0x6a4428), x, y + .55, z, .45, 1.1, .45); col(x, z, .55, true); }
+  else if (id === 'fence') fenceLine(x - Math.cos(rot) * 4, z + Math.sin(rot) * 4, x + Math.cos(rot) * 4, z - Math.sin(rot) * 4);
+  else if (id === 'hay'){ add(scene, CYL, M(0xd8b860), x, y + .7, z, 1.1, 1.4, 1.1).rotation.z = Math.PI / 2; col(x, z, 1.3); }
+  else if (id === 'fire') campfire(x, z, true);
+  else if (id === 'lamp'){ add(scene, CYL, darkWood, x, y + 1.7, z, .08, 3.4, .08); add(scene, BOX, lampM, x, y + 3.2, z, .3, .4, .3); }
+  else if (id === 'well') well(x, z);
+  else if (id === 'pine') pine(x, z, rnd(1, 1.6));
+  else if (id === 'oak') oak(x, z, rnd(1, 1.5));
+  else if (id === 'cactus') cactus(x, z, rnd(.9, 1.3));
+  else if (id === 'rock'){ const s = rnd(1.2, 3); const r = add(scene, new THREE.DodecahedronGeometry(1, 0), rockM, x, y + s * .3, z, s, s * .6, s); r.rotation.y = rnd(0, 6); col(x, z, s * .9, s < 1.6); }
+  else if (id === 'berry') berryBush(x, z);
+  else if (id === 'bandit' || id === 'town' || id === 'deputy'){ rec.npc = spawnNPC(id, x, z, {x, z, r:id === 'bandit' ? 22 : 10}); if (id === 'bandit') rec.npc.alert = 6; }
+  else if (id.startsWith('a:')) rec.animal = spawnAnimal(id.slice(2), x, z);
+  rec.objs = scene.children.slice(s0).filter(o => o !== (rec.npc && rec.npc.rig.root) && o !== (rec.animal && rec.animal.rig.root)); rec.cols = colliders.length - c0; rec.c0 = c0; rec.fires = FIRES.slice(f0); rec.berries = BERRY.slice(b0);
+  PLACED.push(rec); tone(700, 1000, .08, 'triangle', .05); }
+function undoPlace(){ const r = PLACED.pop(); if (!r) return; r.objs.forEach(o => scene.remove(o)); colliders.splice(r.c0, r.cols);
+  r.fires.forEach(f => FIRES.splice(FIRES.indexOf(f), 1)); r.berries.forEach(b => BERRY.splice(BERRY.indexOf(b), 1));
+  if (r.npc){ scene.remove(r.npc.rig.root); npcs.splice(npcs.indexOf(r.npc), 1); } if (r.animal){ scene.remove(r.animal.rig.root); const i = animals.indexOf(r.animal); if (i >= 0) animals.splice(i, 1); }
+  tone(500, 300, .08, 'triangle', .05); }
+function openBuild(){ if (!CREATIVE) return; BUILDOPEN = true; W.trigger = false; if (document.pointerLockElement) document.exitPointerLock();
+  $('blist').innerHTML = BUILD.map(([t, items]) => `<div class="pickTitle">${t}</div><div class="pick">` + items.map(([n, id]) => `<button data-b="${id}">${n}</button>`).join('') + '</div>').join('');
+  $('blist').querySelectorAll('button').forEach(b => b.onclick = () => { placeItem(b.dataset.b); closeBuild(); toast(b.textContent + ' kondu (önünde)'); });
+  $('build').classList.remove('hidden'); }
+function closeBuild(){ BUILDOPEN = false; $('build').classList.add('hidden'); }
+function startCreative(){ begin(false); CREATIVE = true; P.money = 99999; P.food = 100; W.stock = {dynamite:99, molotov:99, tomahawk:99}; document.body.classList.add('creative');
+  $('mission').textContent = 'Yaratıcı mod · B: yap · U: uç · Tab: silahlar'; toast('Yaratıcı mod: ölümsüzsün, mermin sınırsız'); updateHealthHud(); updateWeaponHud(); }
+
 // ---------- settings ----------
 let SETOPEN = false;
 function applyQuality(){ renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? 2 : SET.q === 'orta' ? 1.25 : (TOUCH ? 1 : .8))); const sh = SET.q !== 'dusuk';
@@ -1797,17 +2003,20 @@ $('mute').onclick = () => { muted = !muted; if (master) master.gain.value = mute
 
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space'){ e.preventDefault(); if (S.foot){ if (!F.air && S.run){ F.air = true; S.vy = 6.5; } } else tryJump(); }
   if (e.code === 'KeyV') toggleMount(); if (e.code === 'KeyH') whistle();
-  const dg = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code); if (DLG.open){ if (dg >= 0) chooseDialog(dg); if (e.code === 'Escape') closeDialog(); return; } if (dg >= 0) selectWeapon(dg);
+  const dg = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'].indexOf(e.code); if (DLG.open){ if (dg >= 0 && dg < 5) chooseDialog(dg); if (e.code === 'Escape') closeDialog(); return; }
+  if (e.code === 'Tab' || e.code === 'KeyQ'){ e.preventDefault(); if (S.run) WMOPEN ? closeWeaponMenu() : openWeaponMenu(); return; } if (e.code === 'Escape'){ if (WMOPEN) closeWeaponMenu(); if (BUILDOPEN) closeBuild(); }
+  if (e.code === 'KeyB' && CREATIVE){ BUILDOPEN ? closeBuild() : openBuild(); return; } if (e.code === 'KeyZ' && CREATIVE) undoPlace(); if (e.code === 'KeyU' && CREATIVE) toggleFly();
+  if (dg >= 0 && S.run) catCycle(dg);
   if (e.code === 'KeyG') interact(); if (e.code === 'KeyY') eatFood();
   if (e.code === 'KeyE') selectWeapon((W.cur + 1) % WEAPONS.length); if (e.code === 'KeyR') reload(); if (e.code === 'KeyF') fire(); });
 addEventListener('wheel', e => { if (S.run) selectWeapon((W.cur + (e.deltaY > 0 ? 1 : WEAPONS.length - 1)) % WEAPONS.length); }, {passive:true});
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mousemove', e => { if (document.pointerLockElement !== canvas) return; S.yaw -= e.movementX * .0025 * SET.sens; S.pitch = Math.max(-.25, Math.min(1.0, S.pitch + e.movementY * .002 * SET.sens * (SET.invY ? -1 : 1))); S.lastDrag = performance.now() / 1000; });
-addEventListener('mouseup', e => { if (e.button === 2) W.aim = false; });
+addEventListener('mouseup', e => { if (e.button === 2) W.aim = false; if (e.button === 0) W.trigger = false; });
 canvas.addEventListener('mousedown', e => {
   if (!S.run) return;
   if (e.button === 2){ W.aim = true; return; }
-  if (e.button === 0 && (document.pointerLockElement === canvas || W.aim)) fire();
+  if (e.button === 0 && (document.pointerLockElement === canvas || W.aim)){ W.trigger = true; fire(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -1842,8 +2051,12 @@ document.addEventListener('click', e => { if (TOUCH && !document.fullscreenEleme
 document.addEventListener('contextmenu', e => { if (TOUCH) e.preventDefault(); }); $('gallopBtn').addEventListener('pointerup', () => gallopTouch = false); $('gallopBtn').addEventListener('pointerleave', () => gallopTouch = false);
 $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (S.foot){ if (!F.air && S.run){ F.air = true; S.vy = 6.5; } } else tryJump(); });
 $('mountBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (S.foot && Math.hypot(HS.x - S.x, HS.z - S.z) > 3.5) whistle(); else toggleMount(); });
-$('fireBtn').addEventListener('pointerdown', e => { e.preventDefault(); fire(); });
-$('weapBtn').addEventListener('pointerdown', e => { e.preventDefault(); selectWeapon((W.cur + 1) % WEAPONS.length); });
+$('fireBtn').addEventListener('pointerdown', e => { e.preventDefault(); W.trigger = true; fire(); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('fireBtn').addEventListener(ev, () => W.trigger = false));
+$('weapBtn').addEventListener('pointerdown', e => { e.preventDefault(); openWeaponMenu(); });
+$('buildBtn').addEventListener('pointerdown', e => { e.preventDefault(); openBuild(); }); $('flyBtn').addEventListener('pointerdown', e => { e.preventDefault(); toggleFly(); }); $('undoBtn').addEventListener('pointerdown', e => { e.preventDefault(); undoPlace(); });
+['pointerdown'].forEach(ev => $('downBtn').addEventListener(ev, e => { e.preventDefault(); flyDown = true; })); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('downBtn').addEventListener(ev, () => flyDown = false));
+['pointerdown'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = false));
+$('wclose').onclick = closeWeaponMenu; $('bclose').onclick = closeBuild; $('bundo').onclick = () => { undoPlace(); }; $('creative').onclick = startCreative;
 $('actBtn').addEventListener('pointerdown', e => { e.preventDefault(); interact(); });
 $('eatBtn').addEventListener('pointerdown', e => { e.preventDefault(); eatFood(); });
 function tryJump(){ if (!S.run || S.air > 0 || S.speed < 2) return; S.vy = 6.2; S.air = .001; sfx.jump(); }
@@ -1860,7 +2073,8 @@ function loop(now){
   const pl = S.run && !P.dead; if (pl !== document.body.classList.contains('playing')) document.body.classList.toggle('playing', pl);
   const tk = !!(S.talk || DLG.open); if (tk !== document.body.classList.contains('talking')) document.body.classList.toggle('talking', tk);
   if (TOUCH){ const ab = $('aimBtn'); if (ab.classList.contains('on') !== !!W.aim) ab.classList.toggle('on', !!W.aim); }
-  if (SETOPEN){ renderer.render(scene, camera); return; }
+  if (SETOPEN || WMOPEN || BUILDOPEN){ renderer.render(scene, camera); return; }
+  if (W.trigger && WEAPONS[W.cur].auto && S.run) fire();
   if (S.run && S.mission) S.t += dt;
 
   // input
@@ -1940,7 +2154,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T);
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -1973,7 +2187,7 @@ function loop(now){
   const cpos = camera.position.clone(); camera.position.x += rx; camera.position.z += rz;
   if (shake > 0){ camera.position.x += rnd(-shake, shake) * .3; camera.position.y += rnd(-shake, shake) * .3; shake = Math.max(0, shake - dt * 1.5); }
   camera.lookAt(S.x + rx, cy + (W.aim ? .1 : 0), S.z + rz);
-  const tf = W.aim ? SET.fov * .7 : (innerWidth < innerHeight ? SET.fov + 15 : SET.fov); if (Math.abs(camera.fov - tf) > .1){ camera.fov += (tf - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
+  const tf = W.aim ? SET.fov * (WEAPONS[W.cur].zoom || .7) : (innerWidth < innerHeight ? SET.fov + 15 : SET.fov); if (Math.abs(camera.fov - tf) > .1){ camera.fov += (tf - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
   sun.position.set(S.x + SUNDIR.x * 80, S.y + SUNDIR.y * 80 + 20, S.z + SUNDIR.z * 80); sun.target.position.set(S.x, S.y, S.z);
   updateAimPose(T);
   renderer.render(scene, camera);
@@ -1983,17 +2197,18 @@ function loop(now){
 const _sp = new THREE.Vector3(), _tg = new THREE.Vector3(), _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3(), _hp = new THREE.Vector3();
 W.lastDraw = -99;
 function updateAimPose(T){
-  const rig = S.foot ? walker : riderRig, key = WEAPONS[W.cur].key, two = key === 'rifle' || key === 'shotgun';
-  const aiming = (W.aim || T - W.lastShot < 1.2) && key !== 'fists' && !(W.punchT > 0) && S.run;
+  const rig = S.foot ? walker : riderRig, wcur = WEAPONS[W.cur], key = wcur.key, cat = wcur.cat, two = ['rifle', 'shotgun', 'heavy', 'bow'].includes(cat);
+  const aiming = (W.aim || T - W.lastShot < 1.2) && cat !== 'melee' && !(W.punchT > 0) && S.run;
   if (aiming) W.lastDraw = T;
   const drawn = T - W.lastDraw < 3.5;
   // weapon visibility: in hand only when drawn, otherwise holster / back
   for (const r of playerRigs){ const active = r === rig;
-    r.holsterGun.visible = !(active && drawn && key === 'revolver');
-    r.backRifle.visible = !(active && drawn && key === 'rifle');
-    r.backShotgun.visible = !(active && drawn && key === 'shotgun'); }
-  riderGuns.forEach((g, i) => g.visible = !S.foot && i === W.cur && (drawn || key === 'dynamite') && key !== 'fists');
-  walkerGuns.forEach((g, i) => g.visible = S.foot && i === W.cur && (drawn || key === 'dynamite') && key !== 'fists');
+    r.holsterGun.visible = !(active && drawn && cat === 'pistol');
+    r.backRifle.visible = !(active && drawn && cat === 'rifle');
+    r.backShotgun.visible = !(active && drawn && cat === 'shotgun'); }
+  const always = cat === 'throw' || cat === 'melee';
+  riderGuns.forEach((g, i) => g.visible = !S.foot && i === W.cur && (drawn || always) && key !== 'fists');
+  walkerGuns.forEach((g, i) => g.visible = S.foot && i === W.cur && (drawn || always) && key !== 'fists');
   if (!aiming){
     if (!S.foot){ torso.rotation.y = 0; rhead.rotation.y = 0; arms[1].sh.rotation.set(.55, 0, -.12); arms[1].el.rotation.x = .75; arms[0].sh.rotation.set(.75, 0, .12); arms[0].el.rotation.x = .55; }
     return; }
