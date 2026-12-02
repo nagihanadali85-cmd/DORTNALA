@@ -205,7 +205,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
       <span>S / ↓</span><span>Yavaşla, geri</span>
       <span>Boşluk</span><span>Çitlerin üstünden zıpla</span>
       <span>Fare</span><span>Ekrana tıkla: fareyle nişan al, sol tık ateş, sağ tık yakın nişan (Esc ile çık)</span>
-      <span>Tab / Q</span><span>Silah menüsü: 30 silah</span>
+      <span>Tab / Q</span><span>Silah menüsü: 50 silah</span>
       <span>1 – 7</span><span>Silah türü: yakın dövüş, tabanca, tüfek, pompalı, ağır, yay, fırlatmalı (tekrar basınca sıradaki)</span>
       <span>Yaratıcı</span><span>B: bir şey koy, Z: geri al, U: uç (Boşluk yüksel, C alçal)</span>
       <span>R</span><span>Şarjör doldur</span>
@@ -511,13 +511,45 @@ if (MAP.snow){
   g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   snow = new THREE.Points(g, new THREE.PointsMaterial({color:0xffffff, size:.18, transparent:true, opacity:.9, depthWrite:false})); snow.frustumCulled = false; scene.add(snow);
 }
+// ---------- destructible buildings ----------
+const DEST = [], DEBRIS = [];
+function mergeGroup(g){
+  g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), buckets = new Map(), victims = [];
+  g.traverse(o => { if (!o.isMesh || o.material.map || o.material.isMeshBasicMaterial) return; const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone());
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)); const k = o.material.uuid; if (!buckets.has(k)) buckets.set(k, {mat:o.material, pos:[], nor:[]}); const b = buckets.get(k); b.pos.push(geo.attributes.position.array); b.nor.push(geo.attributes.normal.array); victims.push(o); });
+  victims.forEach(o => o.parent.remove(o)); const mats = [];
+  for (const b of buckets.values()){ const n = b.pos.reduce((a, x) => a + x.length, 0), P = new Float32Array(n), N = new Float32Array(n); let off = 0; b.pos.forEach((x, i) => { P.set(x, off); N.set(b.nor[i], off); off += x.length; });
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(P, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(N, 3)); const m = new THREE.Mesh(bg, b.mat); m.castShadow = m.receiveShadow = true; g.add(m); mats.push(b.mat); }
+  return mats; }
+function makeDestructible(g, x, z, r, hp, c0){
+  const mats = mergeGroup(g); const d = {g, x, z, r, hp, maxHp:hp, mats, cols:colliders.slice(c0), down:false, t:0, rubble:null}; d.cols.forEach(c => c.r0 = c.r); DEST.push(d); g.userData.dest = d; return d; }
+function debrisBurst(d, n, power){ const y0 = H(d.x, d.z);
+  for (let i = 0; i < n; i++){ const s = rnd(.3, 1.4), m = new THREE.Mesh(BOX, pick(d.mats)); m.scale.set(s, s * rnd(.3, 1), s * rnd(.5, 1.5)); const a = rnd(0, 6.28), rr = rnd(0, d.r * .7);
+    m.position.set(d.x + Math.cos(a) * rr, y0 + rnd(.5, 5), d.z + Math.sin(a) * rr); m.castShadow = true; scene.add(m);
+    DEBRIS.push({m, v:new THREE.Vector3(Math.cos(a) * rnd(2, 9) * power, rnd(4, 13) * power, Math.sin(a) * rnd(2, 9) * power), av:new THREE.Vector3(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)), life:TOUCH ? 8 : 20}); }
+  for (let i = 0; i < (TOUCH ? 4 : 10); i++) puff(new THREE.Vector3(d.x + rnd(-d.r, d.r) * .6, y0 + rnd(.5, 4), d.z + rnd(-d.r, d.r) * .6)); }
+function damageBuilding(d, dmg){ if (d.down) return; d.hp -= dmg; d.shake = .4; debrisBurst(d, TOUCH ? 2 : 4, .6);
+  if (d.hp <= 0){ d.down = true; d.t = 0; d.cols.forEach(c => c.r = -9); noise(1.4, 400, .9); tone(70, 30, 1.2, 'sawtooth', .25); shake = Math.max(shake, .5); debrisBurst(d, TOUCH ? 10 : 24, 1);
+    const rb = new THREE.Group(); for (let k = 0; k < 9; k++){ const s = rnd(.8, 2.2); add(rb, BOX, pick(d.mats), rnd(-d.r, d.r) * .55, s * .2, rnd(-d.r, d.r) * .55, s, s * .4, s * rnd(.6, 1.4)).rotation.y = rnd(0, 3); }
+    rb.position.set(d.x, H(d.x, d.z), d.z); scene.add(rb); d.rubble = rb; toast('Bina yıkıldı!'); for (const n of npcs) if (n.type === 'town' && Math.hypot(n.x - d.x, n.z - d.z) < 60) n.fear = 10; } }
+function blastBuildings(p, radius, power){ for (const d of DEST){ if (d.down) continue; const dist = Math.max(0, Math.hypot(d.x - p.x, d.z - p.z) - d.r * .6); if (dist < radius) damageBuilding(d, power * (1 - dist / radius)); } }
+function updateDestruction(dt){
+  for (const d of DEST){
+    if (d.shake > 0){ d.shake -= dt; d.g.position.x = d.x + rnd(-.08, .08) * d.shake * 5; if (d.shake <= 0) d.g.position.x = d.x; }
+    if (d.down && d.g.visible){ d.t += dt; const k = Math.min(1, d.t / 1.1); d.g.scale.y = 1 - k * .95; d.g.rotation.z = k * .25; if (k >= 1) d.g.visible = false; }
+    if (d.down){ d.t += 0; d.rt = (d.rt || 0) + dt; if (d.rt > 150 && Math.hypot(S.x - d.x, S.z - d.z) > 40){ d.down = false; d.rt = 0; d.hp = d.maxHp; d.g.visible = true; d.g.scale.y = 1; d.g.rotation.z = 0; d.cols.forEach(c => c.r = c.r0); if (d.rubble){ scene.remove(d.rubble); d.rubble = null; } } } }
+  for (let i = DEBRIS.length - 1; i >= 0; i--){ const b = DEBRIS[i], o = b.m; b.life -= dt; b.v.y -= 16 * dt; o.position.addScaledVector(b.v, dt); o.rotation.x += b.av.x * dt; o.rotation.y += b.av.y * dt; o.rotation.z += b.av.z * dt;
+    const gy = H(o.position.x, o.position.z) + o.scale.y * .5; if (o.position.y < gy){ o.position.y = gy; b.v.y = Math.abs(b.v.y) * .2; b.v.x *= .5; b.v.z *= .5; b.av.multiplyScalar(.4); if (b.v.lengthSq() < .4){ b.v.set(0, 0, 0); b.av.set(0, 0, 0); } }
+    if (b.life <= 0){ scene.remove(o); DEBRIS.splice(i, 1); } }
+}
+
 // ---------- buildings ----------
 function signTex(text, bg, fg){ const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d');
   c.fillStyle = bg; c.fillRect(0, 0, 512, 128); c.strokeStyle = fg; c.lineWidth = 8; c.strokeRect(8, 8, 496, 112);
   c.fillStyle = fg; c.font = '64px Rye, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 256, 68);
   const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t; }
 const woodA = M(0x8a5a35), woodB = M(0x6e4528), woodC = M(0xa8784a), roofM = M(0x4a3020), winM = MAP.night ? M(0xffa040, {emissive:0xff8a2a, emissiveIntensity:1.4}) : M(0x2a1a10, {roughness:.4});
-function building(x, z, w, d, h, rot, sign, colr){
+function building(x, z, w, d, h, rot, sign, colr){ const c0 = colliders.length;
   const g = new THREE.Group(); const m = colr || woodA;
   add(g, BOX, m, 0, h / 2, 0, w, h, d);
   add(g, BOX, m, 0, h + 1.2, -d / 2 + .1, w, 2.4, .25);                                     // false front
@@ -531,6 +563,7 @@ function building(x, z, w, d, h, rot, sign, colr){
   g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g);
   const r = Math.max(w, d) * .55; const ox = Math.sin(rot), oz = Math.cos(rot);
   col(x, z, r * .8); col(x + Math.cos(rot) * w * .3, z - Math.sin(rot) * w * .3, r * .55); col(x - Math.cos(rot) * w * .3, z + Math.sin(rot) * w * .3, r * .55);
+  makeDestructible(g, x, z, Math.max(w, d) * .6, 300, c0);
   return g;
 }
 // ---------- villages: every map has its own style ----------
@@ -551,7 +584,7 @@ function gable(g, w, d, h, mat, pitch, wallM){
   return rise;
 }
 function signOn(g, text, w, y, z){ const sm = new THREE.MeshStandardMaterial({map:signTex(text, '#f3e2c0', '#2a1a10'), roughness:.8}); const sp = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * .8, 7), Math.min(w * .2, 1.75)), sm); sp.position.set(0, y, z); sp.rotation.y = Math.PI; g.add(sp); }
-function villageHouse(x, z, w, d, h, rot, sign, i){
+function villageHouse(x, z, w, d, h, rot, sign, i){ const c0 = colliders.length;
   const g = new THREE.Group(), wallM = M(VPAL[i % VPAL.length]), roof = roofCols[VSTYLE], fz = -d / 2;
   const win = (wx, wy, ww, wh) => { add(g, BOX, winM, wx, wy, fz - .03, ww, wh, .05); add(g, BOX, darkWood, wx, wy - wh / 2 - .06, fz - .1, ww + .2, .1, .2); };
   if (VSTYLE === 'western'){
@@ -611,6 +644,7 @@ function villageHouse(x, z, w, d, h, rot, sign, i){
   if (VSTYLE !== 'stilt' && VSTYLE !== 'western' && VSTYLE !== 'log' && VSTYLE !== 'farm') add(g, BOX, doorM, 0, 1.1, fz - .025, 1.2, 2.2, .05);
   g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g);
   const r = Math.max(w, d) * .55; col(x, z, r * .8); col(x + Math.cos(rot) * w * .3, z - Math.sin(rot) * w * .3, r * .55); col(x - Math.cos(rot) * w * .3, z + Math.sin(rot) * w * .3, r * .55);
+  makeDestructible(g, x, z, Math.max(w, d) * .6, 260, c0);
   return g;
 }
 // main town: two rows facing the main street (shop doors stay where they are)
@@ -630,7 +664,7 @@ function steepleChurch(x, z, rot, wallC){ const g = new THREE.Group(), wm = M(wa
   add(g, BOX, wm, 0, 7, -6, 3.2, 14, 3.2); add(g, new THREE.ConeGeometry(2.4, 5, 4), M(0x3a2a20), 0, 16.5, -6, 1).rotation.y = Math.PI / 4;
   add(g, CYL, M(0xb8a040, {metalness:.7}), 0, 11.5, -7.65, .5, .8, .5); add(g, BOX, M(0xd8cfb8), 0, 20, -6, .15, 1.6, .15); add(g, BOX, M(0xd8cfb8), 0, 20.3, -6, .9, .15, .15);
   add(g, BOX, doorM, 0, 1.6, -7.05, 1.8, 3.2, .1); for (const s of [-1, 1]) add(g, BOX, M(0x5a7aa0, {roughness:.3}), s * 4.02, 3.5, 0, .06, 2.4, 1.2);
-  g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g); col(x, z, 5); col(x - Math.sin(rot) * 5, z - Math.cos(rot) * 5, 4); col(x + Math.sin(rot) * 5, z + Math.cos(rot) * 5, 4); }
+  const c0 = colliders.length; g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g); col(x, z, 5); col(x - Math.sin(rot) * 5, z - Math.cos(rot) * 5, 4); col(x + Math.sin(rot) * 5, z + Math.cos(rot) * 5, 4); makeDestructible(g, x, z, 7, 420, c0); }
 function well(x, z){ for (let k = 0; k < 10; k++){ const a = k / 10 * 6.28; add(scene, BOX, M(0x8a8478, {flatShading:true}), x + Math.cos(a) * 1.1, H(x, z) + .45, z + Math.sin(a) * 1.1, .7, .9, .5).rotation.y = -a; }
   for (const s of [-1, 1]) add(scene, CYL, darkWood, x + s * 1.1, H(x, z) + 1.4, z, .1, 2.8, .1); const rf = add(scene, new THREE.ConeGeometry(1.8, 1.2, 4), M(0x4a3020), x, H(x, z) + 3.2, z, 1); rf.rotation.y = Math.PI / 4; col(x, z, 1.4); }
 if (VSTYLE === 'western'){ steepleChurch(-48, -36, Math.PI / 2, 0xe8e0cc); well(10, 0); }
@@ -656,7 +690,7 @@ HAMLETS.forEach((hm, hi) => { hm.name = HNAMES[hi];
 
 // water tower + windmill in town
 const wt = new THREE.Group(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(wt, CYL, woodB, a * 1.6, 4, b * 1.6, .15, 8, .15);
-add(wt, CYL, woodA, 0, 9.5, 0, 2.6, 3, 2.6); add(wt, new THREE.ConeGeometry(2.9, 1.6, 14), roofM, 0, 11.8, 0, 1); wt.position.set(48, H(48, 34), 34); if (['western', 'farm', 'stone'].includes(VSTYLE)){ scene.add(wt); col(48, 34, 3); }
+add(wt, CYL, woodA, 0, 9.5, 0, 2.6, 3, 2.6); add(wt, new THREE.ConeGeometry(2.9, 1.6, 14), roofM, 0, 11.8, 0, 1); wt.position.set(48, H(48, 34), 34); if (['western', 'farm', 'stone'].includes(VSTYLE)){ const c0w = colliders.length; scene.add(wt); col(48, 34, 3); makeDestructible(wt, 48, 34, 3, 200, c0w); }
 const mill = new THREE.Group(); add(mill, CYL, woodB, 0, 6, 0, .2, 12, .2); const blades = new THREE.Group(); blades.position.set(0, 12, -.4); mill.add(blades);
 for (let k = 0; k < 8; k++){ const b = add(blades, BOX, woodC, 0, 1.4, 0, .4, 2.8, .05); const pv = new THREE.Group(); pv.rotation.z = k * Math.PI / 4; pv.add(b); blades.add(pv); }
 mill.position.set(-48, H(-48, 6), 6); scene.add(mill); col(-48, 6, 1);
@@ -671,7 +705,7 @@ fenceLine(60, -40, 60, 40); fenceLine(-60, -40, -60, -12); fenceLine(-60, 12, -6
 // places
 function ranch(p){ building(p.x, p.z + 6, 14, 10, 5, 0, 'ÇİFTLİK', woodC);
   const barn = new THREE.Group(); add(barn, BOX, M(0x9e2f22), 0, 4, 0, 10, 8, 12); const rf = add(barn, new THREE.CylinderGeometry(.01, 8, 4, 4), roofM, 0, 10, 0, 1); rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, 1.15);
-  barn.position.set(p.x + 20, H(p.x + 20, p.z), p.z - 6); scene.add(barn); col(p.x + 20, p.z - 6, 7.5);
+  const c0b = colliders.length; barn.position.set(p.x + 20, H(p.x + 20, p.z), p.z - 6); scene.add(barn); col(p.x + 20, p.z - 6, 7.5); makeDestructible(barn, p.x + 20, p.z - 6, 7, 380, c0b);
   fenceLine(p.x - 20, p.z - 22, p.x + 10, p.z - 22); fenceLine(p.x - 20, p.z - 22, p.x - 20, p.z - 2); }
 function mine(p){ const m = new THREE.Group(); add(m, new THREE.CylinderGeometry(30, 38, 26, 9), M(KIND === 'col' || KIND === 'kanyon' ? 0xb4582f : MAP.mesa[0], {flatShading:true}), -30, 13, 0, 1, 1, 1, false);
   add(m, BOX, M(0x1a100a), 0, 3, 0, 6, 6, 1); for (const s of [-1, 1]) add(m, BOX, woodB, s * 3.2, 3.2, -.3, .5, 6.4, .5); add(m, BOX, woodB, 0, 6.4, -.3, 7, .6, .5);
@@ -801,7 +835,7 @@ function gunMesh(kind){
   const pistol = (len, m, grip) => { add(g, BOX, m || mt, 0, -.02, -.1, .04, .06, .16, false); barrel(len, .016, 0, 0, m); add(g, CYL, m || mt, 0, -.02, -.04, .035, .05, .035, false).rotation.x = Math.PI / 2; add(g, BOX, grip || wd, 0, -.09, .02, .035, .11, .05, false); mz = -len - .08; };
   const longgun = (len, stockLen, m, extra) => { barrel(len, .018, 0, 0, m); add(g, BOX, wd, 0, -.03, .05, .05, .08, stockLen, false); add(g, BOX, wd, 0, -.025, -.22, .045, .05, .28, false); mz = -len - .08; };
   switch (kind){
-    case 'revolver': pistol(.2); break;
+    default: case 'revolver': pistol(.2); break;
     case 'derringer': pistol(.08, mt, M(0xe8e0d0)); break;
     case 'volcanic': pistol(.22); add(g, CYL, mt, 0, -.045, -.15, .012, .2, .012, false).rotation.x = Math.PI / 2; break;
     case 'buntline': pistol(.36); break;
@@ -822,6 +856,7 @@ function gunMesh(kind){
     case 'bow': { const arc = add(g, new THREE.TorusGeometry(.42, .014, 5, 16, Math.PI * .9), wd, 0, 0, 0, 1, 1, 1, false); arc.rotation.set(0, Math.PI / 2, Math.PI / 2 + Math.PI * .05); add(g, CYL, M(0xe8e0d0), 0, 0, .16, .003, .8, .003, false); mz = -.3; break; }
     case 'crossbow': longgun(.45, .3); add(g, BOX, wd, 0, .0, -.4, .7, .03, .04, false); add(g, CYL, M(0xe8e0d0), 0, 0, -.33, .003, .65, .003, false).rotation.z = Math.PI / 2; mz = -.55; break;
     case 'firebow': { const arc = add(g, new THREE.TorusGeometry(.42, .016, 5, 16, Math.PI * .9), M(0x5a1a10), 0, 0, 0, 1, 1, 1, false); arc.rotation.set(0, Math.PI / 2, Math.PI / 2 + Math.PI * .05); add(g, CYL, M(0xe8e0d0), 0, 0, .16, .003, .8, .003, false); add(g, SPH, new THREE.MeshBasicMaterial({color:0xff8a2a}), 0, 0, -.32, .03, .03, .05, false); mz = -.3; break; }
+    case 'dynamite_': break;
     case 'dynamite': add(g, CYL, M(0xb0201a), 0, 0, -.05, .035, .22, .035, false).rotation.x = Math.PI / 2; add(g, CYL, M(0xeeeeee), 0, 0, -.17, .006, .06, .006, false).rotation.x = Math.PI / 2; mz = -.2; break;
     case 'molotov': add(g, CYL, M(0x4a7a3a, {transparent:true, opacity:.8, roughness:.2}), 0, 0, -.06, .045, .16, .045, false).rotation.x = Math.PI / 2; add(g, CYL, M(0x4a7a3a, {transparent:true, opacity:.8}), 0, 0, -.17, .015, .07, .015, false).rotation.x = Math.PI / 2; add(g, BOX, M(0xe8dcc0), 0, 0, -.22, .02, .02, .05, false); mz = -.24; break;
     case 'tomahawk': add(g, CYL, wd, 0, 0, -.18, .015, .42, .015, false).rotation.x = Math.PI / 2; add(g, BOX, steel, 0, .05, -.36, .015, .12, .08, false); mz = -.4; break;
@@ -829,6 +864,26 @@ function gunMesh(kind){
     case 'machete': add(g, BOX, wd, 0, 0, -.02, .03, .035, .12, false); add(g, BOX, steel, 0, .01, -.3, .008, .06, .48, false); mz = -.54; break;
     case 'axe': add(g, CYL, wd, 0, 0, -.25, .018, .6, .018, false).rotation.x = Math.PI / 2; add(g, BOX, steel, 0, .07, -.5, .03, .18, .12, false); mz = -.55; break;
     case 'saber': add(g, BOX, gold, 0, 0, -.02, .1, .02, .02, false); add(g, BOX, wd, 0, 0, .05, .028, .03, .1, false); for (let k = 0; k < 4; k++){ const b = add(g, BOX, steel, 0, k * .012, -.13 - k * .16, .006, .035, .17, false); b.rotation.x = -k * .06; } mz = -.75; break;
+    case 'spear': add(g, CYL, wd, 0, 0, -.5, .02, 1.6, .02, false).rotation.x = Math.PI / 2; add(g, new THREE.ConeGeometry(.04, .25, 6), steel, 0, 0, -1.4, 1, 1, 1, false).rotation.x = -Math.PI / 2; mz = -1.5; break;
+    case 'mace': add(g, CYL, wd, 0, 0, -.2, .02, .5, .02, false).rotation.x = Math.PI / 2; add(g, SPH, M(0x3a3a3a, {metalness:.6}), 0, 0, -.48, .09, .09, .09, false); for (let k = 0; k < 6; k++){ const a = k / 6 * 6.28; add(g, new THREE.ConeGeometry(.02, .08, 4), steel, Math.cos(a) * .09, Math.sin(a) * .09, -.48, 1, 1, 1, false).rotation.z = a - Math.PI / 2; } mz = -.55; break;
+    case 'scythe': add(g, CYL, wd, 0, 0, -.6, .02, 1.5, .02, false).rotation.x = Math.PI / 2; for (let k = 0; k < 4; k++){ const b = add(g, BOX, steel, .08 + k * .1, .02, -1.3 + k * .02, .1, .02, .05, false); b.rotation.y = k * .15; } mz = -1.35; break;
+    case 'shovel': add(g, CYL, wd, 0, 0, -.35, .02, .8, .02, false).rotation.x = Math.PI / 2; add(g, BOX, M(0x6a6a6a, {metalness:.5}), 0, 0, -.85, .2, .02, .26, false); mz = -.98; break;
+    case 'flintlock': pistol(.26, M(0xb08a3a, {metalness:.6}), wd); break;
+    case 'mauser': pistol(.16); add(g, BOX, mt, 0, -.06, -.12, .03, .07, .06, false); break;
+    case 'sheriff': pistol(.22, steel, M(0x4a2a1a)); break;
+    case 'army': longgun(.85, .38); add(g, CYL, steel, 0, .03, -.8, .006, .15, .006, false).rotation.x = Math.PI / 2; break;
+    case 'goldrifle': longgun(.85, .36, gold); break;
+    case 'huntdouble': for (const s of [-1, 1]) barrel(.8, .018, s * .02); add(g, BOX, wd, 0, -.03, .05, .06, .08, .36, false); mz = -.88; break;
+    case 'single': barrel(.7, .022); add(g, BOX, wd, 0, -.03, .05, .05, .08, .34, false); mz = -.78; break;
+    case 'elephant': for (const s of [-1, 1]) barrel(.7, .032, s * .034, 0, M(0x3a3a3a, {metalness:.6})); add(g, BOX, wd, 0, -.04, .05, .08, .1, .38, false); mz = -.8; break;
+    case 'flamer': barrel(.55, .03, 0, 0, steel); add(g, CYL, M(0xb03a1a, {metalness:.4}), 0, -.1, .05, .07, .35, .07, false).rotation.x = Math.PI / 2; add(g, SPH, new THREE.MeshBasicMaterial({color:0x4aa0ff}), 0, 0, -.62, .02, .02, .02, false); mz = -.66; break;
+    case 'firework': barrel(.55, .05, 0, 0, M(0xc83a2a)); for (let k = 0; k < 3; k++) add(g, CYL, M(0xf0d040), 0, 0, -.1 - k * .18, .055, .03, .055, false).rotation.x = Math.PI / 2; mz = -.62; break;
+    case 'harpoon': barrel(.6, .03, 0, 0, M(0x5a5a5a, {metalness:.5})); add(g, new THREE.ConeGeometry(.05, .2, 6), steel, 0, 0, -.75, 1, 1, 1, false).rotation.x = -Math.PI / 2; add(g, BOX, wd, 0, -.06, .05, .05, .1, .25, false); mz = -.85; break;
+    case 'longbow': { const arc = add(g, new THREE.TorusGeometry(.62, .016, 5, 18, Math.PI * .9), wd, 0, 0, 0, 1, 1, 1, false); arc.rotation.set(0, Math.PI / 2, Math.PI / 2 + Math.PI * .05); add(g, CYL, M(0xe8e0d0), 0, 0, .2, .003, 1.2, .003, false); mz = -.3; break; }
+    case 'boomarrow': { const arc = add(g, new THREE.TorusGeometry(.42, .014, 5, 16, Math.PI * .9), wd, 0, 0, 0, 1, 1, 1, false); arc.rotation.set(0, Math.PI / 2, Math.PI / 2 + Math.PI * .05); add(g, CYL, M(0xb0201a), 0, 0, -.3, .02, .1, .02, false).rotation.x = Math.PI / 2; mz = -.35; break; }
+    case 'grenade': add(g, SPH, M(0x3a4a2a, {roughness:.6}), 0, 0, -.06, .06, .07, .06, false); add(g, CYL, M(0x888888, {metalness:.6}), 0, .07, -.06, .015, .03, .015, false); mz = -.12; break;
+    case 'tknife': add(g, BOX, M(0x2a1a10), 0, 0, -.02, .02, .02, .08, false); add(g, BOX, steel, 0, 0, -.13, .006, .03, .16, false); mz = -.22; break;
+    case 'bola': for (let k = 0; k < 3; k++){ const a = k / 3 * 6.28; add(g, SPH, M(0x5a4a3a), Math.cos(a) * .18, Math.sin(a) * .18, -.1, .05, .05, .05, false); add(g, CYL, M(0xb89a5a), Math.cos(a) * .09, Math.sin(a) * .09, -.1, .005, .18, .005, false).rotation.z = a + Math.PI / 2; } mz = -.15; break;
     case 'hammer': add(g, CYL, wd, 0, 0, -.2, .02, .5, .02, false).rotation.x = Math.PI / 2; add(g, BOX, M(0x3a3a3a, {metalness:.6}), 0, 0, -.45, .1, .1, .18, false); mz = -.5; break;
   }
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, mz); g.add(muzzle); g.userData.muzzle = muzzle;
@@ -952,12 +1007,19 @@ const WEAPONS = [
   {key:'axe', name:'Balta', cat:'melee', dmg:85, rate:.85, reach:2.4, sever:.75},
   {key:'saber', name:'Süvari Kılıcı', cat:'melee', dmg:75, rate:.55, reach:2.9, sever:.6, horse:true},
   {key:'hammer', name:'Demirci Çekici', cat:'melee', dmg:95, rate:1.0, reach:2.3},
+  {key:'spear', name:'Mızrak', cat:'melee', dmg:70, rate:.7, reach:3.3, sever:.2},
+  {key:'mace', name:'Gürz', cat:'melee', dmg:100, rate:1.1, reach:2.4},
+  {key:'scythe', name:'Tırpan', cat:'melee', dmg:80, rate:.9, reach:3.0, sever:.85},
+  {key:'shovel', name:'Kürek', cat:'melee', dmg:55, rate:.6, reach:2.6},
   // tabancalar
   {key:'revolver', name:'Tabanca', cat:'pistol', mag:6, rate:.32, reload:1.4, dmg:40, head:110, range:75, pellets:1, spread:.012, sfx:'revolver'},
   {key:'derringer', name:'Cep Tabancası', cat:'pistol', mag:2, rate:.3, reload:1.0, dmg:55, head:130, range:35, pellets:1, spread:.02, sfx:'light'},
   {key:'volcanic', name:'Seri Tabanca', cat:'pistol', mag:10, rate:.16, reload:1.8, dmg:28, head:80, range:60, pellets:1, spread:.02, sfx:'light', auto:true},
   {key:'buntline', name:'Uzun Namlu Tabanca', cat:'pistol', mag:6, rate:.4, reload:1.6, dmg:48, head:130, range:110, pellets:1, spread:.006, sfx:'revolver'},
   {key:'gold', name:'Altın Altıpatlar', cat:'pistol', mag:6, rate:.3, reload:1.3, dmg:62, head:160, range:85, pellets:1, spread:.01, sfx:'revolver'},
+  {key:'flintlock', name:'Çakmaklı Tabanca', cat:'pistol', mag:1, rate:.4, reload:2.4, dmg:90, head:200, range:60, pellets:1, spread:.015, sfx:'big'},
+  {key:'mauser', name:'Mavzer Tabanca', cat:'pistol', mag:10, rate:.22, reload:1.9, dmg:42, head:110, range:90, pellets:1, spread:.01, sfx:'light'},
+  {key:'sheriff', name:'Şerif Tabancası', cat:'pistol', mag:6, rate:.3, reload:1.3, dmg:52, head:130, range:85, pellets:1, spread:.009, sfx:'revolver'},
   {key:'dual', name:'Çift Tabanca', cat:'pistol', mag:12, rate:.14, reload:2.2, dmg:36, head:100, range:70, pellets:1, spread:.018, sfx:'revolver', auto:true},
   // tüfekler
   {key:'rifle', name:'Tüfek', cat:'rifle', mag:5, rate:.95, reload:2.0, dmg:80, head:160, range:170, pellets:1, spread:.003, sfx:'rifle'},
@@ -965,28 +1027,41 @@ const WEAPONS = [
   {key:'bolt', name:'Mekanizmalı Tüfek', cat:'rifle', mag:5, rate:1.1, reload:2.2, dmg:95, head:200, range:200, pellets:1, spread:.002, sfx:'rifle'},
   {key:'sniper', name:'Keskin Nişancı Tüfeği', cat:'rifle', mag:4, rate:1.5, reload:2.6, dmg:140, head:300, range:320, pellets:1, spread:.0005, sfx:'rifle', zoom:.32, scope:true},
   {key:'buffalo', name:'Bizon Tüfeği', cat:'rifle', mag:1, rate:1.2, reload:2.4, dmg:220, head:400, range:260, pellets:1, spread:.002, sfx:'big'},
+  {key:'army', name:'Ordu Tüfeği', cat:'rifle', mag:8, rate:.7, reload:2.3, dmg:75, head:170, range:180, pellets:1, spread:.003, sfx:'rifle'},
+  {key:'goldrifle', name:'Altın Tüfek', cat:'rifle', mag:5, rate:.8, reload:2.0, dmg:120, head:260, range:220, pellets:1, spread:.002, sfx:'rifle'},
+  {key:'huntdouble', name:'Çifte Avcı Tüfeği', cat:'rifle', mag:2, rate:.3, reload:2.2, dmg:110, head:220, range:150, pellets:1, spread:.004, sfx:'big'},
   {key:'varmint', name:'Av Tüfeği', cat:'rifle', mag:8, rate:.5, reload:2.0, dmg:45, head:140, range:150, pellets:1, spread:.004, sfx:'light'},
   // pompalılar
   {key:'shotgun', name:'Pompalı', cat:'shotgun', mag:2, rate:.7, reload:1.8, dmg:20, head:30, range:32, pellets:8, spread:.07, sfx:'shotgun'},
   {key:'double', name:'Çift Namlu', cat:'shotgun', mag:2, rate:.35, reload:2.0, dmg:22, head:32, range:30, pellets:10, spread:.08, sfx:'shotgun'},
   {key:'sawed', name:'Kısa Namlu', cat:'shotgun', mag:2, rate:.4, reload:1.6, dmg:24, head:34, range:18, pellets:12, spread:.14, sfx:'shotgun'},
+  {key:'single', name:'Tek Namlu', cat:'shotgun', mag:1, rate:.5, reload:1.0, dmg:24, head:34, range:30, pellets:9, spread:.07, sfx:'shotgun'},
+  {key:'elephant', name:'Fil Tüfeği', cat:'shotgun', mag:2, rate:.6, reload:2.4, dmg:50, head:70, range:45, pellets:5, spread:.04, sfx:'big'},
   {key:'autoshot', name:'Otomatik Pompalı', cat:'shotgun', mag:5, rate:.45, reload:2.6, dmg:18, head:28, range:30, pellets:8, spread:.075, sfx:'shotgun'},
   // ağır
   {key:'gatling', name:'Makineli Tüfek', cat:'heavy', mag:60, rate:.07, reload:3.0, dmg:30, head:70, range:120, pellets:1, spread:.025, sfx:'gat', auto:true},
+  {key:'flamer', name:'Alev Püskürtücü', cat:'heavy', mag:100, rate:.05, reload:3.0, dmg:5, head:5, sfx:'flame', proj:'flame', speed:20, auto:true, burn:true},
+  {key:'firework', name:'Havai Fişek Topu', cat:'heavy', mag:3, rate:.9, reload:2.5, dmg:0, sfx:'bow', proj:'shell', speed:50, colorful:true},
+  {key:'harpoon', name:'Zıpkın', cat:'heavy', mag:1, rate:1.0, reload:1.8, dmg:160, head:300, sfx:'bow', proj:'arrow', speed:60, sever:.4},
   {key:'cannon', name:'El Topu', cat:'heavy', mag:1, rate:1.5, reload:2.5, dmg:0, head:0, range:0, sfx:'big', proj:'shell', speed:70},
   // yaylar
   {key:'bow', name:'Yay', cat:'bow', mag:1, rate:.7, reload:.45, dmg:60, head:160, sfx:'bow', proj:'arrow', speed:55},
   {key:'crossbow', name:'Arbalet', cat:'bow', mag:1, rate:1.0, reload:1.3, dmg:95, head:220, sfx:'bow', proj:'arrow', speed:85},
+  {key:'longbow', name:'Uzun Yay', cat:'bow', mag:1, rate:.9, reload:.6, dmg:80, head:200, sfx:'bow', proj:'arrow', speed:75},
+  {key:'boomarrow', name:'Patlayan Ok', cat:'bow', mag:1, rate:1.0, reload:1.0, dmg:40, head:80, sfx:'bow', proj:'arrow', speed:55, boom:true},
   {key:'firebow', name:'Ateşli Ok', cat:'bow', mag:1, rate:.8, reload:.6, dmg:50, head:140, sfx:'bow', proj:'arrow', speed:55, burn:true},
   // fırlatmalı
   {key:'dynamite', name:'Dinamit', cat:'throw', rate:1.0},
   {key:'molotov', name:'Molotof', cat:'throw', rate:1.0, proj:'molotov', speed:18},
-  {key:'tomahawk', name:'Fırlatma Baltası', cat:'throw', rate:.7, proj:'tomahawk', speed:30, dmg:90, sever:.6}
+  {key:'tomahawk', name:'Fırlatma Baltası', cat:'throw', rate:.7, proj:'tomahawk', speed:30, dmg:90, sever:.6},
+  {key:'grenade', name:'El Bombası', cat:'throw', rate:.9, proj:'grenade', speed:20},
+  {key:'tknife', name:'Fırlatma Bıçağı', cat:'throw', rate:.35, proj:'tknife', speed:34, dmg:70, sever:.3},
+  {key:'bola', name:'Bola (bağlar)', cat:'throw', rate:.8, proj:'bola', speed:26, dmg:5}
 ];
 const WCATS = [['melee', 'Yakın dövüş'], ['pistol', 'Tabancalar'], ['rifle', 'Tüfekler'], ['shotgun', 'Pompalılar'], ['heavy', 'Ağır silahlar'], ['bow', 'Yaylar'], ['throw', 'Fırlatmalı']];
 WEAPONS.forEach(w => { w.mag = w.mag || 0; w.reload = w.reload || 0; w.head = w.head || w.dmg; w.range = w.range || 0; w.pellets = w.pellets || 0; w.spread = w.spread || 0; });
 const WI = k => WEAPONS.findIndex(w => w.key === k);
-const STOCK0 = {dynamite:5, molotov:5, tomahawk:6};
+const STOCK0 = {dynamite:5, molotov:5, tomahawk:6, grenade:4, tknife:8, bola:4};
 const W = {cur:WI('revolver'), ammo:WEAPONS.map(w => w.mag), stock:Object.assign({}, STOCK0), punchT:0, cool:0, reloading:0, aim:false, lastShot:-9, trigger:false};
 let CREATIVE = false;
 const riderGuns = WEAPONS.map(w => { const g = gunMesh(w.key); g.position.set(0, -.31, 0); g.rotation.x = -Math.PI / 2; g.visible = false; arms[1].el.add(g); return g; });
@@ -1043,7 +1118,7 @@ function noise(dur, freq, vol, delay){ const a = ac(); if (!a || muted) return; 
   s.connect(f).connect(g).connect(out(a)); s.start(t); }
 const gunSfx = {revolver:() => { noise(.35, 2400, .6); tone(120, 50, .15, 'triangle', .2); }, rifle:() => { noise(.6, 3200, .7); tone(90, 40, .25, 'triangle', .25); },
   shotgun:() => { noise(.7, 1800, .9); tone(80, 35, .3, 'triangle', .3); }, far:() => noise(.35, 1200, .18), boom:() => { noise(1.6, 700, 1.0); tone(60, 25, .9, 'sine', .4); },
-  light:() => { noise(.25, 3200, .45); tone(160, 70, .1, 'triangle', .14); }, big:() => { noise(.9, 1600, 1.0); tone(55, 25, .5, 'sine', .4); }, gat:() => { noise(.12, 2800, .45); tone(140, 60, .06, 'triangle', .1); }, bow:() => { tone(320, 120, .14, 'triangle', .09); noise(.08, 4500, .08); },
+  light:() => { noise(.25, 3200, .45); tone(160, 70, .1, 'triangle', .14); }, big:() => { noise(.9, 1600, 1.0); tone(55, 25, .5, 'sine', .4); }, gat:() => { noise(.12, 2800, .45); tone(140, 60, .06, 'triangle', .1); }, bow:() => { tone(320, 120, .14, 'triangle', .09); noise(.08, 4500, .08); }, flame:() => { if (Math.random() < .3) noise(.15, 900, .12); },
   hurt:() => tone(rnd(180, 240), 110, .25, 'sawtooth', .07), click:() => tone(1400, 1400, .03, 'square', .05)};
 
 // ---------- wanted / health ----------
@@ -1191,12 +1266,13 @@ const arrowGeo = new THREE.CylinderGeometry(.012, .012, .8, 5); arrowGeo.rotateX
 const arrowMat = M(0x8a6a40), fletchM = M(0xe8e0d0);
 function projMesh(kind){ if (kind === 'arrow'){ const g = new THREE.Group(); g.add(new THREE.Mesh(arrowGeo, arrowMat)); const tip = add(g, new THREE.ConeGeometry(.025, .08, 5), gunM, 0, 0, -.43, 1, 1, 1, false); tip.rotation.x = -Math.PI / 2; add(g, BOX, fletchM, 0, 0, .35, .005, .06, .1, false); add(g, BOX, fletchM, 0, 0, .35, .06, .005, .1, false); return g; }
   if (kind === 'shell') return add(new THREE.Group(), SPH, M(0x222222, {metalness:.6}), 0, 0, 0, .09, .09, .09, false).parent;
+  if (kind === 'flame'){ const g = new THREE.Group(); const f = new THREE.Mesh(new THREE.SphereGeometry(.25, 6, 5), Math.random() < .5 ? flameM : flameM2); g.add(f); return g; }
   return gunMesh(kind); }
 const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _pd = new THREE.Vector3(), _ray2 = new THREE.Ray();
 function launch(w, dir){ const m = projMesh(w.proj); curGuns()[W.cur].userData.muzzle.getWorldPosition(mz); m.position.copy(mz); scene.add(m);
-  const v = dir.clone().multiplyScalar(w.speed * (w.proj === 'arrow' ? 1 : 1)); if (w.proj === 'molotov' || w.proj === 'tomahawk') v.y += 5;
+  const v = dir.clone().multiplyScalar(w.speed); if (['molotov', 'tomahawk', 'grenade', 'tknife', 'bola'].includes(w.proj)) v.y += w.proj === 'tknife' ? 2 : 5; if (w.proj === 'flame'){ v.x += rnd(-1.5, 1.5); v.y += rnd(-1, 1.5); v.z += rnd(-1.5, 1.5); }
   if (!S.foot){ v.x += -Math.sin(S.head) * S.speed * .6; v.z += -Math.cos(S.head) * S.speed * .6; }
-  PROJ.push({m, v, w, kind:w.proj, life:8, stuck:false}); }
+  PROJ.push({m, v, w, kind:w.proj, life:w.proj === 'flame' ? .55 : 8, stuck:false}); }
 function projHit(p, from, to){
   _pd.subVectors(to, from); const len = _pd.length(); if (len < 1e-4) return null; _pd.divideScalar(len); _ray2.set(from, _pd);
   let best = null, bt = len;
@@ -1204,25 +1280,31 @@ function projHit(p, from, to){
     for (const [hy, r, isHead, zn] of [[1.75, .22, true, 'head'], [1.2, .4, false, 'torso'], [.6, .3, false, 'legs']]){ tmpS.set(n.x, n.y + hy, n.z); const t = rayHitSphere(_ray2, tmpS, r); if (t !== null && t >= 0 && t < bt){ bt = t; best = {n, isHead, zn}; } } }
   for (const a of animals){ if (a.dead || Math.abs(a.x - from.x) > 30 || Math.abs(a.z - from.z) > 30) continue; for (const [hx, hy, hz, r, hd] of animalHits(a)){ tmpS.set(hx, hy, hz); const t = rayHitSphere(_ray2, tmpS, r); if (t !== null && t >= 0 && t < bt){ bt = t; best = {a, isHead:hd}; } } }
   if (best){ best.t = bt; best.point = from.clone().addScaledVector(_pd, bt); best.dir = _pd.clone(); } return best; }
+function fireworkBurst(p){ const cols = [0xff3a3a, 0x3aff6a, 0x4a8aff, 0xffe04a, 0xff4aff]; for (let k = 0; k < 40; k++){ const m = new THREE.Mesh(bloodGeo, new THREE.MeshBasicMaterial({color:pick(cols), transparent:true, opacity:1})); m.position.copy(p); m.scale.setScalar(rnd(2, 4)); scene.add(m); const v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(8, 16)); puffs.push({m, v, life:1.4, max:1.4}); } tone(900, 300, .5, 'sine', .08); }
 function fireZone(x, z){ const g = new THREE.Group(); g.position.set(x, H(x, z), z); scene.add(g); const fl = [];
   for (let k = 0; k < 9; k++){ const f = new THREE.Mesh(new THREE.ConeGeometry(rnd(.3, .6), rnd(.9, 1.8), 6), k % 2 ? flameM : flameM2); f.position.set(rnd(-2.6, 2.6), .5, rnd(-2.6, 2.6)); g.add(f); fl.push(f); }
   FIREZ.push({g, fl, x, z, t:7, tick:0}); gunSfx.boom(); }
 function updateProjectiles(dt, T){
   for (let i = PROJ.length - 1; i >= 0; i--){ const p = PROJ[i]; p.life -= dt;
     if (p.stuck){ if (p.life <= 0){ p.m.parent && p.m.parent.remove(p.m); PROJ.splice(i, 1); } continue; }
-    _pa.copy(p.m.position); p.v.y -= (p.kind === 'arrow' ? 9 : p.kind === 'shell' ? 6 : 16) * dt; p.m.position.addScaledVector(p.v, dt); _pb.copy(p.m.position);
-    if (p.kind === 'arrow' || p.kind === 'shell') p.m.lookAt(_pb.clone().add(p.v)); else p.m.rotation.x -= dt * 14;
+    _pa.copy(p.m.position); p.v.y -= (p.kind === 'flame' ? -1.5 : p.kind === 'arrow' ? 9 : p.kind === 'shell' ? 6 : 16) * dt; if (p.kind === 'flame'){ const k = 1 + (.55 - p.life) * 5; p.m.scale.setScalar(k); for (const d of DEST) if (!d.down && Math.hypot(d.x - p.m.position.x, d.z - p.m.position.z) < d.r * .7 && Math.random() < .2) damageBuilding(d, 1.5); } p.m.position.addScaledVector(p.v, dt); _pb.copy(p.m.position);
+    if (p.kind === 'arrow' || p.kind === 'shell') p.m.lookAt(_pb.clone().add(p.v)); else if (p.kind !== 'flame') p.m.rotation.x -= dt * 14;
     if (p.kind === 'firebow' || p.w.burn) if (Math.random() < .5) emitBlood(_pb.x, _pb.y, _pb.z, rnd(-.3, .3), .5, rnd(-.3, .3));
-    const hit = p.kind === 'molotov' ? null : projHit(p, _pa, _pb), gy = H(_pb.x, _pb.z);
+    const hit = (p.kind === 'molotov' || p.kind === 'grenade') ? null : projHit(p, _pa, _pb), gy = H(_pb.x, _pb.z);
     if (hit){ const w = p.w;
-      if (p.kind === 'shell'){ explode(hit.point); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+      if (p.kind === 'shell' || w.boom){ if (w.colorful) fireworkBurst(hit.point); explode(hit.point); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+      if (p.kind === 'bola'){ if (hit.n){ hit.n.stun = 6; hit.n.alert = 20; toast('Bağlandı!'); } if (hit.a) hit.a.stun = 6; noise(.15, 1500, .2); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+      if (p.kind === 'flame'){ if (hit.n){ hit.n.burn = 4; if (Math.random() < .3) damageNPC(hit.n, 4, hit.dir, hit.point, false, 'torso', 'rifle'); } if (hit.a){ hit.a.burn = 4; } scene.remove(p.m); PROJ.splice(i, 1); continue; }
       const dmg = (hit.isHead ? w.head || w.dmg * 1.8 : w.dmg) * CH.dmg;
       if (hit.n){ if (GORE && w.sever && Math.random() < w.sever) detach(hit.n, limbOf(hit.n, pick(['arms', 'head', 'legs'])), hit.dir, 1.2);
         damageNPC(hit.n, dmg, hit.dir, hit.point, hit.isHead, hit.zn || 'torso', p.kind === 'tomahawk' ? 'shotgun' : 'rifle'); if (w.burn) hit.n.burn = 5;
         if (p.kind === 'arrow'){ p.m.position.copy(hit.point); hit.n.rig.torso.attach(p.m); p.stuck = true; p.life = 25; continue; } }
       else if (hit.a){ damageAnimal(hit.a, dmg, hit.dir, hit.point); if (w.burn) hit.a.burn = 5; if (p.kind === 'arrow'){ p.m.position.copy(hit.point); hit.a.rig.body.attach(p.m); p.stuck = true; p.life = 25; continue; } }
       scene.remove(p.m); PROJ.splice(i, 1); continue; }
-    if (_pb.y <= gy + .05){ if (p.kind === 'shell'){ explode(_pb.clone().setY(gy + .2)); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+    if (p.w.colorful && p.v.y < 0 && p.life < 7){ fireworkBurst(_pb.clone()); explode(_pb.clone()); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+    if (_pb.y <= gy + .05){ if (p.kind === 'flame' || p.kind === 'bola'){ if (p.kind === 'flame' && Math.random() < .02) fireZone(_pb.x, _pb.z); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+      if (p.kind === 'grenade' || p.w.boom){ explode(_pb.clone().setY(gy + .2)); scene.remove(p.m); PROJ.splice(i, 1); continue; }
+      if (p.kind === 'shell'){ explode(_pb.clone().setY(gy + .2)); scene.remove(p.m); PROJ.splice(i, 1); continue; }
       if (p.kind === 'molotov'){ noise(.4, 3000, .3); fireZone(_pb.x, _pb.z); scene.remove(p.m); PROJ.splice(i, 1); continue; }
       p.m.position.y = gy + .15; p.stuck = true; p.life = 20; if (p.w.burn) fireZone(_pb.x, _pb.z); puff(_pb.clone()); continue; }
     if (p.life <= 0){ scene.remove(p.m); PROJ.splice(i, 1); } }
@@ -1254,13 +1336,14 @@ function explode(p){
   for (const n of npcs){ if (n.state === 'dead') continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 8){ const dir = new THREE.Vector3(n.x - p.x, 0, n.z - p.z).normalize(); bleed(new THREE.Vector3(n.x, n.y + 1, n.z), dir, 30, true); if (d < 6){ for (const zn of ['arms', 'arms', 'legs', 'legs']) if (Math.random() < .75) detach(n, limbOf(n, zn), dir, 1.8); if (Math.random() < .5) detach(n, n.rig.head, dir, 2.2); } damageNPC(n, 160 * (1 - d / 9), dir, new THREE.Vector3(n.x, n.y + 1.2, n.z), false, 'torso', 'dynamite'); } }
   const dp = Math.hypot(S.x - p.x, S.z - p.z); if (dp < 7) hurtPlayer(60 * (1 - dp / 8));
   for (const a of animals){ if (a.dead) continue; const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < 8) damageAnimal(a, 200 * (1 - d / 9), new THREE.Vector3(a.x - p.x, 0, a.z - p.z).normalize(), new THREE.Vector3(a.x, a.y + .6, a.z)); }
-  animalsHear(p.x, p.z, 100); scare(p.x, p.z, 80);
+  animalsHear(p.x, p.z, 100); scare(p.x, p.z, 80); blastBuildings(p, 11, 190);
 }
 let shake = 0; const camShot = new THREE.Vector3();
 
 // ---------- NPC brains ----------
 function updateNPCs(dt, T){
   for (const n of npcs){
+    if (n.stun > 0 && n.state !== 'dead'){ n.stun -= dt; n.rig.root.position.set(n.x, n.y, n.z); n.rig.legs.forEach(l => l.hip.rotation.x = 0); n.rig.arms.forEach(a => { a.sh.rotation.set(-.3, 0, 0); }); continue; }
     const dx = S.x - n.x, dz = S.z - n.z, dist = Math.hypot(dx, dz);
     if (n.state === 'dead'){
       updateRagdoll(n, dt);
@@ -1717,6 +1800,7 @@ function updateAnimals(dt, T){
       a.deadT += dt; if ((a.looted && a.deadT > 10) || a.deadT > 180){ const c = findSpot(a.key, 80); if (c && Math.hypot(c.x - S.x, c.z - S.z) > 150){ const i = animals.indexOf(a); scene.remove(r.root); animals.splice(i, 1); spawnAnimal(a.key, c.x, c.z); } }
       continue; }
     if (dist > (TOUCH ? 180 : 320)) continue;
+    if (a.stun > 0){ a.stun -= dt; continue; }
     let speed = 0, tx = a.tx, tz = a.tz;
     a.fleeT -= dt; a.angry -= dt; a.atk -= dt;
     const aggro = (sp.aggro || 0) * (NIGHT ? 1.4 : 1) * (S.foot ? 1 : .8);
@@ -1846,7 +1930,7 @@ const SHOPS = [
    items:[{name:'Sıcak yahni (hemen ye)', price:6, heal:70, now:true}, {name:'Kahve (hemen iç, nefes dolar)', price:2, stam:true, now:true}, {name:'Elmalı turta', price:7, food:'Turta', heal:90}]},
   {id:'demirci', name:'Demirci', keeperName:'Demirci Kâmil', door:{x:2, z:17}, ix:3200, wall:0x4a4a5a,
    greet:'Demir döverim, barut satarım. Neye ihtiyacın var?',
-   items:[{name:'Dinamit', price:8, dyn:1}, {name:'Dinamit (3’lü)', price:20, dyn:3}, {name:'Molotof (3’lü)', price:12, stock:'molotov', n:3, label:'molotof'}, {name:'Fırlatma baltası (3’lü)', price:10, stock:'tomahawk', n:3, label:'fırlatma baltası'}, {name:'Kalın deri ceket (+25 en yüksek can)', price:40, armor:true}]}
+   items:[{name:'Dinamit', price:8, dyn:1}, {name:'Dinamit (3’lü)', price:20, dyn:3}, {name:'Molotof (3’lü)', price:12, stock:'molotov', n:3, label:'molotof'}, {name:'Fırlatma baltası (3’lü)', price:10, stock:'tomahawk', n:3, label:'fırlatma baltası'}, {name:'El bombası (2’li)', price:14, stock:'grenade', n:2, label:'el bombası'}, {name:'Fırlatma bıçağı (5’li)', price:8, stock:'tknife', n:5, label:'fırlatma bıçağı'}, {name:'Bola (2’li)', price:6, stock:'bola', n:2, label:'bola'}, {name:'Kalın deri ceket (+25 en yüksek can)', price:40, armor:true}]}
 ];
 const FOODS = {'Yabani meyve':{hp:4, food:9}, 'Ekmek':{hp:15, food:25}, 'Fasulye':{hp:30, food:35}, 'Kuru et':{hp:40, food:40}, 'Pişmiş et':{hp:35, food:55}, 'Turta':{hp:80, food:60}, 'Çiğ et':{hp:-6, food:14, raw:true}};
 const keepers = [];
@@ -1920,7 +2004,7 @@ function interactTarget(){
     if (S.z < IZ - .6 && Math.abs(S.x - sh.ix) < 3.6) return {label:sh.keeperName + ' ile konuş', fn:() => shopDialog(sh)};
     return null; }
   if (!S.foot) return null;
-  for (const sh of SHOPS) if (Math.hypot(S.x - sh.door.x, S.z - sh.door.z) < 3) return {label:sh.name + '’a gir', fn:() => enterShop(sh)};
+  for (const sh of SHOPS) if (Math.hypot(S.x - sh.door.x, S.z - sh.door.z) < 3){ const hd = DEST.find(d => Math.hypot(d.x - sh.door.x, d.z - sh.door.z) < 9); if (hd && hd.down) return {label:sh.name + ' yıkılmış, yeniden yapılıyor', fn:() => toast('Bina birkaç dakika içinde yeniden yapılacak')}; return {label:sh.name + '’a gir', fn:() => enterShop(sh)}; }
   if (CM.active && CM.phase === 'free' && Math.hypot(S.x - CM.hx, S.z - CM.hz) < 2.6) return {label:CM.def.hostage.name + '’i çöz ve atına bindir', fn:freeHostage};
   const et = eatTargets(); if (et) return et;
   const n = nearestTalkable(); if (n) return {label:npcName(n) + ' ile konuş', fn:() => npcDialog(n)};
@@ -2001,7 +2085,7 @@ function openBuild(){ if (!CREATIVE) return; BUILDOPEN = true; W.trigger = false
   $('blist').querySelectorAll('button').forEach(b => b.onclick = () => { placeItem(b.dataset.b); closeBuild(); toast(b.textContent + ' kondu (önünde)'); });
   $('build').classList.remove('hidden'); }
 function closeBuild(){ BUILDOPEN = false; $('build').classList.add('hidden'); }
-function startCreative(){ begin(false); CREATIVE = true; P.money = 99999; P.food = 100; W.stock = {dynamite:99, molotov:99, tomahawk:99}; document.body.classList.add('creative');
+function startCreative(){ begin(false); CREATIVE = true; P.money = 99999; P.food = 100; W.stock = Object.fromEntries(Object.keys(STOCK0).map(k => [k, 999])); document.body.classList.add('creative');
   $('mission').textContent = 'Yaratıcı mod · B: yap · U: uç · Tab: silahlar'; toast('Yaratıcı mod: ölümsüzsün, mermin sınırsız'); updateHealthHud(); updateWeaponHud(); }
 
 // ---------- settings ----------
@@ -2187,7 +2271,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -2266,7 +2350,7 @@ function finish(){
   $('finalInfo').textContent = 'Beş durağın hepsine uğradın.' + (nb ? ' Yeni rekor!' : ' Rekorun: ' + fmt(best));
   setTimeout(() => $('done').classList.remove('hidden'), 1200);
 }
-mergeStatic([horse, mill, terrain, walker.root, ...keepers, ...tumble, ...bushes, ...npcs.map(n => n.rig.root), ...DYN, ...FIRES.map(f => f.fl)]);
+mergeStatic([horse, mill, terrain, walker.root, ...keepers, ...tumble, ...bushes, ...npcs.map(n => n.rig.root), ...DYN, ...FIRES.map(f => f.fl), ...DEST.map(d => d.g)]);
 setStage(0); beam.visible = ring.visible = false;
 requestAnimationFrame(loop);
 }
