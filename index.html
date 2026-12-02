@@ -104,16 +104,16 @@ body.nohud .hud,body.nohud .right,body.nohud #compass,body.nohud .bottom{display
 body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talking #tsec{display:none!important}
 .touchui .tbtn{border-width:2px;position:fixed;border-radius:50%;padding:0;z-index:4;font-family:"Barlow Condensed",sans-serif;font-weight:700;opacity:.82;box-shadow:0 3px 0 var(--ink);min-height:0;touch-action:none}
 .touchui .tbtn.soft{background:rgba(243,226,192,.9);color:var(--ink)}
-.touchui #fireBtn{right:calc(12px + env(safe-area-inset-right));bottom:12px;width:62px;height:62px;font-size:16px}
-.touchui #aimBtn{right:calc(82px + env(safe-area-inset-right));bottom:12px;width:48px;height:48px;font-size:13px}
+.touchui #fireBtn{right:calc(12px + env(safe-area-inset-right));bottom:12px;width:72px;height:72px;font-size:18px}
+.touchui #aimBtn{right:calc(92px + env(safe-area-inset-right));bottom:14px;width:58px;height:58px;font-size:14px}
 .touchui #aimBtn.on{background:#f2c14e}
-.touchui #jumpBtn{right:calc(18px + env(safe-area-inset-right));bottom:84px;width:46px;height:46px;font-size:12px}
-.touchui #gallopBtn{right:calc(74px + env(safe-area-inset-right));bottom:70px;width:46px;height:46px;font-size:10px;letter-spacing:-.02em}
+.touchui #jumpBtn{right:calc(20px + env(safe-area-inset-right));bottom:94px;width:54px;height:54px;font-size:13px}
+.touchui #gallopBtn{right:calc(84px + env(safe-area-inset-right));bottom:80px;width:54px;height:54px;font-size:11px;letter-spacing:-.02em}
 .touchui #gallopBtn.on{background:#f2c14e}
-.touchui #stick{left:calc(14px + env(safe-area-inset-left));bottom:14px;width:96px;height:96px;background:rgba(243,226,192,.2);border-width:2px}
-.touchui #knob{width:40px;height:40px;margin:-20px 0 0 -20px;opacity:.85}
-.touchui #tsec{display:flex;position:fixed;left:calc(122px + env(safe-area-inset-left));bottom:10px;gap:4px;z-index:4}
-.touchui #tsec button{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:13px;line-height:1;padding:2px 8px;min-height:34px;min-width:44px;border-width:2px;box-shadow:0 2px 0 var(--ink);background:rgba(243,226,192,.8);color:var(--ink);opacity:.9}
+.touchui #stick{left:calc(14px + env(safe-area-inset-left));bottom:14px;width:110px;height:110px;background:rgba(243,226,192,.2);border-width:2px}
+.touchui #knob{width:46px;height:46px;margin:-23px 0 0 -23px;opacity:.85}
+.touchui #tsec{display:flex;position:fixed;left:calc(136px + env(safe-area-inset-left));bottom:10px;gap:5px;z-index:4}
+.touchui #tsec button{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:14px;line-height:1;padding:2px 10px;min-height:40px;min-width:50px;border-width:2px;box-shadow:0 2px 0 var(--ink);background:rgba(243,226,192,.8);color:var(--ink);opacity:.9}
 .touchui .tag{font-size:14px;padding:2px 8px}
 .touchui #bestTag{display:none}
 .touchui .hud{left:calc(10px + env(safe-area-inset-left));right:calc(108px + env(safe-area-inset-right));top:8px;gap:6px}
@@ -123,7 +123,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 .touchui #mute{right:calc(58px + env(safe-area-inset-right))}
 .touchui .right{top:52px;bottom:auto;right:calc(10px + env(safe-area-inset-right));gap:4px}
 .touchui .hpbar{width:120px;height:10px}
-.touchui .bottom{left:calc(12px + env(safe-area-inset-left));bottom:118px;gap:6px}
+.touchui .bottom{left:calc(12px + env(safe-area-inset-left));bottom:132px;gap:6px}
 .touchui .bar{width:100px;height:12px}
 .touchui #compass{top:46px}.touchui #arrow{width:40px;height:40px}.touchui #dist{font-size:14px}
 .touchui #prompt{bottom:auto;top:58%;pointer-events:auto;font-size:17px;padding:8px 16px}
@@ -137,11 +137,15 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 .touchui #rotHint button{margin-top:8px;font-size:16px;padding:4px 14px;min-height:40px}
 @media (orientation:portrait){
   .touchui.playing #rotHint:not(.closed){display:block}
-  .touchui #tsec{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:140px;flex-direction:column}
-  .touchui .right{top:auto;bottom:320px}
+  .touchui #tsec{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:158px;flex-direction:column}
+  .touchui .right{top:auto;bottom:350px}
 }
 @media (max-height:420px){.touchui .right{top:44px}.touchui .bottom{bottom:116px}}
 .touchui #stick{opacity:.45;transition:opacity .15s}.touchui #stick.live{opacity:1}
+.barrow{display:flex;align-items:center;gap:6px}.barrow span{font-weight:700;font-size:13px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+.foodbar i{background:linear-gradient(90deg,#a8641a,#e8b84a)!important}
+#foodRow.low .foodbar{animation:hungry 1s infinite}@keyframes hungry{50%{border-color:#ff3a1a;box-shadow:0 0 8px #ff3a1a}}
+.touchui .barrow span{font-size:11px}
 </style>
 </head>
 <body>
@@ -163,7 +167,8 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
   <div class="tag hidden" id="wanted">ARANIYOR · <b id="bounty">$0</b></div>
   <div class="tag">Para: <b id="money">$0</b> · Çanta: <b id="bag">0</b></div>
   <div class="tag"><span id="weap">Tabanca</span>: <b id="ammo">6 / 6</b></div>
-  <div class="hpbar" title="Can"><i id="hp"></i></div>
+  <div class="barrow"><span>Can</span><div class="hpbar" title="Can"><i id="hp"></i></div></div>
+  <div class="barrow" id="foodRow"><span>Tokluk</span><div class="hpbar foodbar" title="Tokluk (açlık)"><i id="food"></i></div></div>
 </div>
 <button id="mute" class="ghost">Ses: Açık</button>
 <button id="setBtn" class="ghost" title="Ayarlar (P)">⚙ Ayarlar</button>
@@ -191,10 +196,12 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
       <span>R</span><span>Şarjör doldur</span>
       <span>V / H</span><span>Attan in ya da bin / ıslık çalıp atı çağır</span>
       <span>G</span><span>Konuş, dükkâna gir, satıcıyla alışveriş yap</span>
-      <span>Y</span><span>Çantadan yiyecek ye</span>
+      <span>Y</span><span>Çantadan yiyecek ye. Tokluk barı boşalırsa canın azalır</span>
+      <span>Yemek</span><span>Seyyar aşçılar, salon, bakkal, yabani meyve çalıları ve kamp ateşleri</span>
+      <span>Av</span><span>Hayvanı vur, yanına gidip G ile et ve post al. Eti ateşte pişir, postu bakkala sat</span>
       <span>Telefonda</span><span>Çubukla sür, sağ tarafı kaydırarak nişan al, düğmelerle ateş et</span>
     </div>
-    <div id="mhelp"><b>Sol taraf:</b> çubukla sür ya da yürü. <b>Sağ taraf:</b> ekranı kaydırarak etrafına bak. <b>Nişan</b>a basılı tutup <b>Ateş</b>e bas. Altta silah değiştirme, attan inme, konuşma ve yemek düğmeleri var. Konuşma yazısına dokununca da konuşursun.</div>
+    <div id="mhelp"><b>Sol taraf:</b> çubukla sür ya da yürü. <b>Sağ taraf:</b> ekranı kaydırarak etrafına bak. <b><b>Nişan</b>a bir kez bas (açılır), <b>Ateş</b>e bas; Nişan'a tekrar basınca kapanır. Altta silah değiştirme, attan inme, konuşma ve yemek düğmeleri var. Konuşma yazısına dokununca da konuşursun. <b>Tokluk</b> barını doldurmak için seyyar aşçılardan yemek al, meyve topla ya da avlanıp eti ateşte pişir.</div>
     <div class="row" id="fsRow" style="margin-bottom:6px"><button id="fsBtn" class="ghost">⛶ Tam ekran</button></div>
     <div class="pickTitle">Harita</div><div class="pick" id="mapPick"></div>
     <div class="pickTitle">Karakter</div><div class="pick" id="charPick"></div>
@@ -245,6 +252,8 @@ const MAPS = {
   col:{name:'Kızıl Çöl', sub:'Açık çöl, mesalar', fog:[0xe7a46a, 120, 520], sky:[0x3b5fa0, 0xf2a65a, 0xf7d39a], glow:[1.0, .7, .4], hemi:[0xffd7a8, 0x6a4026, .6], sun:[0xffc488, 1.25], ground:[0xb86a3a, 0xd09a62, 0x8a7a40], mesa:[0xb4582f, 0xc96a3a, 0x9c4a2a], plant:'cactus', rock:0x9a6a48, bush:0x7a5a35, tumble:true, exp:.88},
   kar:{name:'Karlı Geçit', sub:'Dağlar, donmuş göl', fog:[0xc8d4e2, 80, 420], sky:[0x6f86a8, 0xb9c7d8, 0xe2e8ef], glow:[.8, .85, 1.0], hemi:[0xe8f0ff, 0x8a9aaa, .75], sun:[0xdfe8ff, .85], ground:[0xc8d2dc, 0xf2f5f8, 0x9aa6b2], mesa:[0x8a96a4, 0xe8eef4, 0x6a7684], plant:'pine', rock:0x7a8088, bush:0x5a6a5a, tumble:false, snow:true, exp:.78},
   bataklik:{name:'Kara Bataklık', sub:'Su, sazlık, sis', fog:[0x8a9478, 45, 300], sky:[0x5a6a70, 0x9aa48c, 0xc0c4a8], glow:[.8, .8, .6], hemi:[0xd8e0c0, 0x3a4028, .72], sun:[0xfff0c8, .9], ground:[0x3e3a22, 0x6a6a3a, 0x4a4a28], mesa:[0x4a4a3a, 0x5a5a44, 0x3a3a2a], plant:'cypress', rock:0x5a5a4a, bush:0x4a5a2a, tumble:false, exp:.86, water:.45},
+  orman:{name:'Kızılçam Ormanı', sub:'Sık orman, dere, ayılar', fog:[0x6f8266, 35, 230], sky:[0x4a6a90, 0x8aa290, 0x9aa88a], glow:[.55, .5, .35], hemi:[0xd8e8c8, 0x22301a, .62], sun:[0xffeccc, 1.0], ground:[0x3a5226, 0x5e7432, 0x4a3a22], mesa:[0x5a5a4a, 0x6a6a58, 0x4a4a3a], plant:'forest', rock:0x6a6a60, bush:0x3a5a2a, tumble:false, exp:.74},
+  cayir:{name:'Yeşil Ova', sub:'Uçsuz çayır, bizon sürüleri', fog:[0xc8d8c0, 150, 620], sky:[0x3a6ab8, 0x9cc0e0, 0xe8e4c8], glow:[1, .9, .7], hemi:[0xf0f4e0, 0x4a5a2a, .7], sun:[0xfff4dc, 1.35], ground:[0x5e7e34, 0x8e9c44, 0x6a7a2e], mesa:[0x6a7a4a, 0x7a8a5a, 0x5a6a3a], plant:'oak', rock:0x8a8070, bush:0x5a7a2a, tumble:false, exp:.9},
   kanyon:{name:'Derin Kanyon', sub:'Kızıl duvarlar, nehir', fog:[0xd89a6a, 140, 600], sky:[0x3a64a8, 0xe8a870, 0xf4cfa0], glow:[1, .75, .45], hemi:[0xffd8b0, 0x6a3a22, .62], sun:[0xffc890, 1.3], ground:[0xa85a32, 0xc88a58, 0x7a5a3a], mesa:[0x9c4426, 0xc4683a, 0xe0a070], plant:'cactus', rock:0x8a5038, bush:0x7a5a35, tumble:true, exp:.9, water:-29}
 };
 const TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
@@ -303,6 +312,7 @@ const WATER = MAP.water === undefined ? null : MAP.water;
 const LAKE = {x:110, z:-150, r:62};
 const PEAKS = [[-330, -320, 70, 120], [360, 260, 60, 110], [-400, 330, 55, 100], [420, -380, 65, 120], [40, 440, 50, 90], [-470, -40, 60, 100]];
 const canyonZ = x => -150 + 30 * Math.sin(x * .008);
+const creekZ = x => 270 + 40 * Math.sin(x * .01);
 const BRIDGES = [-20, 260, -330].map(bx => { const zc = canyonZ(bx); return {x:bx, z0:zc - 52, z1:zc + 52}; });
 function rawH(x, z){
   let h = baseH(x, z);
@@ -310,6 +320,8 @@ function rawH(x, z){
     for (const [px, pz, ph, pr] of PEAKS){ const dd = Math.hypot(x - px, z - pz); h += ph * Math.exp(-(dd * dd) / (pr * pr)); }
     const lw = Math.min(1, Math.max(0, (Math.hypot(x - LAKE.x, z - LAKE.z) - LAKE.r) / 35)); h = h * lw - 2 * (1 - lw); }
   else if (KIND === 'bataklik') h = Math.sin(x * .03) * Math.cos(z * .027) * 1.6 + Math.sin(x * .011 + z * .007) * 1.3 + Math.sin(x * .07 - z * .05) * .35 + .2;
+  else if (KIND === 'orman'){ h = baseH(x, z) * .7 + 3; const t = Math.min(1, Math.max(0, (Math.abs(z - creekZ(x)) - 4) / 10)), q = t * t * (3 - 2 * t); h = h * q - 1.6 * (1 - q); }
+  else if (KIND === 'cayir') h = Math.sin(x * .006) * 5 + Math.cos(z * .007) * 4 + Math.sin((x - z) * .013) * 1.5 + 2;
   else if (KIND === 'kanyon'){ h = baseH(x, z) * .6 + 6; const t = Math.min(1, Math.max(0, (Math.abs(z - canyonZ(x)) - 22) / 26)), q = t * t * (3 - 2 * t); h = -31 * (1 - q) + h * q; }
   return h;
 }
@@ -317,7 +329,7 @@ function H0(x, z){ const w = flatW(x, z); return rawH(x, z) * w + 1.5 * (1 - w);
 function H(x, z){ const h = H0(x, z); if (KIND !== 'kanyon') return h;
   for (const b of BRIDGES) if (Math.abs(x - b.x) < 2.6 && z > b.z0 && z < b.z1){ const k = (z - b.z0) / (b.z1 - b.z0); return Math.max(h, H0(b.x, b.z0) * (1 - k) + H0(b.x, b.z1) * k + .2); }
   return h; }
-function inWater(x, z){ return WATER !== null && H(x, z) < WATER - .2; }
+function inWater(x, z){ if (KIND === 'orman') return Math.abs(z - creekZ(x)) < 5.5 && H(x, z) < 0; return WATER !== null && H(x, z) < WATER - .2; }
 const SIZE = 1700, SEG = 300;
 const tg = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); tg.rotateX(-Math.PI / 2);
 const pos = tg.attributes.position, cols = [];
@@ -329,6 +341,7 @@ for (let i = 0; i < pos.count; i++){
   if (KIND === 'kanyon' && y < 2) tmp.setHex(MAP.mesa[((Math.floor((2 - y) / 3.2) % 3) + 3) % 3]).lerp(cC, .12 + n * .1);
   if (KIND === 'kar'){ if (y > 12) tmp.lerp(new THREE.Color(0xffffff), Math.min(1, (y - 12) / 14)); if (y < -1.5) tmp.setHex(0x9aa6b0); }
   if (KIND === 'bataklik' && y < .6) tmp.setHex(0x2e2c1a).lerp(cC, n * .3);
+  if (KIND === 'orman' && y < .2) tmp.setHex(0x5a4a32).lerp(cC, n * .2);
   cols.push(tmp.r, tmp.g, tmp.b);
 }
 tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); tg.computeVertexNormals();
@@ -357,7 +370,7 @@ function cactus(x, z, s){
 }
 function near(x, z, r){ if (Math.hypot(x - TOWN.x, z - TOWN.z) < 70) return true; for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < r) return true; return Math.abs(z + (x * .1) - 60) < 6 && false; }
 function pine(x, z, s){ const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1 * s, 0, .25 * s, 2 * s, .25 * s);
-  for (let k = 0; k < 3; k++){ add(g, new THREE.ConeGeometry((2.2 - k * .55) * s, 2.6 * s, 9), pineM, 0, (2.4 + k * 1.5) * s, 0, 1); add(g, new THREE.ConeGeometry((1.5 - k * .4) * s, 1.0 * s, 9), snowM, 0, (3.3 + k * 1.5) * s, 0, 1); }
+  for (let k = 0; k < 3; k++){ add(g, new THREE.ConeGeometry((2.2 - k * .55) * s, 2.6 * s, 9), pineM, 0, (2.4 + k * 1.5) * s, 0, 1); if (KIND === 'kar' || SET.time === 'kis') add(g, new THREE.ConeGeometry((1.5 - k * .4) * s, 1.0 * s, 9), snowM, 0, (3.3 + k * 1.5) * s, 0, 1); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .5 * s); }
 const woodBk = M(0x4a3020);
 function cypress(x, z, s){ const g = new THREE.Group(); add(g, new THREE.CylinderGeometry(.35 * s, 1.1 * s, 2.2 * s, 9), woodBk, 0, 1.1 * s, 0, 1); add(g, CYL, woodBk, 0, 5 * s, 0, .35 * s, 7 * s, .35 * s);
@@ -365,10 +378,28 @@ function cypress(x, z, s){ const g = new THREE.Group(); add(g, new THREE.Cylinde
   for (let k = 0; k < 5; k++){ const a = rnd(0, 6.28), r = rnd(1, 2.4) * s; add(g, BOX, mossM, Math.cos(a) * r, 5.6 * s, Math.sin(a) * r, .12, rnd(1.2, 2.4) * s, .12, false); }
   g.position.set(x, H(x, z) - .2, z); scene.add(g); col(x, z, .9 * s); }
 const cypM = M(0x3a4a26), mossM = M(0x7a8a6a), reedM = M(0x8a8a4a);
+const LEAFG = new THREE.IcosahedronGeometry(1, 1);
+const leafMs = [M(0x3e6a26), M(0x4e7a2e), M(0x5e7a28), M(0x8a7a22), M(0xa8541a)];
+function oak(x, z, s){ const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1.6 * s, 0, .3 * s, 3.2 * s, .3 * s); const lm = leafMs[Math.random() < .8 ? Math.floor(rnd(0, 3)) : Math.floor(rnd(3, 5))];
+  for (let k = 0; k < 4; k++){ const a = rnd(0, 6.28), r = k ? rnd(.8, 1.6) * s : 0; add(g, LEAFG, lm, Math.cos(a) * r, (4 + rnd(-.3, 1)) * s, Math.sin(a) * r, rnd(1.6, 2.4) * s, rnd(1.3, 1.8) * s, rnd(1.6, 2.4) * s); }
+  g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .5 * s); }
 const inLake = (x, z) => KIND === 'kar' && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6;
 for (let i = 0; i < 330; i++){ const x = rnd(-690, 690), z = rnd(-690, 690); if (near(x, z, 35) || inLake(x, z)) continue;
   if (KIND === 'kanyon' && H0(x, z) < -6) continue;
-  if (MAP.plant === 'pine') pine(x, z, rnd(.9, 1.6)); else if (MAP.plant === 'cypress') cypress(x, z, rnd(.8, 1.3)); else cactus(x, z, rnd(.8, 1.3)); }
+  if (MAP.plant === 'pine') pine(x, z, rnd(.9, 1.6)); else if (MAP.plant === 'cypress') cypress(x, z, rnd(.8, 1.3)); else if (MAP.plant === 'forest' || MAP.plant === 'oak'){ if (MAP.plant === 'oak' && i % 3) continue; if (inWater(x, z)) continue; oak(x, z, rnd(.8, 1.4)); } else cactus(x, z, rnd(.8, 1.3)); }
+if (KIND === 'orman'){ const PATCH = Array.from({length:26}, () => [rnd(-620, 620), rnd(-620, 620), rnd(60, 130)]);
+  for (let i = 0; i < 3600; i++){ const pc = PATCH[i % PATCH.length], ang = rnd(0, 6.28), rr = Math.sqrt(Math.random()) * pc[2]; const x = i % 5 ? pc[0] + Math.cos(ang) * rr : rnd(-690, 690), z = i % 5 ? pc[1] + Math.sin(ang) * rr : rnd(-690, 690); if (Math.hypot(x, z) > 700 || near(x, z, 32) || inWater(x, z) || Math.abs(z - creekZ(x)) < 8) continue; if (Math.random() < .45) pine(x, z, rnd(1, 1.9)); else oak(x, z, rnd(.9, 1.6)); }
+  const logM = M(0x5a3a22); for (let i = 0; i < 70; i++){ const x = rnd(-650, 650), z = rnd(-650, 650); if (near(x, z, 30) || inWater(x, z)) continue; const l = add(scene, CYL, logM, x, H(x, z) + .35, z, .35, rnd(3, 6), .35); l.rotation.z = Math.PI / 2; l.rotation.y = rnd(0, 3); col(x, z, 1, true); }
+  const capM = M(0xb02a1a), stemM = M(0xf0e8d8); for (let i = 0; i < 160; i++){ const x = rnd(-650, 650), z = rnd(-650, 650); if (near(x, z, 25) || inWater(x, z)) continue; add(scene, CYL, stemM, x, H(x, z) + .1, z, .04, .2, .04, false); add(scene, SPH, capM, x, H(x, z) + .22, z, .12, .07, .12, false); } }
+const GRASSG = new THREE.ConeGeometry(.35, .8, 5);
+if (KIND === 'cayir'){ const gM = [M(0x4e6e24), M(0x62802c), M(0x587426)], fM = [M(0xe8d040), M(0xd84a6a), M(0xf0f0f0), M(0x8a6ad8)];
+  for (let i = 0; i < 2600; i++){ const x = rnd(-680, 680), z = rnd(-680, 680); if (near(x, z, 28)) continue; const t = add(scene, GRASSG, gM[i % 3], x, H(x, z) + .3, z, rnd(.8, 1.4), rnd(.5, 1.0), rnd(.8, 1.4), false); t.rotation.y = rnd(0, 3); }
+  for (let i = 0; i < 900; i++){ const x = rnd(-680, 680), z = rnd(-680, 680); if (near(x, z, 28)) continue; add(scene, SPH, fM[i % 4], x, H(x, z) + .3, z, .09, .07, .09, false); }
+  const hay = M(0xd8b860); for (let i = 0; i < 26; i++){ const x = rnd(-600, 600), z = rnd(-600, 600); if (near(x, z, 40)) continue; add(scene, CYL, hay, x, H(x, z) + .7, z, 1.1, 1.4, 1.1).rotation.z = Math.PI / 2; col(x, z, 1.3); }
+  const wm = M(0x7a5a3a), bl = M(0xd8d0c0); for (const [x, z] of [[260, 120], [-280, -60], [120, -330], [-160, 300]]){ if (near(x, z, 30)) continue; const y = H(x, z);
+    for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const leg = add(scene, CYL, wm, x + ox * .9, y + 5, z + oz * .9, .1, 10.2, .1); leg.rotation.z = -ox * .09; leg.rotation.x = oz * .09; }
+    add(scene, BOX, wm, x, y + 10.2, z, 1, .8, 1.4); for (let k = 0; k < 6; k++){ const b = add(scene, BOX, bl, x, y + 10.4, z - .8, .25, 3.2, .05); b.rotation.z = k * Math.PI / 3; b.position.x = x + Math.sin(k * Math.PI / 3) * 1.6; b.position.y = y + 10.4 + Math.cos(k * Math.PI / 3) * 1.6; }
+    add(scene, CYL, M(0x5a5a5a, {metalness:.5}), x + 2.2, y + .8, z, 1.2, 1.6, 1.2); col(x, z, 1.6); } }
 if (KIND === 'kar') for (let i = 0; i < 200; i++){ const a = rnd(0, 6.28), d = rnd(60, 200); const x = -260 + Math.cos(a) * d * .7, z = 220 + Math.sin(a) * d * .5; if (!near(x, z, 35)) pine(x, z, rnd(1, 1.8)); }
 if (KIND === 'bataklik') for (let i = 0; i < 900; i++){ const x = rnd(-690, 690), z = rnd(-690, 690); if (near(x, z, 30)) continue; const h = H(x, z); if (h > .9 || h < -.6) continue;
   for (let k = 0; k < 5; k++){ const r = add(scene, CYL, reedM, x + rnd(-.6, .6), h + .9, z + rnd(-.6, .6), .03, rnd(1.4, 2.2), .03, false); r.rotation.z = rnd(-.2, .2); } }
@@ -392,6 +423,9 @@ if (KIND === 'kanyon'){ const rg = new THREE.PlaneGeometry(SIZE, 30, 300, 1); rg
   for (const b of BRIDGES){ for (let z = b.z0; z < b.z1; z += .9){ add(scene, BOX, bw, b.x + rnd(-.05, .05), H(b.x, z) - .12, z, 4.6, .14, .8); }
     for (const sd of [-1, 1]){ for (let z = b.z0; z <= b.z1; z += 6.5) add(scene, CYL, bw, b.x + sd * 2.3, H(b.x, z) + .6, z, .1, 1.4, .1);
       const L = b.z1 - b.z0; const r = add(scene, CYL, rope, b.x + sd * 2.3, (H(b.x, b.z0) + H(b.x, b.z1)) / 2 + 1.2, (b.z0 + b.z1) / 2, .04, L, .04, false); r.rotation.x = Math.PI / 2; r.rotation.z = 0; } } }
+if (KIND === 'orman'){ const rg = new THREE.PlaneGeometry(SIZE, 13, 340, 1); rg.rotateX(-Math.PI / 2); const rp = rg.attributes.position; for (let i = 0; i < rp.count; i++) rp.setZ(i, rp.getZ(i) + creekZ(rp.getX(i)));
+  const rv = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({color:0x3a6a6a, roughness:.12, metalness:.25, transparent:true, opacity:.85})); rv.position.y = -.75; scene.add(rv); waterSurf.push(rv);
+  const pl = M(0x6a4a2a); for (const bx of [-150, 120, 420]){ const zc = creekZ(bx); for (let z = zc - 9; z < zc + 9; z += .9) add(scene, BOX, pl, bx, Math.max(H(bx, z), -.4) + .1, z, 3.6, .14, .8); } }
 if (KIND === 'kar'){ const ice = add(scene, new THREE.CircleGeometry(LAKE.r + 12, 48), new THREE.MeshStandardMaterial({color:0xcfe8f4, roughness:.08, metalness:.3, transparent:true, opacity:.9}), LAKE.x, -1.85, LAKE.z, 1, 1, 1, false); ice.rotation.x = -Math.PI / 2;
   const logM = M(0x5a3a22), roofS = M(0xeef3f7);
   for (const [x, z, r] of [[-120, -60, .4], [60, 210, 2.1], [-300, 150, 1.2], [300, -40, -.6], [160, -230, 2.8]]){ if (near(x, z, 20)) continue; const g = new THREE.Group();
@@ -762,8 +796,8 @@ const gunSfx = {revolver:() => { noise(.35, 2400, .6); tone(120, 50, .15, 'trian
   hurt:() => tone(rnd(180, 240), 110, .25, 'sawtooth', .07), click:() => tone(1400, 1400, .03, 'square', .05)};
 
 // ---------- wanted / health ----------
-const P = {hp:100, maxHp:100, lastHit:-9, bounty:0, wantedT:0, money:20, dead:false, inv:{}, armor:false};
-function updateHealthHud(){ $('hp').style.width = Math.max(0, P.hp / P.maxHp * 100) + '%'; $('money').textContent = '$' + P.money; $('bag').textContent = Object.values(P.inv).reduce((a, b) => a + b, 0);
+const P = {hp:100, maxHp:100, lastHit:-9, bounty:0, wantedT:0, money:20, dead:false, inv:{}, armor:false, food:100, pelts:0};
+function updateHealthHud(){ $('hp').style.width = Math.max(0, P.hp / P.maxHp * 100) + '%'; $('food').style.width = Math.max(0, P.food) + '%'; $('foodRow').classList.toggle('low', P.food < 30); $('money').textContent = '$' + P.money; $('bag').textContent = Object.values(P.inv).reduce((a, b) => a + b, 0);
   $('wanted').classList.toggle('hidden', P.wantedT <= 0); $('bounty').textContent = '$' + P.bounty; }
 function hurtPlayer(d){
   if (P.dead || !S.run) return; P.hp -= d; bleed(new THREE.Vector3(S.x, S.y + (S.foot ? 1.2 : 2.2), S.z), new THREE.Vector3(rnd(-1, 1), 0, rnd(-1, 1)), 3); P.lastHit = performance.now() / 1000; gunSfx.hurt();
@@ -775,7 +809,7 @@ function hurtPlayer(d){
 function die(){
   P.dead = true; toast('Vuruldun!'); $('hurt').style.opacity = .9; screenSplat();
   if (CM.active) setTimeout(() => endCombat(false), 1200);
-  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } S.x = -8; S.z = 4; S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.wantedT = 0; P.bounty = 0; W.dyn = 5; W.ammo = WEAPONS.map(w => w.mag);
+  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } S.x = -8; S.z = 4; S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.dyn = 5; W.ammo = WEAPONS.map(w => w.mag);
     for (const n of npcs) if (n.type === 'deputy') n.hostile = false; $('hurt').style.opacity = 0; toast('Kasaba doktoru seni yamadı'); updateHealthHud(); updateWeaponHud(); }, 2200);
 }
 function crime(){ P.bounty += 25; P.wantedT = 60; for (const n of npcs) if (n.type === 'deputy' && n.state !== 'dead') n.hostile = true; toast('Aranıyorsun! Ödül: $' + P.bounty); updateHealthHud(); }
@@ -857,12 +891,14 @@ function fire(){
       for (const [hy, r, isHead, zn] of [[1.75, .2, true, 'head'], [1.2, .38, false, 'torso'], [.6, .28, false, 'legs']]){
         tmpS.set(n.x, n.y + hy + n.rig.body.position.y, n.z); const t = rayHitSphere(ray, tmpS, r);
         if (t !== null && t > minT && t < bt){ bt = t; best = n; head = isHead; zone = zn; } } }
+    let ba = null, bah = false; for (const a of animals){ if (a.dead || Math.abs(a.x - S.x) > 160 || Math.abs(a.z - S.z) > 160) continue; for (const [hx, hy, hz, r, hd] of animalHits(a)){ tmpS.set(hx, hy, hz); const t = rayHitSphere(ray, tmpS, r); if (t !== null && t > minT && t < bt){ bt = t; best = null; ba = a; bah = hd; } } }
     ray.at(Math.min(bt, w.range + minT), hitP);
+    if (ba){ damageAnimal(ba, (bah ? w.head : w.dmg) * CH.dmg, d, hitP.clone()); if (k < 3) tracer(mz, hitP); continue; }
     if (k < 3) tracer(mz, hitP);
     if (best) damageNPC(best, (head ? w.head : w.dmg) * CH.dmg, d, hitP.clone(), head, zone, w.key);
     else if (hitP.y < H(hitP.x, hitP.z) + .3) puff(hitP);
   }
-  scare(S.x, S.z, 60);
+  scare(S.x, S.z, 60); animalsHear(S.x, S.z, 70);
   for (const n of npcs) if ((n.type === 'bandit' || (n.type === 'deputy' && n.hostile)) && Math.hypot(n.x - S.x, n.z - S.z) < 90) n.alert = 15;
   if (W.ammo[W.cur] === 0) setTimeout(reload, 250);
   updateWeaponHud();
@@ -883,7 +919,8 @@ function explode(p){
   const scorch = new THREE.Mesh(decalGeo, new THREE.MeshBasicMaterial({color:0x1a1410, transparent:true, opacity:.6, depthWrite:false})); scorch.rotation.x = -Math.PI / 2; scorch.scale.setScalar(2.5); scorch.position.set(p.x, H(p.x, p.z) + .05, p.z); scene.add(scorch); decals.push({m:scorch, life:40});
   for (const n of npcs){ if (n.state === 'dead') continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 8){ const dir = new THREE.Vector3(n.x - p.x, 0, n.z - p.z).normalize(); bleed(new THREE.Vector3(n.x, n.y + 1, n.z), dir, 30, true); if (d < 6){ for (const zn of ['arms', 'arms', 'legs', 'legs']) if (Math.random() < .75) detach(n, limbOf(n, zn), dir, 1.8); if (Math.random() < .5) detach(n, n.rig.head, dir, 2.2); } damageNPC(n, 160 * (1 - d / 9), dir, new THREE.Vector3(n.x, n.y + 1.2, n.z), false, 'torso', 'dynamite'); } }
   const dp = Math.hypot(S.x - p.x, S.z - p.z); if (dp < 7) hurtPlayer(60 * (1 - dp / 8));
-  scare(p.x, p.z, 80);
+  for (const a of animals){ if (a.dead) continue; const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < 8) damageAnimal(a, 200 * (1 - d / 9), new THREE.Vector3(a.x - p.x, 0, a.z - p.z).normalize(), new THREE.Vector3(a.x, a.y + .6, a.z)); }
+  animalsHear(p.x, p.z, 100); scare(p.x, p.z, 80);
 }
 let shake = 0; const camShot = new THREE.Vector3();
 
@@ -970,7 +1007,7 @@ function updateFx(dt){
   W.cool -= dt;
   if (W.reloading > 0){ W.reloading -= dt; if (W.reloading <= 0){ W.ammo[W.cur] = WEAPONS[W.cur].mag; updateWeaponHud(); } }
   if (P.wantedT > 0){ P.wantedT -= dt; if (P.wantedT <= 0){ P.bounty = 0; for (const n of npcs) if (n.type === 'deputy') n.hostile = false; toast('Seni unuttular, artık aranmıyorsun'); updateHealthHud(); } }
-  if (performance.now() / 1000 - P.lastHit > 4 && P.hp < P.maxHp && !P.dead){ P.hp = Math.min(P.maxHp, P.hp + dt * 6); updateHealthHud(); }
+  if (performance.now() / 1000 - P.lastHit > 4 && P.hp < P.maxHp && !P.dead && P.food > 30){ P.hp = Math.min(P.maxHp, P.hp + dt * 6); updateHealthHud(); }
 }
 
 
@@ -1217,6 +1254,211 @@ function npcDialog(n){
     bye], n);
 }
 
+// ---------- wildlife, hunger & eating places ----------
+const DYN = [];
+const SPECIES = {
+  tavsan:{name:'Tavşan', col:0x9a8a70, L:.45, Hh:.3, W:.24, leg:.14, head:.12, spd:9, walk:1.4, hp:10, kind:'prey', flee:12, meat:1, pelt:2, ears:true},
+  geyik:{name:'Geyik', col:0x8a5a35, L:1.6, Hh:.75, W:.46, leg:.85, head:.2, spd:13, walk:2, hp:60, kind:'prey', flee:28, meat:3, pelt:8, antlers:true, neck:.5},
+  bizon:{name:'Bizon', col:0x4a3020, L:2.6, Hh:1.25, W:1.05, leg:.7, head:.36, spd:10, walk:1.3, hp:220, kind:'defend', dmg:30, meat:6, pelt:20, hump:true, horns:true},
+  kurt:{name:'Kurt', col:0x7a7a78, L:1.2, Hh:.5, W:.32, leg:.5, head:.19, spd:12, walk:2.2, hp:55, kind:'predator', aggro:32, dmg:12, meat:1, pelt:10, snout:true, pack:3, neck:.2},
+  cakal:{name:'Çakal', col:0xa88a5a, L:.95, Hh:.4, W:.26, leg:.42, head:.16, spd:11, walk:2, hp:35, kind:'predator', aggro:16, dmg:7, meat:1, pelt:5, snout:true, pack:2, neck:.16},
+  ayi:{name:'Ayı', col:0x3a2618, L:1.9, Hh:1.05, W:.9, leg:.6, head:.34, spd:10, walk:1.3, hp:260, kind:'predator', aggro:22, dmg:28, meat:5, pelt:30, snout:true, roundEars:true},
+  domuz:{name:'Yaban domuzu', col:0x4a3a30, L:1.2, Hh:.62, W:.46, leg:.36, head:.25, spd:10, walk:1.6, hp:80, kind:'defend', dmg:15, meat:3, pelt:6, snout:true, tusks:true},
+  timsah:{name:'Timsah', col:0x3a4a2a, L:2.8, Hh:.36, W:.6, leg:.22, head:.28, spd:7, walk:1, hp:180, kind:'predator', aggro:9, dmg:35, meat:4, pelt:25, gator:true}
+};
+const FAUNA = {col:{tavsan:14, cakal:8, geyik:5}, kar:{geyik:12, kurt:9, ayi:3, tavsan:10}, bataklik:{timsah:8, domuz:8, tavsan:8, geyik:4},
+  kanyon:{cakal:8, tavsan:12, geyik:6, bizon:5}, orman:{geyik:16, ayi:5, kurt:9, tavsan:12, domuz:8}, cayir:{bizon:30, geyik:10, tavsan:12, kurt:6}};
+const NIGHT = SET.time === 'gece';
+function makeAnimal(sp){
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const m = M(sp.col), dark = M(new THREE.Color(sp.col).multiplyScalar(.55).getHex()), blk = M(0x111111, {roughness:.4}), ivory = M(0xe8e0c8);
+  const rig = {root, body, legs:[]};
+  const by = sp.gator ? .3 : sp.leg + sp.Hh * .45;
+  add(body, SPH, m, 0, by, 0, sp.W * .5, sp.Hh * .5, sp.L * .5);
+  if (sp.hump) add(body, SPH, dark, 0, by + sp.Hh * .32, -sp.L * .2, sp.W * .48, sp.Hh * .45, sp.L * .3);
+  if (sp.gator){ for (let k = 0; k < 6; k++) add(body, BOX, dark, 0, by + sp.Hh * .45, -sp.L * .3 + k * sp.L * .13, sp.W * .5, .06, .12, false);
+    const tl = add(body, new THREE.ConeGeometry(sp.W * .38, sp.L * .9, 8), m, 0, by - .02, sp.L * .9, 1); tl.rotation.x = Math.PI / 2; tl.scale.y = 1; }
+  // head
+  const head = new THREE.Group(); head.position.set(0, by + (sp.gator ? 0 : (sp.neck || sp.Hh * .15)), -sp.L * .5); body.add(head); rig.head = head;
+  if (sp.neck) add(body, CYL, m, 0, by + sp.neck * .45, -sp.L * .42, sp.W * .22, sp.neck + sp.Hh * .3, sp.W * .22).rotation.x = -.5;
+  add(head, SPH, m, 0, 0, -sp.head * .5, sp.head * .8, sp.head * .78, sp.head);
+  if (sp.snout) add(head, BOX, dark, 0, -sp.head * .2, -sp.head * 1.45, sp.head * .55, sp.head * .45, sp.head * .9);
+  if (sp.gator){ add(head, BOX, m, 0, -.04, -sp.head * 2.2, sp.head * 1.1, sp.head * .35, sp.head * 3); for (const s of [-1, 1]) add(head, SPH, M(0xc8a020), s * sp.head * .45, sp.head * .35, -sp.head * .5, .05, .05, .05, false); }
+  else if (!sp.snout) add(head, BOX, m, 0, -sp.head * .15, -sp.head * 1.3, sp.head * .6, sp.head * .55, sp.head * .8);
+  for (const s of [-1, 1]){
+    if (!sp.gator) add(head, SPH, blk, s * sp.head * .55, sp.head * .25, -sp.head * .95, sp.head * .14, sp.head * .14, sp.head * .1, false);
+    if (sp.ears) add(head, BOX, m, s * sp.head * .35, sp.head * 1.5, sp.head * .1, sp.head * .3, sp.head * 1.9, sp.head * .15).rotation.z = s * .15;
+    else if (sp.roundEars) add(head, SPH, dark, s * sp.head * .6, sp.head * .7, 0, sp.head * .25, sp.head * .25, sp.head * .12);
+    else if (!sp.gator) add(head, new THREE.ConeGeometry(sp.head * .22, sp.head * .6, 6), dark, s * sp.head * .45, sp.head * .75, 0, 1).rotation.z = -s * .3;
+    if (sp.antlers && rig.male !== false){ const a = new THREE.Group(); a.position.set(s * sp.head * .3, sp.head * .7, 0); head.add(a); add(a, CYL, ivory, 0, .25, 0, .03, .5, .03).rotation.z = s * .4; add(a, CYL, ivory, s * .15, .45, -.05, .025, .35, .025).rotation.z = -s * .3; add(a, CYL, ivory, s * .1, .3, -.12, .02, .25, .02).rotation.x = .7; rig.antler = rig.antler || []; rig.antler.push(a); }
+    if (sp.horns) add(head, new THREE.ConeGeometry(.07, .4, 6), ivory, s * sp.head * .85, sp.head * .45, -sp.head * .2, 1).rotation.z = -s * 1.1;
+    if (sp.tusks) add(head, new THREE.ConeGeometry(.03, .16, 5), ivory, s * sp.head * .3, -sp.head * .3, -sp.head * 1.75, 1).rotation.x = -1.2;
+  }
+  if (!sp.gator) add(body, CYL, dark, 0, by + sp.Hh * .1, sp.L * .52, sp.W * (sp.pack ? .14 : .08), sp.pack ? sp.L * .45 : sp.L * .15, sp.W * (sp.pack ? .14 : .08)).rotation.x = sp.pack ? 1.0 : .5;
+  // legs
+  const lw = sp.gator ? .09 : Math.max(.04, sp.W * .16);
+  for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
+    const hip = new THREE.Group(); hip.position.set(lx * sp.W * (sp.gator ? .55 : .3), sp.gator ? .3 : sp.leg + .02, lz * sp.L * (sp.gator ? .28 : .32)); body.add(hip);
+    if (sp.gator){ hip.rotation.z = -lx * 1.1; }
+    const lg = sp.gator ? .3 : sp.leg + .04;
+    add(hip, CYL, sp.gator ? m : dark, 0, -lg * .5, 0, lw, lg, lw); add(hip, BOX, sp.hump || sp.antlers ? blk : dark, 0, -lg, -lw * .4, lw * 1.6, lw * .8, lw * 2.2, false);
+    rig.legs.push({hip, ph:(lx + 1) * .5 * Math.PI + (lz > 0 ? Math.PI * .5 : 0)});
+  }
+  return rig;
+}
+const animals = [];
+function okSpot(x, z, key){ if (Math.hypot(x, z) > 660) return false; if (near(x, z, 45)) return false; const h = H(x, z);
+  if (key === 'timsah') return WATER !== null && h < WATER - .3 && h > WATER - 3;
+  if (inWater(x, z)) return false; if (KIND === 'kanyon' && h < -8 && Math.random() < .7) return false; if (inLake(x, z)) return false; return true; }
+function spawnAnimal(key, x, z){
+  const sp = SPECIES[key], rig = makeAnimal(sp); if (sp.antlers && Math.random() < .45 && rig.antler) rig.antler.forEach(a => a.visible = false);
+  const s = rnd(.88, 1.12); rig.root.scale.setScalar(s); scene.add(rig.root); DYN.push(rig.root);
+  const a = {sp, key, rig, x, z, y:H(x, z), face:rnd(0, 6.28), hp:sp.hp * s, state:'wander', tx:x, tz:z, wait:rnd(0, 4), phase:rnd(0, 6), atk:0, dead:false, deadT:0, looted:false, home:{x, z}, fleeT:0, angry:0, fall:0, side:Math.random() < .5 ? 1 : -1, s};
+  animals.push(a); return a;
+}
+function findSpot(key, tries){ for (let i = 0; i < (tries || 60); i++){ const x = rnd(-640, 640), z = rnd(-640, 640); if (okSpot(x, z, key)) return {x, z}; } return null; }
+function populateAnimals(){
+  const fa = FAUNA[KIND] || {};
+  for (const [key, n] of Object.entries(fa)){ const sp = SPECIES[key], grp = sp.pack || (key === 'bizon' ? 6 : key === 'geyik' ? 3 : 1);
+    let left = n; while (left > 0){ const c = findSpot(key, 200); if (!c) break; const k = Math.min(left, grp);
+      for (let i = 0; i < k; i++){ const x = c.x + rnd(-8, 8), z = c.z + rnd(-8, 8); if (okSpot(x, z, key) || key !== 'timsah') spawnAnimal(key, x, z); } left -= k; } }
+}
+populateAnimals();
+function animalHits(a){ const f = a.face, fx = -Math.sin(f), fz = -Math.cos(f), sp = a.sp, s = a.s, by = (sp.gator ? .3 : sp.leg + sp.Hh * .45) * s;
+  return [[a.x, a.y + by, a.z, Math.max(sp.W, sp.Hh) * .55 * s, false], [a.x + fx * sp.L * .3 * s, a.y + by, a.z + fz * sp.L * .3 * s, Math.max(sp.W, sp.Hh) * .5 * s, false],
+          [a.x + fx * (sp.L * .5 + sp.head) * s, a.y + by + (sp.neck || 0) * s, a.z + fz * (sp.L * .5 + sp.head) * s, sp.head * 1.1 * s, true]]; }
+function damageAnimal(a, dmg, dir, p){
+  if (a.dead) return; a.hp -= dmg; bleed(p, dir, Math.min(14, 3 + dmg / 6));
+  if (a.hp <= 0){ a.dead = true; a.deadT = 0; tone(a.sp.L > 1.5 ? 180 : 600, a.sp.L > 1.5 ? 70 : 300, .35, 'sawtooth', .05); bleed(p, dir, 8); toast(a.sp.name + ' vuruldu, yanına git: G ile avla'); return; }
+  if (a.sp.kind === 'prey') a.fleeT = 9; else a.angry = 25;
+  tone(a.sp.L > 1.5 ? 140 : 700, a.sp.L > 1.5 ? 90 : 500, .2, 'sawtooth', .04);
+}
+function animalsHear(x, z, r){ for (const a of animals){ if (a.dead) continue; const d = Math.hypot(a.x - x, a.z - z); if (d > r) continue; if (a.sp.kind === 'prey') a.fleeT = 7; else if (a.key === 'cakal') a.fleeT = 5; } }
+function updateAnimals(dt, T){
+  for (const a of animals){
+    const dx = S.x - a.x, dz = S.z - a.z, dist = Math.hypot(dx, dz), sp = a.sp, r = a.rig;
+    r.root.visible = dist < 280 && !S.inside;
+    if (a.dead){ a.fall = Math.min(1, a.fall + dt * 2.5); r.root.rotation.z = a.side * a.fall * Math.PI / 2; r.root.position.y = a.y + a.fall * sp.W * .35 * a.s;
+      a.deadT += dt; if ((a.looted && a.deadT > 10) || a.deadT > 180){ const c = findSpot(a.key, 80); if (c && Math.hypot(c.x - S.x, c.z - S.z) > 150){ const i = animals.indexOf(a); scene.remove(r.root); animals.splice(i, 1); spawnAnimal(a.key, c.x, c.z); } }
+      continue; }
+    if (dist > 320) continue;
+    let speed = 0, tx = a.tx, tz = a.tz;
+    a.fleeT -= dt; a.angry -= dt; a.atk -= dt;
+    const aggro = (sp.aggro || 0) * (NIGHT ? 1.4 : 1) * (S.foot ? 1 : .8);
+    const hunting = !P.dead && S.run && !S.inside && ((sp.kind === 'predator' && dist < aggro && !(a.key === 'cakal' && a.hp < sp.hp * .5)) || (sp.kind !== 'prey' && a.angry > 0 && dist < 120));
+    if (a.fleeT > 0 || (sp.kind === 'prey' && dist < sp.flee * (S.foot ? 1 : 1.4) && S.run)){ a.state = 'flee'; tx = a.x - dx; tz = a.z - dz; speed = sp.spd; }
+    else if (hunting){ a.state = 'chase'; tx = S.x; tz = S.z; speed = dist > 3 ? sp.spd : 0;
+      const reach = sp.L * .5 * a.s + (S.foot ? .9 : 1.6);
+      if (dist < reach && a.atk <= 0){ a.atk = sp.kind === 'defend' ? 1.6 : 1.2; hurtPlayer(sp.dmg); noise(.25, 300, .4); tone(120, 60, .3, 'sawtooth', .08); if (sp.kind === 'defend'){ S.speed *= .3; } } }
+    else { a.state = 'wander';
+      if (a.wait > 0){ a.wait -= dt; r.head.rotation.x = Math.min(.7, r.head.rotation.x + dt); }
+      else { speed = sp.walk; r.head.rotation.x = Math.max(0, r.head.rotation.x - dt * 2);
+        if (Math.hypot(a.tx - a.x, a.tz - a.z) < 1.2){ a.wait = rnd(2, 7); const ang = rnd(0, 6.28), rr = rnd(6, 30); a.tx = a.home.x + Math.cos(ang) * rr; a.tz = a.home.z + Math.sin(ang) * rr; if (!okSpot(a.tx, a.tz, a.key)){ a.tx = a.home.x; a.tz = a.home.z; } } } }
+    if (speed > 0){ const mx = tx - a.x, mz = tz - a.z, md = Math.hypot(mx, mz) || 1; let nx = a.x + mx / md * speed * dt, nz = a.z + mz / md * speed * dt;
+      const wet = inWater(nx, nz); if ((wet && !sp.gator) || (sp.gator && !wet && a.state !== 'chase') || Math.hypot(nx, nz) > 690){ nx = a.x; nz = a.z; a.tx = a.home.x; a.tz = a.home.z; a.fleeT = 0; }
+      if (sp.gator && !wet && Math.hypot(nx - a.home.x, nz - a.home.z) > 25){ nx = a.x; nz = a.z; a.angry = 0; }
+      a.x = nx; a.z = nz; const tf = Math.atan2(-mx, -mz); a.face += Math.atan2(Math.sin(tf - a.face), Math.cos(tf - a.face)) * Math.min(1, dt * 6); a.phase += speed * dt * (6 / Math.max(.5, sp.leg * 2 + .5)); }
+    a.y = sp.gator && WATER !== null ? Math.max(H(a.x, a.z), WATER - .28) : H(a.x, a.z);
+    r.root.position.set(a.x, a.y, a.z); r.root.rotation.y = a.face;
+    const amt = Math.min(1, speed / Math.max(1, sp.walk * 2)), run = speed > sp.walk * 1.5;
+    r.legs.forEach(L => { L.hip.rotation.x = Math.sin(a.phase + (run ? L.ph * .5 : L.ph)) * .6 * amt; });
+    r.body.position.y = run ? Math.abs(Math.sin(a.phase)) * .08 * sp.Hh : 0;
+  }
+}
+// ---------- eating places: chuck wagons, campfires, berry bushes ----------
+const FIRES = [], WAGONS = [], BERRY = [];
+const flameM = new THREE.MeshBasicMaterial({color:0xff7a1a, transparent:true, opacity:.9}), flameM2 = new THREE.MeshBasicMaterial({color:0xffd24a});
+function campfire(x, z, pot){
+  const g = new THREE.Group(); g.position.set(x, H(x, z), z); scene.add(g);
+  const logM = M(0x3a2414), stoneM = M(0x6a6a66, {flatShading:true});
+  for (let k = 0; k < 8; k++){ const a = k / 8 * 6.28; add(g, new THREE.DodecahedronGeometry(.18, 0), stoneM, Math.cos(a) * .7, .1, Math.sin(a) * .7, 1); }
+  for (let k = 0; k < 4; k++){ const l = add(g, CYL, logM, 0, .15, 0, .07, .9, .07); l.rotation.z = 1.2; l.rotation.y = k * .8; }
+  const fl = new THREE.Group(); fl.position.y = .2; g.add(fl);
+  const f1 = new THREE.Mesh(new THREE.ConeGeometry(.32, .9, 7), flameM); f1.position.y = .4; fl.add(f1);
+  const f2 = new THREE.Mesh(new THREE.ConeGeometry(.16, .55, 6), flameM2); f2.position.y = .3; fl.add(f2);
+  if (pot){ for (let k = 0; k < 3; k++){ const a = k / 3 * 6.28, s = add(g, CYL, logM, Math.cos(a) * .55, .8, Math.sin(a) * .55, .03, 1.7, .03); s.rotation.z = -Math.cos(a) * .3; s.rotation.x = Math.sin(a) * .3; }
+    add(g, SPH, M(0x222222, {metalness:.6, roughness:.4}), 0, .95, 0, .3, .25, .3); add(g, CYL, M(0x6a4a2a), 0, 1.16, 0, .26, .02, .26, false); }
+  const fire = {x, z, fl, rest:0}; FIRES.push(fire); return fire;
+}
+const COOKS = ['Aşçı Hasan', 'Aşçı Zehra', 'Aşçı Bekir', 'Aşçı Gülsüm', 'Aşçı Rüstem', 'Aşçı Fadime', 'Aşçı Celal'];
+function dryNear(x, z){ for (let i = 0; i < 40; i++){ const xx = x + (i ? rnd(-40, 40) : 0), zz = z + (i ? rnd(-40, 40) : 0); if (!inWater(xx, zz) && !inLake(xx, zz) && H0(xx, zz) > (KIND === 'kanyon' ? -4 : -1) && Math.abs(H(xx + 3, zz) - H(xx - 3, zz)) < 2) return {x:xx, z:zz}; } return {x, z}; }
+function chuckWagon(x0, z0, rot, name){
+  const {x, z} = dryNear(x0, z0);
+  const g = new THREE.Group(), wd = M(0x7a5232), cv = M(0xefe6d0, {side:THREE.DoubleSide}), ir = M(0x2a2a2a, {metalness:.6});
+  add(g, BOX, wd, 0, 1.0, 0, 1.8, .5, 3.4);
+  for (const [wx, wz] of [[-1, 1.2], [1, 1.2], [-1, -1.2], [1, -1.2]]){ const w = add(g, new THREE.TorusGeometry(.55, .07, 6, 14), wd, wx, .6, wz, 1); w.rotation.y = Math.PI / 2; for (let k = 0; k < 3; k++){ const sk = add(g, BOX, wd, wx, .6, wz, .04, 1.05, .05); sk.rotation.x = k * 1.05; } }
+  const cg = new THREE.CylinderGeometry(.95, .95, 3.0, 14, 1, true, -Math.PI / 2, Math.PI); cg.rotateX(-Math.PI / 2); add(g, cg, cv, 0, 1.25, 0, 1);
+  for (const zz of [-1.4, 0, 1.4]) add(g, new THREE.TorusGeometry(.96, .03, 4, 14, Math.PI), wd, 0, 1.25, zz, 1);
+  add(g, BOX, wd, 0, .7, -2.5, .14, .1, 1.8); add(g, BOX, M(0xa8321e), 0, 1.0, 1.72, 1.6, .4, .05);
+  g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g); col(x, z, 2.2);
+  const fx = x + Math.cos(rot) * 3.4, fz = z - Math.sin(rot) * 3.4, fire = campfire(fx, fz, true);
+  const ck = makePerson({skin:pick(skinCols), top:M(0xe8dcc0), apron:true, pants:M(0x4a3a2a), boots:M(0x2a1a10), hat:M(0x7a5232), mustache:Math.random() < .5});
+  const cx = fx + Math.cos(rot) * 1.4, cz = fz - Math.sin(rot) * 1.4; ck.root.position.set(cx, H(cx, cz), cz); ck.root.rotation.y = Math.atan2(cx - fx, cz - fz); scene.add(ck.root); DYN.push(ck.root);
+  col(cx, cz, .5);
+  // small table with plates
+  const tx = fx - Math.sin(rot) * 2.6, tz = fz - Math.cos(rot) * 2.6; add(scene, BOX, wd, tx, H(tx, tz) + .75, tz, 1.6, .08, .9); for (const s of [-1, 1]) add(scene, BOX, wd, tx + s * .7, H(tx, tz) + .37, tz, .08, .75, .8);
+  for (const s of [-1, 1]) add(scene, BOX, wd, tx, H(tx, tz) + .45, tz + s * .9, 1.6, .06, .3);
+  for (const s of [-.4, .4]) add(scene, CYL, M(0xd8d0c0), tx + s, H(tx, tz) + .81, tz, .16, .02, .16, false);
+  const w = {x:fx, z:fz, name, cook:ck, fire}; WAGONS.push(w); return w;
+}
+function berryBush(x, z){ const g = new THREE.Group(); g.position.set(x, H(x, z), z); scene.add(g); DYN.push(g);
+  add(g, new THREE.IcosahedronGeometry(1, 0), M(0x3a6a2a), 0, .6, 0, .9, .65, .9);
+  const bm = M(KIND === 'col' || KIND === 'kanyon' ? 0xb02a6a : 0x6a1a4a, {roughness:.4}), dots = new THREE.Group(); g.add(dots);
+  for (let k = 0; k < 14; k++){ const a = rnd(0, 6.28), e = rnd(-.2, .9); add(dots, SPH, bm, Math.cos(a) * .85 * Math.cos(e), .6 + Math.sin(e) * .6, Math.sin(a) * .85 * Math.cos(e), .07, .07, .07, false); }
+  BERRY.push({x, z, dots, t:0}); }
+{ const spots = [[16, 14], [-18, 12], [14, -16], [-16, -14]];
+  PLACES.slice(1).forEach((p, i) => chuckWagon(p.x + spots[i][0], p.z + spots[i][1], rnd(0, 6.28), COOKS[i]));
+  [[320, 60], [-310, -160], [80, 390], [-120, 330]].forEach(([x, z], i) => chuckWagon(x, z, rnd(0, 6.28), COOKS[4 + i] || 'Aşçı Nuri'));
+  for (let i = 0; i < 12; i++){ const c = findSpot('geyik', 100); if (c) campfire(c.x, c.z, false); }
+  const nb = {orman:70, cayir:50, bataklik:35, kar:30, col:20, kanyon:20}[KIND] || 30;
+  for (let i = 0; i < nb; i++){ const c = findSpot('geyik', 100); if (c) berryBush(c.x, c.z); }
+  campfire(-12, 26, false); }
+const RAW = 'Çiğ et', COOKED = 'Pişmiş et', BERRYF = 'Yabani meyve';
+function cookMeat(){ const n = P.inv[RAW] || 0; if (!n) return; P.inv[RAW] = 0; P.inv[COOKED] = (P.inv[COOKED] || 0) + n; tone(220, 180, .4, 'triangle', .05); noise(.6, 2000, .08); toast(n + ' parça et pişti, çantada (Y ile ye)'); updateHealthHud(); }
+function wagonDialog(w){
+  const ch = [
+    {t:'Fasulye tabağı, hemen ye — $3', dis:P.money < 3, fn:() => wagonEat(w, 3, 40, 25, 'Fasulye')},
+    {t:'Közde kızarmış et, hemen ye — $5', dis:P.money < 5, fn:() => wagonEat(w, 5, 65, 45, 'Kızarmış et')},
+    {t:'Sıcak kahve (nefes dolar) — $1', dis:P.money < 1, fn:() => { P.money -= 1; S.stam = 1; toast('Kahve iyi geldi'); updateHealthHud(); wagonDialog(w); }},
+    {t:'Azık al: kuru et çantaya — $4', dis:P.money < 4, fn:() => { P.money -= 4; P.inv['Kuru et'] = (P.inv['Kuru et'] || 0) + 1; toast('Kuru et çantaya kondu'); updateHealthHud(); wagonDialog(w); }}];
+  if (P.inv[RAW] > 0) ch.unshift({t:'Avladığım eti pişir (' + P.inv[RAW] + ' parça) — bedava', fn:() => { cookMeat(); wagonDialog(w); }});
+  openDialog(w.name, 'Ocak sıcak, tencere kaynıyor! Karnın aç mı, kovboy? (Paran: $' + P.money + ')', [...ch, bye]);
+}
+function wagonEat(w, price, food, hp, name){ if (P.money < price) return; P.money -= price; P.food = Math.min(100, P.food + food); P.hp = Math.min(P.maxHp, P.hp + hp); tone(300, 250, .1, 'triangle', .06); toast(name + ' yedin: karnın doydu (+' + food + ')'); updateHealthHud(); wagonDialog(w); }
+function nearestEat(){ let best = null, bd = 1e9;
+  const list = [...WAGONS.map(w => ({x:w.x, z:w.z, name:w.name})), ...SHOPS.filter(s => s.id !== 'demirci').map(s => ({x:s.door.x, z:s.door.z, name:s.name}))];
+  for (const p of list){ const d = Math.hypot(p.x - S.x, p.z - S.z); if (d < bd){ bd = d; best = p; } }
+  if (!best) return null; const ang = Math.atan2(-(best.x - S.x), -(best.z - S.z)), rel = Math.atan2(Math.sin(ang - S.head), Math.cos(ang - S.head));
+  const dir = Math.abs(rel) < .5 ? 'önünde' : Math.abs(rel) > 2.6 ? 'arkanda' : rel > 0 ? 'solunda' : 'sağında';
+  return best.name + ', ' + Math.round(bd) + ' m ' + dir; }
+let hungerWarn = 2;
+function updateHunger(dt, T){
+  if (!S.run || P.dead) return;
+  const busy = S.foot ? (Math.hypot(F.vx, F.vz) > 5 ? 1.7 : 1) : (S.speed > 13 ? 1.7 : 1);
+  P.food = Math.max(0, P.food - dt * .17 * busy);
+  const lvl = P.food < 10 ? 0 : P.food < 30 ? 1 : 2;
+  if (lvl < hungerWarn){ const ne = nearestEat(); toast(lvl === 0 ? 'Çok açsın, canın azalıyor! ' : 'Acıktın! Y ile çantadan ye. '); if (ne) setTimeout(() => toast('En yakın yemek: ' + ne), 1800); }
+  hungerWarn = lvl;
+  if (P.food <= 0){ P.hp -= dt * 1.5; if (P.hp <= 0 && !P.dead){ toast('Açlıktan bayıldın!'); die(); } }
+  if (Math.floor(T * 2) !== Math.floor((T - dt) * 2)) updateHealthHud();
+}
+function updateEatPlaces(dt, T){
+  FIRES.forEach((f, i) => { if (Math.abs(f.x - S.x) > 120 || Math.abs(f.z - S.z) > 120) return; const k = 1 + Math.sin(T * 13 + i) * .12 + Math.sin(T * 7.3 + i * 2) * .08; f.fl.scale.set(1 / k * 1.05, k, 1 / k * 1.05); f.rest -= dt; });
+  WAGONS.forEach(w => { if (Math.abs(w.x - S.x) < 80 && Math.abs(w.z - S.z) < 80) poseWalk(w.cook, 0, 0); });
+  BERRY.forEach(b => { if (b.t > 0){ b.t -= dt; if (b.t <= 0) b.dots.visible = true; } });
+}
+function eatTargets(){
+  for (const w of WAGONS) if (Math.hypot(w.x - S.x, w.z - S.z) < 3.6) return {label:w.name + ' ile konuş (yemek)', fn:() => wagonDialog(w)};
+  for (const a of animals) if (a.dead && !a.looted && Math.hypot(a.x - S.x, a.z - S.z) < 2.2 + a.sp.L * .5) return {label:a.sp.name + ' avla (et + post)', fn:() => {
+    a.looted = true; P.inv[RAW] = (P.inv[RAW] || 0) + a.sp.meat; P.inv['Post'] = (P.inv['Post'] || 0) + 1; P.pelts = (P.pelts || 0) + a.sp.pelt; a.rig.body.scale.y = .6;
+    bleed(new THREE.Vector3(a.x, a.y + .4, a.z), new THREE.Vector3(0, 0, 0), 4); noise(.3, 1200, .15); toast(a.sp.meat + ' parça çiğ et ve post aldın. Eti ateşte pişir, postu bakkala sat'); updateHealthHud(); }};
+  for (const f of FIRES) if (Math.hypot(f.x - S.x, f.z - S.z) < 2.4){
+    if (P.inv[RAW] > 0) return {label:'Çiğ eti pişir (' + P.inv[RAW] + ')', fn:cookMeat};
+    return {label:f.rest > 0 ? 'Ateş başında dinlendin' : 'Ateş başında ısın ve dinlen', fn:() => { if (f.rest > 0) return; f.rest = 25; P.hp = Math.min(P.maxHp, P.hp + 25); S.stam = 1; toast('Isındın, dinlendin (+25 can)'); updateHealthHud(); }}; }
+  for (const b of BERRY) if (b.t <= 0 && Math.hypot(b.x - S.x, b.z - S.z) < 2.2) return {label:'Yabani meyve topla', fn:() => { b.t = 120; b.dots.visible = false; P.inv[BERRYF] = (P.inv[BERRYF] || 0) + 3; tone(900, 1200, .08, 'triangle', .04); toast('3 avuç yabani meyve topladın'); updateHealthHud(); }};
+  return null;
+}
+
 // ---------- shops & interiors ----------
 const IZ = 3000;
 const SHOPS = [
@@ -1230,7 +1472,7 @@ const SHOPS = [
    greet:'Demir döverim, barut satarım. Neye ihtiyacın var?',
    items:[{name:'Dinamit', price:8, dyn:1}, {name:'Dinamit (3’lü)', price:20, dyn:3}, {name:'Kalın deri ceket (+25 en yüksek can)', price:40, armor:true}]}
 ];
-const FOODS = {'Fasulye':30, 'Ekmek':15, 'Kuru et':45, 'Turta':90};
+const FOODS = {'Yabani meyve':{hp:4, food:9}, 'Ekmek':{hp:15, food:25}, 'Fasulye':{hp:30, food:35}, 'Kuru et':{hp:40, food:40}, 'Pişmiş et':{hp:35, food:55}, 'Turta':{hp:80, food:60}, 'Çiğ et':{hp:-6, food:14, raw:true}};
 const keepers = [];
 function buildInterior(sh){
   const g = new THREE.Group(); g.position.set(sh.ix, 0, IZ); scene.add(g);
@@ -1268,12 +1510,13 @@ function enterShop(sh){
 function exitShop(){ const sh = S.inside; S.inside = null; const zf = sh.door.z > 0 ? -1 : 1; S.x = sh.door.x; S.z = sh.door.z + zf * 1.4; S.y = H(S.x, S.z); F.face = zf > 0 ? Math.PI : 0; S.yaw = F.face; camera.position.set(S.x, S.y + 2.5, S.z - zf * 4); }
 function shopDialog(sh){
   const items = sh.items.map(it => ({t:it.name + ' — $' + it.price + (it.armor && P.armor ? ' (alındı)' : ''), dis:P.money < it.price || (it.armor && P.armor), fn:() => buy(sh, it)}));
+  if (sh.id === 'bakkal' && P.inv['Post'] > 0) items.unshift({t:'Avladığım postları sat (' + P.inv['Post'] + ' post) — +$' + P.pelts, fn:() => { P.money += P.pelts; toast('Postları sattın: +$' + P.pelts); P.pelts = 0; P.inv['Post'] = 0; tone(1300, 1700, .15, 'square', .05); updateHealthHud(); shopDialog(sh); }});
   openDialog(sh.keeperName, sh.greet + ' (Paran: $' + P.money + ')', [...items, bye]);
 }
 function buy(sh, it){
   if (P.money < it.price) return;
   P.money -= it.price; tone(1300, 1300, .08, 'square', .05); tone(1700, 1700, .1, 'square', .05, .08);
-  if (it.now && it.heal){ P.hp = Math.min(P.maxHp, P.hp + it.heal); toast('Afiyet olsun! +' + it.heal + ' can'); }
+  if (it.now && it.heal){ P.hp = Math.min(P.maxHp, P.hp + it.heal); P.food = Math.min(100, P.food + 70); toast('Afiyet olsun! Karnın doydu, +' + it.heal + ' can'); }
   else if (it.stam){ S.stam = 1; toast('Kahve iyi geldi, nefesin yerinde'); }
   else if (it.food){ P.inv[it.food] = (P.inv[it.food] || 0) + 1; toast(it.food + ' çantaya kondu (Y ile ye)'); }
   else if (it.dyn){ W.dyn += it.dyn; toast('+' + it.dyn + ' dinamit'); updateWeaponHud(); }
@@ -1283,10 +1526,13 @@ function buy(sh, it){
 function eatFood(){
   if (!S.run || P.dead) return;
   if (!S.foot && S.stam < .7 && P.inv['Havuç']){ P.inv['Havuç']--; S.stam = 1; toast('Atın havucu yedi, nefesi yerinde'); sfx.neigh(); updateHealthHud(); return; }
-  const missing = P.maxHp - P.hp;
-  const have = Object.keys(FOODS).filter(k => P.inv[k] > 0).sort((a, b) => Math.abs(FOODS[a] - missing) - Math.abs(FOODS[b] - missing));
-  if (!have.length){ toast(P.inv['Havuç'] ? 'Havuç atın için; at üstünde nefesi azken Y' : 'Çantada yiyecek yok, bakkala uğra'); return; }
-  const f = have[0]; P.inv[f]--; P.hp = Math.min(P.maxHp, P.hp + FOODS[f]); tone(300, 250, .1, 'triangle', .06); toast(f + ' yedin: +' + FOODS[f] + ' can'); updateHealthHud();
+  const need = 100 - P.food, miss = P.maxHp - P.hp;
+  const have = Object.keys(FOODS).filter(k => P.inv[k] > 0);
+  if (!have.length){ toast(P.inv['Havuç'] ? 'Havuç atın için; at üstünde nefesi azken Y' : 'Çantada yiyecek yok: bakkal, seyyar aşçı, meyve ya da av'); return; }
+  const score = k => { const f = FOODS[k]; return (f.raw ? -40 : 0) + Math.min(f.food, need) + Math.min(Math.max(0, f.hp), miss) * .6 - Math.max(0, f.food - need) * .3; };
+  have.sort((a, b) => score(b) - score(a)); const k = have[0], f = FOODS[k];
+  P.inv[k]--; P.food = Math.min(100, P.food + f.food); P.hp = Math.max(1, Math.min(P.maxHp, P.hp + f.hp)); tone(300, 250, .1, 'triangle', .06);
+  toast(f.raw ? 'Çiğ et yedin, miden bulandı. Ateşte pişirsene!' : k + ' yedin: tokluk +' + f.food + (f.hp > 0 ? ', can +' + f.hp : '')); updateHealthHud();
 }
 // interaction prompt + key
 function nearestTalkable(){ let best = null, bd = 2.8; for (const n of npcs){ if (n.state === 'dead' || n.type === 'bandit' || (n.type === 'deputy' && n.hostile) || n.fear > 0) continue; const d = Math.hypot(n.x - S.x, n.z - S.z); if (d < bd){ bd = d; best = n; } } return best; }
@@ -1298,10 +1544,11 @@ function interactTarget(){
     return null; }
   if (!S.foot) return null;
   for (const sh of SHOPS) if (Math.hypot(S.x - sh.door.x, S.z - sh.door.z) < 3) return {label:sh.name + '’a gir', fn:() => enterShop(sh)};
+  const et = eatTargets(); if (et) return et;
   const n = nearestTalkable(); if (n) return {label:npcName(n) + ' ile konuş', fn:() => npcDialog(n)};
   return null;
 }
-function interact(){ const t = interactTarget(); if (t) t.fn(); else if (!S.foot && S.run) toast('Konuşmak ya da dükkâna girmek için attan in (V)'); }
+function interact(){ const t = interactTarget(); if (t) t.fn(); else if (!S.foot && S.run) toast('Konuşmak, yemek ya da avlamak için attan in (V)'); }
 let promptTxt = '';
 function updatePrompt(){ const t = interactTarget(); const txt = t ? '[G] ' + t.label : ''; if (txt !== promptTxt){ promptTxt = txt; $('prompt').textContent = txt; $('prompt').classList.toggle('hidden', !txt); } }
 
@@ -1321,6 +1568,7 @@ function begin(mission){
   if (S.inside) S.inside = null; if (DLG.open) closeDialog();
   if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; }
   if (CM.active){ CM.active = false; } clearMissionEnemies(); $('missions').classList.add('hidden');
+  P.food = 100; hungerWarn = 2;
   ac(); S.run = true; S.mission = mission; S.t = 0; S.stam = 1;
   $('start').classList.add('hidden'); $('done').classList.add('hidden');
   if (mission){ setStage(0); toast('Hadi, yola!'); $('compass').classList.remove('hidden'); }
@@ -1403,8 +1651,7 @@ addEventListener('pointermove', e => { if (sid !== null && e.pointerId === sid &
 addEventListener('pointerup', e => { if (sid !== null && e.pointerId === sid) endStick(e); });
 addEventListener('pointercancel', e => { if (sid !== null && e.pointerId === sid) endStick(e); });
 $('gallopBtn').addEventListener('pointerdown', e => { e.preventDefault(); gallopTouch = true; $('gallopBtn').classList.add('on'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('gallopBtn').addEventListener(ev, () => $('gallopBtn').classList.remove('on')));
-['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('aimBtn').addEventListener(ev, () => { W.aim = false; $('aimBtn').classList.remove('on'); }));
-$('aimBtn').addEventListener('pointerdown', e => { e.preventDefault(); W.aim = true; $('aimBtn').classList.add('on'); });
+$('aimBtn').addEventListener('pointerdown', e => { e.preventDefault(); W.aim = !W.aim; $('aimBtn').classList.toggle('on', W.aim); tone(W.aim ? 700 : 500, W.aim ? 900 : 400, .05, 'triangle', .03); });
 $('prompt').addEventListener('pointerdown', e => { e.preventDefault(); interact(); });
 $('rotClose').onclick = () => $('rotHint').classList.add('closed');
 function goFull(){ const d = document.documentElement; try { const r = (d.requestFullscreen || d.webkitRequestFullscreen || (() => null)).call(d); if (r && r.then) r.then(() => { try { const o = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (o && o.catch) o.catch(() => {}); } catch(_){} }).catch(() => {}); } catch(_){} }
@@ -1430,6 +1677,7 @@ function loop(now){
   const dt = Math.min(.033, (now - last) / 1000); last = now; const T = now / 1000;
   const pl = S.run && !P.dead; if (pl !== document.body.classList.contains('playing')) document.body.classList.toggle('playing', pl);
   const tk = !!(S.talk || DLG.open); if (tk !== document.body.classList.contains('talking')) document.body.classList.toggle('talking', tk);
+  if (TOUCH){ const ab = $('aimBtn'); if (ab.classList.contains('on') !== !!W.aim) ab.classList.toggle('on', !!W.aim); }
   if (SETOPEN){ renderer.render(scene, camera); return; }
   if (S.run && S.mission) S.t += dt;
 
@@ -1510,7 +1758,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt);
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T);
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -1588,7 +1836,7 @@ function finish(){
   $('finalInfo').textContent = 'Beş durağın hepsine uğradın.' + (nb ? ' Yeni rekor!' : ' Rekorun: ' + fmt(best));
   setTimeout(() => $('done').classList.remove('hidden'), 1200);
 }
-mergeStatic([horse, mill, terrain, walker.root, ...keepers, ...tumble, ...bushes, ...npcs.map(n => n.rig.root)]);
+mergeStatic([horse, mill, terrain, walker.root, ...keepers, ...tumble, ...bushes, ...npcs.map(n => n.rig.root), ...DYN, ...FIRES.map(f => f.fl)]);
 setStage(0); beam.visible = ring.visible = false;
 requestAnimationFrame(loop);
 }
