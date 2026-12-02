@@ -211,6 +211,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
     </div>
     <div id="mhelp"><b>Sol taraf:</b> çubukla sür ya da yürü. <b>Sağ taraf:</b> ekranı kaydırarak etrafına bak. <b><b>Nişan</b>a bir kez bas (açılır), <b>Ateş</b>e bas; Nişan'a tekrar basınca kapanır. Altta silah değiştirme, attan inme, konuşma ve yemek düğmeleri var. Konuşma yazısına dokununca da konuşursun. <b>Tokluk</b> barını doldurmak için seyyar aşçılardan yemek al, meyve topla ya da avlanıp eti ateşte pişir.</div>
     <div class="row" id="fsRow" style="margin-bottom:6px"><button id="fsBtn" class="ghost">⛶ Tam ekran</button></div>
+    <div class="pickTitle">Sürüm</div><div class="pick" id="modePick"></div>
     <div class="pickTitle">Harita</div><div class="pick" id="mapPick"></div>
     <div class="pickTitle">Karakter</div><div class="pick" id="charPick"></div>
     <div class="pickTitle">Kan</div><div class="pick" id="gorePick"></div>
@@ -268,13 +269,16 @@ const MAPS = {
   tuz:{name:'Ak Tuz Gölü', sub:'Bembeyaz tuz düzlüğü', fog:[0xe8e4dc, 160, 700], sky:[0x4a7ac8, 0xb8d0e8, 0xf4f0e8], glow:[1, .95, .85], hemi:[0xffffff, 0x8a8070, .75], sun:[0xfff8f0, 1.35], ground:[0xb8a888, 0xd8ccb0, 0x9a8a6a], mesa:[0xa89a80, 0xc0b49a, 0x8a7c64], plant:'dead', rock:0x9a9080, bush:0x8a7a5a, tumble:true, exp:.8},
   kanyon:{name:'Derin Kanyon', sub:'Kızıl duvarlar, nehir', fog:[0xd89a6a, 140, 600], sky:[0x3a64a8, 0xe8a870, 0xf4cfa0], glow:[1, .75, .45], hemi:[0xffd8b0, 0x6a3a22, .62], sun:[0xffc890, 1.3], ground:[0xa85a32, 0xc88a58, 0x7a5a3a], mesa:[0x9c4426, 0xc4683a, 0xe0a070], plant:'cactus', rock:0x8a5038, bush:0x7a5a35, tumble:true, exp:.9, water:-29}
 };
-const TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
+const QMODE = (() => { const q = new URLSearchParams(location.search).get('mod'); if (q === 'pc' || q === 'mobil' || q === 'oto'){ try { localStorage.setItem('dortnala_mod', q); } catch(e){} return q; } try { return localStorage.getItem('dortnala_mod') || 'oto'; } catch(e){ return 'oto'; } })();
+const AUTO_TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
+const TOUCH = QMODE === 'mobil' ? true : QMODE === 'pc' ? false : AUTO_TOUCH;
+function setMode(v){ try { localStorage.setItem('dortnala_mod', v); } catch(e){} const u = new URL(location.href); u.searchParams.set('mod', v); location.href = u.toString(); }
 if (TOUCH) document.body.classList.add('touchui');
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const SET = Object.assign({sens:1, invY:false, fov:60, q:IOS ? 'dusuk' : TOUCH ? 'orta' : 'yuksek', vol:.8, time:'aksam', hud:true}, (() => { try { return JSON.parse(localStorage.getItem('dortnala_set')) || {}; } catch(e){ return {}; } })());
+const SET = Object.assign({sens:1, invY:false, fov:60, q:TOUCH ? 'dusuk' : 'yuksek', vol:.8, time:'aksam', hud:true}, (() => { try { return JSON.parse(localStorage.getItem('dortnala_set')) || {}; } catch(e){ return {}; } })());
 function saveSet(){ try { localStorage.setItem('dortnala_set', JSON.stringify(SET)); } catch(e){} }
 let GORE = true; try { GORE = localStorage.getItem('dortnala_gore') !== '0'; } catch(e){}
-const LITE = TOUCH || SET.q === 'dusuk', LF = LITE ? (IOS ? .35 : .5) : 1;
+const LITE = TOUCH || SET.q === 'dusuk', LF = LITE ? (IOS ? .3 : .4) : 1, GS = TOUCH ? .25 : SET.q === 'dusuk' ? .5 : 1;
 const MAPKEY = MAPS[(location.hash || '').slice(1)] ? location.hash.slice(1) : 'col';
 const KIND = MAPKEY;
 const MAP = Object.assign({}, MAPS[MAPKEY]);
@@ -283,7 +287,7 @@ if (SET.time === 'gun'){ const fc = new THREE.Color(MAP.fog[0]).lerp(new THREE.C
 else if (SET.time === 'gece') Object.assign(MAP, {fog:[0x0e0c16, 40, 300], sky:[0x03040a, 0x121a30, 0x1c1a2a], glow:KIND === 'col' ? [1, .25, .2] : [.6, .65, .8], hemi:[0x4a5a7a, 0x080808, .24], sun:[KIND === 'col' ? 0xff8a7a : 0x9ab0ff, .45], night:true, exp:.8});
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:!LITE, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? 2 : SET.q === 'orta' ? 1.25 : (TOUCH ? 1 : .8)));
+renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? (TOUCH ? 1.5 : 2) : SET.q === 'orta' ? (TOUCH ? 1.15 : 1.25) : (TOUCH ? 1 : .8)));
 renderer.shadowMap.enabled = SET.q !== 'dusuk'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = MAP.exp;
@@ -301,7 +305,7 @@ const skyMat = new THREE.ShaderMaterial({side:THREE.BackSide, depthWrite:false, 
 scene.add(new THREE.Mesh(skyGeo, skyMat));
 scene.add(new THREE.HemisphereLight(MAP.hemi[0], MAP.hemi[1], MAP.hemi[2]));
 const sun = new THREE.DirectionalLight(MAP.sun[0], MAP.sun[1]);
-sun.castShadow = SET.q !== 'dusuk'; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048); if (LITE && IOS) sun.castShadow = false;
+sun.castShadow = SET.q !== 'dusuk'; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048); if (TOUCH && SET.q !== 'yuksek') sun.castShadow = false;
 Object.assign(sun.shadow.camera, {left:-30, right:30, top:30, bottom:-30, near:1, far:200});
 scene.add(sun, sun.target);
 const SUNDIR = new THREE.Vector3(.55, .32, -.83).normalize();
@@ -974,10 +978,10 @@ function splatDecal(x, z, s, life){
   if (!GORE) return {m:new THREE.Object3D(), life:0};
   const d = new THREE.Mesh(decalGeo, decalMat.clone()); d.rotation.x = -Math.PI / 2; d.rotation.z = rnd(0, 6); d.scale.set(s, s * rnd(.6, 1), s);
   d.position.set(x, H(x, z) + .03 + Math.random() * .01, z); scene.add(d); const o = {m:d, life:life || 120}; decals.push(o);
-  if (decals.length > 450){ const k = decals.shift(); scene.remove(k.m); } return o;
+  if (decals.length > (TOUCH ? 45 : LITE ? 150 : 450)){ const k = decals.shift(); scene.remove(k.m); } return o;
 }
 // particle pool: thousands of blood droplets in one draw call
-const BP = LITE ? 2500 : 9000, bpPos = new Float32Array(BP * 3), bpVel = new Float32Array(BP * 3), bpLife = new Float32Array(BP), bpCol = new Float32Array(BP * 3);
+const BP = TOUCH ? 1200 : LITE ? 2500 : 9000, bpPos = new Float32Array(BP * 3), bpVel = new Float32Array(BP * 3), bpLife = new Float32Array(BP), bpCol = new Float32Array(BP * 3);
 for (let i = 0; i < BP; i++) bpPos[i * 3 + 1] = -999;
 let bpI = 0;
 const dropTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d'); const g = c.createRadialGradient(16, 16, 2, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(.6, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(16, 16, 15, 0, 7); c.fill(); return new THREE.CanvasTexture(cv); })();
@@ -987,10 +991,10 @@ function emitBlood(x, y, z, vx, vy, vz){ const i = bpI++ % BP, k = i * 3; bpPos[
   const s = rnd(.35, .75); bpCol[k] = s; bpCol[k + 1] = s * rnd(0, .06); bpCol[k + 2] = s * rnd(0, .05); }
 function bleed(p, dir, n, up){
   if (!GORE){ if (n > 4) puff(p); return; }
-  const m = Math.min(n * 12, 380);
+  const m = Math.round(Math.min(n * 12, 380) * GS);
   for (let i = 0; i < m; i++){ const sp = rnd(1, 9); emitBlood(p.x + rnd(-.1, .1), p.y + rnd(-.1, .1), p.z + rnd(-.1, .1), dir.x * sp + rnd(-3.5, 3.5), rnd(.5, up ? 13 : 7), dir.z * sp + rnd(-3.5, 3.5)); }
   bpGeo.attributes.color.needsUpdate = true;
-  for (let k = 0; k < Math.min(9, 3 + n / 3); k++){ const t = rnd(.2, 3.8); splatDecal(p.x + dir.x * t + rnd(-.8, .8), p.z + dir.z * t + rnd(-.8, .8), rnd(.5, 1.7), 200); }
+  for (let k = 0; k < Math.max(1, Math.min(9, 3 + n / 3) * GS); k++){ const t = rnd(.2, 3.8); splatDecal(p.x + dir.x * t + rnd(-.8, .8), p.z + dir.z * t + rnd(-.8, .8), rnd(.5, 1.7), 200); }
 }
 function bleedOld(p, dir, n, up){
   n = Math.min(n * 5, 120);
@@ -999,7 +1003,7 @@ function bleedOld(p, dir, n, up){
     blood.push({m, v:new THREE.Vector3(dir.x * sp + rnd(-3, 3), rnd(1, up ? 11 : 6), dir.z * sp + rnd(-3, 3)), life:rnd(.9, 2.0)}); }
   for (let k = 0; k < 4; k++){ const t = rnd(.2, 3.2); splatDecal(p.x + dir.x * t + rnd(-.6, .6), p.z + dir.z * t + rnd(-.6, .6), rnd(.5, 1.5), 120); }
 }
-function screenSplat(){ if (!GORE) return; const el = $('splat'); let g = '';
+function screenSplat(){ if (!GORE || (TOUCH && Math.random() < .6)) return; const el = $('splat'); let g = '';
   for (let i = 0; i < 7; i++){ const x = rnd(5, 95), y = rnd(5, 95), r = rnd(6, 16); g += (g ? ',' : '') + `radial-gradient(circle at ${x}% ${y}%, rgba(150,0,0,.85) 0, rgba(120,0,0,.75) ${r * .55}vmin, rgba(120,0,0,0) ${r}vmin)`; }
   el.style.backgroundImage = g; el.style.transition = 'none'; el.style.opacity = 1; void el.offsetWidth; el.style.transition = 'opacity 1.8s ease-in'; el.style.opacity = 0; }
 function tracer(a, b, col){ const g = new THREE.BufferGeometry().setFromPoints([a.clone(), b.clone()]);
@@ -1068,7 +1072,7 @@ function updateGibs(dt){
     o.rotation.x += g.av.x * dt; o.rotation.y += g.av.y * dt; o.rotation.z += g.av.z * dt;
     const gy = H(o.position.x, o.position.z) + .1;
     if (o.position.y < gy){ if (g.v.y < -3) splatDecal(o.position.x, o.position.z, rnd(.4, .9), 200); o.position.y = gy; g.v.y = Math.abs(g.v.y) * .25; g.v.x *= .55; g.v.z *= .55; g.av.multiplyScalar(.5); if (g.v.lengthSq() < .3){ g.v.set(0, 0, 0); g.av.set(0, 0, 0); } }
-    if (g.spurt > 0){ g.spurt -= dt; o.getWorldPosition(_w); for (let k = 0; k < 4; k++) emitBlood(_w.x, _w.y, _w.z, rnd(-2, 2), rnd(.5, 3), rnd(-2, 2)); bpGeo.attributes.color.needsUpdate = true; if (Math.random() < dt * 6) splatDecal(_w.x, _w.z, rnd(.2, .5), 200); }
+    if (g.spurt > 0){ g.spurt -= dt; o.getWorldPosition(_w); for (let k = 0; k < (TOUCH ? 1 : 4); k++) emitBlood(_w.x, _w.y, _w.z, rnd(-2, 2), rnd(.5, 3), rnd(-2, 2)); bpGeo.attributes.color.needsUpdate = true; if (Math.random() < dt * 6 * GS) splatDecal(_w.x, _w.z, rnd(.2, .5), 200); }
     if (g.life <= 0){ scene.remove(o); gibs.splice(i, 1); }
   }
 }
@@ -1175,7 +1179,7 @@ function projHit(p, from, to){
   if (best){ best.t = bt; best.point = from.clone().addScaledVector(_pd, bt); best.dir = _pd.clone(); } return best; }
 function fireZone(x, z){ const g = new THREE.Group(); g.position.set(x, H(x, z), z); scene.add(g); const fl = [];
   for (let k = 0; k < 9; k++){ const f = new THREE.Mesh(new THREE.ConeGeometry(rnd(.3, .6), rnd(.9, 1.8), 6), k % 2 ? flameM : flameM2); f.position.set(rnd(-2.6, 2.6), .5, rnd(-2.6, 2.6)); g.add(f); fl.push(f); }
-  const l = new THREE.PointLight(0xff7a2a, 2, 14); l.position.y = 1.5; g.add(l); FIREZ.push({g, fl, x, z, t:7, tick:0}); gunSfx.boom(); }
+  FIREZ.push({g, fl, x, z, t:7, tick:0}); gunSfx.boom(); }
 function updateProjectiles(dt, T){
   for (let i = PROJ.length - 1; i >= 0; i--){ const p = PROJ[i]; p.life -= dt;
     if (p.stuck){ if (p.life <= 0){ p.m.parent && p.m.parent.remove(p.m); PROJ.splice(i, 1); } continue; }
@@ -1681,11 +1685,11 @@ function animalsHear(x, z, r){ for (const a of animals){ if (a.dead) continue; c
 function updateAnimals(dt, T){
   for (const a of animals){
     const dx = S.x - a.x, dz = S.z - a.z, dist = Math.hypot(dx, dz), sp = a.sp, r = a.rig;
-    r.root.visible = dist < 280 && !S.inside;
+    r.root.visible = dist < (TOUCH ? 150 : 280) && !S.inside;
     if (a.dead){ a.fall = Math.min(1, a.fall + dt * 2.5); r.root.rotation.z = a.side * a.fall * Math.PI / 2; r.root.position.y = a.y + a.fall * sp.W * .35 * a.s;
       a.deadT += dt; if ((a.looted && a.deadT > 10) || a.deadT > 180){ const c = findSpot(a.key, 80); if (c && Math.hypot(c.x - S.x, c.z - S.z) > 150){ const i = animals.indexOf(a); scene.remove(r.root); animals.splice(i, 1); spawnAnimal(a.key, c.x, c.z); } }
       continue; }
-    if (dist > 320) continue;
+    if (dist > (TOUCH ? 180 : 320)) continue;
     let speed = 0, tx = a.tx, tz = a.tz;
     a.fleeT -= dt; a.angry -= dt; a.atk -= dt;
     const aggro = (sp.aggro || 0) * (NIGHT ? 1.4 : 1) * (S.foot ? 1 : .8);
@@ -1923,6 +1927,8 @@ function begin(mission){
   sfx.neigh(); showWeapon(); updateHealthHud();
 }
 function renderPickers(){
+  $('modePick').innerHTML = [['oto', 'Otomatik', 'Cihaza göre seçer'], ['pc', 'Bilgisayar', 'Klavye ve fare'], ['mobil', 'Mobil', 'Dokunmatik tuşlar']].map(([k, t, d]) => `<button data-m="${k}" aria-pressed="${k === QMODE}">${t}<small>${d}${k === 'oto' ? ' (şu an ' + (TOUCH ? 'mobil' : 'bilgisayar') + ')' : ''}</small></button>`).join('');
+  $('modePick').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.m !== QMODE) setMode(b.dataset.m); });
   $('mapPick').innerHTML = Object.entries(MAPS).map(([k, m]) => `<button data-k="${k}" aria-pressed="${k === MAPKEY}">${m.name}<small>${m.sub}</small></button>`).join('');
   $('charPick').innerHTML = CHARS.map(c => `<button data-c="${c.id}" aria-pressed="${c.id === CH.id}">${c.name}<small>${c.desc} · ${c.hp} can</small></button>`).join('');
   $('mapPick').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.k !== MAPKEY){ location.hash = b.dataset.k; location.reload(); } });
@@ -1973,7 +1979,7 @@ function startCreative(){ begin(false); CREATIVE = true; P.money = 99999; P.food
 
 // ---------- settings ----------
 let SETOPEN = false;
-function applyQuality(){ renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? 2 : SET.q === 'orta' ? 1.25 : (TOUCH ? 1 : .8))); const sh = SET.q !== 'dusuk';
+function applyQuality(){ renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? (TOUCH ? 1.5 : 2) : SET.q === 'orta' ? (TOUCH ? 1.15 : 1.25) : (TOUCH ? 1 : .8))); const sh = SET.q !== 'dusuk';
   if (renderer.shadowMap.enabled !== sh){ renderer.shadowMap.enabled = sh; sun.castShadow = sh; scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }); }
   resize(); }
 function seg(id, opts, cur, fn){ $(id).innerHTML = opts.map(([v, t]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join(''); $(id).querySelectorAll('button').forEach(b => b.onclick = () => fn(b.dataset.v)); }
