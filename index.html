@@ -684,7 +684,7 @@ function villageHouse(x, z, w, d, h, rot, sign, i){ const c0 = colliders.length;
 // main town: two rows facing the main street (shop doors stay where they are)
 const townSigns = ['SALON', 'POSTA', 'BANKA', 'BERBER', 'OTEL', 'ŞERİF', 'DEMİRCİ', 'BAKKAL'];
 for (let i = 0; i < 4; i++){
-  villageHouse(-30 + i * 16, -22, 12, 10, rnd(5, 7), Math.PI, townSigns[i], i);
+  if (i === 0) villageHouse(-30, -23, 16, 12, 7.5, Math.PI, townSigns[0], 0); else villageHouse(-30 + i * 16, -22, 12, 10, rnd(5, 7), Math.PI, townSigns[i], i);
   villageHouse(-30 + i * 16, 22, 12, 10, rnd(5, 7), 0, townSigns[i + 4], i + 4);
 }
 villageHouse(36, -22, 10, 10, 5.5, Math.PI, VSTYLE === 'western' ? 'TERZİ' : null, 9); villageHouse(36, 22, 10, 10, 5, 0, null, 11);
@@ -1157,7 +1157,7 @@ const gunSfx = {revolver:() => { noise(.35, 2400, .6); tone(120, 50, .15, 'trian
   hurt:() => tone(rnd(180, 240), 110, .25, 'sawtooth', .07), click:() => tone(1400, 1400, .03, 'square', .05)};
 
 // ---------- wanted / health ----------
-const P = {hp:100, maxHp:100, lastHit:-9, bounty:0, wantedT:0, money:20, dead:false, inv:{}, armor:false, food:100, pelts:0};
+const P = {hp:100, maxHp:100, lastHit:-9, bounty:0, wantedT:0, money:20, dead:false, inv:{}, armor:false, food:100, pelts:0, seat:null, sip:0};
 function updateHealthHud(){ $('hp').style.width = Math.max(0, P.hp / P.maxHp * 100) + '%'; $('food').style.width = Math.max(0, P.food) + '%'; $('foodRow').classList.toggle('low', P.food < 30); $('money').textContent = '$' + P.money; $('bag').textContent = Object.values(P.inv).reduce((a, b) => a + b, 0);
   $('wanted').classList.toggle('hidden', P.wantedT <= 0); $('bounty').textContent = '$' + P.bounty; }
 function hurtPlayer(d){
@@ -1620,6 +1620,7 @@ function toggleMount(){
 }
 function whistle(){ if (!S.foot || S.inside) return; HS.call = true; tone(1800, 2400, .15, 'sine', .08); tone(2400, 1700, .2, 'sine', .08, .17); setTimeout(sfx.neigh, 400); }
 function footUpdate(dt, T){
+  if (P.seat){ seatedUpdate(dt, T); return; }
   let ix = 0, iz = 0;
   if (S.run && !P.dead && !S.talk){
     if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1;
@@ -1636,7 +1637,8 @@ function footUpdate(dt, T){
   let nx = S.x + F.vx * dt, nz = S.z + F.vz * dt;
   if (!S.inside && !F.fly) for (const c of nearCols(nx, nz)){ if (c.r <= 0 || (c.low && F.air)) continue; const p = resolveCol(c, nx, nz, .35); if (p){ nx = p[0]; nz = p[1]; } }
   const rr2 = Math.hypot(nx, nz); if (!S.inside && rr2 > 720){ nx *= 720 / rr2; nz *= 720 / rr2; }
-  if (S.inside){ const ox = S.inside.ix; nx = Math.max(ox - 5.5, Math.min(ox + 5.5, nx)); nz = Math.max(IZ - 1.5, Math.min(IZ + 4.5, nz)); }
+  if (S.inside){ const sh = S.inside, ox = sh.ix; nx = Math.max(ox - sh.hw + .5, Math.min(ox + sh.hw - .5, nx)); nz = Math.max(IZ - sh.hd + 3.5, Math.min(IZ + sh.hd - .5, nz));
+    if (sh.id === 'salon') for (const [tx, tz] of sh.tables){ const o = {x:nx, z:nz}; const dx = o.x - (ox + tx), dz = o.z - (IZ + tz), d = Math.hypot(dx, dz); if (d < 1.15 && d > 0){ nx = ox + tx + dx / d * 1.15; nz = IZ + tz + dz / d * 1.15; } } }
   S.x = nx; S.z = nz;
   const gy = S.inside ? 0 : H(S.x, S.z);
   if (F.fly){ S.vy = (keys.Space || flyUp) ? 9 : (keys.KeyC || flyDown) ? -9 : 0; S.y = Math.max(gy, S.y + S.vy * dt); F.air = S.y > gy + .05; }
@@ -1961,7 +1963,7 @@ const SHOPS = [
   {id:'bakkal', name:'Bakkal', keeperName:'Bakkal Rıza', door:{x:18, z:17}, ix:3000, wall:0x6a8a6a,
    greet:'Hoş geldin! Taze ekmek, konserve, kuru et… Ne lazım?',
    items:[{name:'Konserve fasulye', price:3, food:'Fasulye', heal:30}, {name:'Ekmek', price:2, food:'Ekmek', heal:15}, {name:'Kuru et', price:5, food:'Kuru et', heal:45}, {name:'Havuç (atın için)', price:2, food:'Havuç', horse:true}]},
-  {id:'salon', name:'Salon', keeperName:'Salon sahibi Nermin', door:{x:-30, z:-17}, ix:3100, wall:0x8a3a3a,
+  {id:'salon', name:'Salon', keeperName:'Salon sahibi Nermin', door:{x:-30, z:-17}, ix:3100, wall:0x8a3a3a, hw:11, hd:8, ht:5.4,
    greet:'Otur bakalım kovboy. Yahni sıcak, kahve taze.',
    items:[{name:'Sıcak yahni (hemen ye)', price:6, heal:70, now:true}, {name:'Kahve (hemen iç, nefes dolar)', price:2, stam:true, now:true}, {name:'Elmalı turta', price:7, food:'Turta', heal:90}]},
   {id:'demirci', name:'Demirci', keeperName:'Demirci Kâmil', door:{x:2, z:17}, ix:3200, wall:0x4a4a5a,
@@ -1970,6 +1972,106 @@ const SHOPS = [
 ];
 const FOODS = {'Yabani meyve':{hp:4, food:9}, 'Ekmek':{hp:15, food:25}, 'Fasulye':{hp:30, food:35}, 'Kuru et':{hp:40, food:40}, 'Pişmiş et':{hp:35, food:55}, 'Turta':{hp:80, food:60}, 'Çiğ et':{hp:-6, food:14, raw:true}};
 const keepers = [];
+// ---------- the big saloon: tables, waiter, beer and food ----------
+const SAL = {seats:[], items:[], waiter:null, patrons:[], music:0, note:0};
+function buildSaloon(sh){
+  const g = new THREE.Group(); g.position.set(sh.ix, 0, IZ); scene.add(g); const hw = sh.hw, hd = sh.hd, ht = sh.ht;
+  const plank = M(0x7a5232), wallM = M(0x7a2a24, {roughness:.95}), wain = M(0x4a2a16), trim = M(0x2a1a10), brass = M(0xd9b24a, {metalness:.7, roughness:.3});
+  add(g, BOX, plank, 0, -.1, 0, hw * 2 + .4, .2, hd * 2 + .4); for (let k = -hw; k <= hw; k += 1.1) add(g, BOX, trim, k, .005, 0, .03, .01, hd * 2, false);
+  for (const s of [-1, 1]){ add(g, BOX, wallM, 0, ht / 2, s * (hd + .1), hw * 2 + .4, ht, .2); add(g, BOX, wallM, s * (hw + .1), ht / 2, 0, .2, ht, hd * 2 + .4);
+    add(g, BOX, wain, 0, .6, s * hd, hw * 2, 1.2, .06); add(g, BOX, wain, s * hw, .6, 0, .06, 1.2, hd * 2); }
+  add(g, BOX, M(0x3a2414), 0, ht, 0, hw * 2 + .4, .2, hd * 2 + .4, false);
+  for (let k = -hw + 2; k < hw; k += 4) add(g, BOX, trim, k, ht - .25, 0, .3, .3, hd * 2, false);
+  add(g, BOX, M(0x3a2414), 0, 1.4, hd - .02, 2.2, 2.8, .1); for (const s of [-1, 1]) add(g, BOX, M(0x5a3a22), s * .55, 1.3, hd - .1, 1, 1.5, .06);
+  // long bar with brass rail, bottles, mirror
+  add(g, BOX, M(0x5a3418), 0, .6, -hd + 2.3, 15, 1.2, .9); add(g, BOX, M(0x2a1608, {roughness:.35}), 0, 1.24, -hd + 2.3, 15.3, .08, 1.15);
+  add(g, CYL, brass, 0, .18, -hd + 2.85, .04, 14.6, .04).rotation.z = Math.PI / 2;
+  for (let k = 0; k < 6; k++){ add(g, CYL, M(0x3a2414), -6 + k * 2.4, .4, -hd + 3.4, .25, .8, .25); add(g, CYL, M(0x8a1a12), -6 + k * 2.4, .82, -hd + 3.4, .3, .06, .3); }
+  add(g, BOX, M(0x9ab0b8, {metalness:.6, roughness:.15}), 0, 2.6, -hd + .12, 8, 1.6, .05);
+  for (const y of [1.3, 1.9, 3.5]) { add(g, BOX, trim, 0, y, -hd + .35, 13, .06, .45); for (let k = 0; k < 22; k++){ const c = pick([0x3a6a2a, 0x8a4a1a, 0xc8a040, 0x5a1a1a, 0xe8e0d0]); add(g, CYL, M(c, {roughness:.25}), -6.2 + k * .6, y + .22, -hd + .35, .07, .38, .07, false); } }
+  // beer barrels and taps
+  for (const x of [-8.6, 8.6]){ add(g, CYL, M(0x6a4428), x, .6, -hd + 1.2, .55, 1.2, .55).rotation.x = Math.PI / 2; add(g, CYL, brass, x, .6, -hd + 1.9, .06, .2, .06).rotation.x = Math.PI / 2; }
+  // piano + stool
+  const pn = new THREE.Group(); pn.position.set(-hw + 1, 0, -1.5); pn.rotation.y = Math.PI / 2; g.add(pn); add(pn, BOX, M(0x1a0f08, {roughness:.3}), 0, .8, 0, 2.2, 1.6, .7); add(pn, BOX, M(0xf4f0e8), 0, .9, .45, 2, .05, .3); for (let k = 0; k < 14; k++) add(pn, BOX, M(0x111111), -.9 + k * .14, .93, .42, .05, .03, .18, false);
+  // stairs to the balcony and the balcony rail
+  for (let k = 0; k < 10; k++) add(g, BOX, plank, hw - .9, .25 + k * .25, hd - 2.4 - k * .55, 1.6, .5 + k * .5, .55);
+  add(g, BOX, plank, hw - 1.4, 2.6, -2, 2.6, .15, hd * 2 - 6); for (let k = 0; k < 9; k++) add(g, CYL, trim, hw - 2.6, 3.1, -hd + 2.5 + k * 1.1, .04, 1, .04); add(g, BOX, trim, hw - 2.6, 3.6, -2, .08, .08, hd * 2 - 6);
+  // chandeliers (emissive, no extra lights), wall lamps
+  for (const x of [-5, 5]){ add(g, new THREE.TorusGeometry(.8, .05, 6, 16), brass, x, ht - 1, 1, 1).rotation.x = Math.PI / 2; for (let k = 0; k < 6; k++){ const a = k / 6 * 6.28; add(g, SPH, new THREE.MeshBasicMaterial({color:0xffd890}), x + Math.cos(a) * .8, ht - .9, 1 + Math.sin(a) * .8, .08, .12, .08, false); } add(g, CYL, trim, x, ht - .5, 1, .02, 1, .02, false); }
+  for (const x of [-5, 5]){ const l = new THREE.PointLight(0xffc27a, 1.5, 22); l.position.set(x, ht - 1.2, 1); g.add(l); }
+  // paintings
+  for (const [x, c] of [[-4, 0x6a4a2a], [4, 0x3a5a6a]]){ add(g, BOX, brass, x, 3.4, hd - .15, 2.4, 1.6, .05); add(g, BOX, M(c), x, 3.4, hd - .19, 2.1, 1.3, .05); }
+  // tables + chairs
+  const tables = [[-7, -1.5], [-7, 3.5], [7, -1.5], [7, 3.5], [-2.9, 1.2], [2.9, 1.2], [0, 5.2]];
+  tables.forEach(([tx, tz], ti) => { add(g, CYL, M(0x5a3a22), tx, .78, tz, .85, .06, .85); add(g, CYL, trim, tx, .39, tz, .08, .78, .08); add(g, CYL, trim, tx, .03, tz, .4, .06, .4);
+    for (const s of [-1, 1]){ const cx = tx + s * 1.3, cz = tz; const ch = new THREE.Group(); ch.position.set(cx, 0, cz); ch.rotation.y = s * Math.PI / 2; g.add(ch);
+      add(ch, BOX, M(0x6a4428), 0, .48, 0, .55, .06, .55); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(ch, CYL, trim, a * .22, .24, b * .22, .03, .48, .03); add(ch, BOX, M(0x6a4428), 0, .9, .26, .55, .8, .06);
+      SAL.seats.push({x:sh.ix + cx, z:IZ + cz, face:s > 0 ? Math.PI / 2 : -Math.PI / 2, table:ti, tx:sh.ix + tx, tz:IZ + tz, side:s, taken:null}); } });
+  sh.tables = tables;
+  // bartender (keeper) and waiter
+  const kp = makePerson({skin:pick(skinCols), top:M(0xe8dcc0), vest:M(0x2a1a10), apron:true, pants:M(0x3a2a20), boots:M(0x2a1a10), dress:true}); kp.root.position.set(sh.ix, 0, IZ - hd + 1.2); scene.add(kp.root); keepers.push(kp.root); sh.keeper = kp;
+  const wt = makePerson({skin:pick(skinCols), top:M(0xf4f0e8), vest:M(0x1a1a1a), apron:true, pants:M(0x1a1a1a), boots:M(0x1a1410), mustache:true}); scene.add(wt.root); keepers.push(wt.root);
+  SAL.waiter = {rig:wt, x:sh.ix + 3, z:IZ - hd + 3.8, face:0, state:'idle', path:[], t:0, order:null, seat:null, tray:null};
+  // patrons drinking
+  [[1, 0x6a3a22], [5, 0x3a4a6a], [8, 0x5a5a3a], [12, 0x7a2a2a]].forEach(([si, c]) => { const st = SAL.seats[si]; const p = makePerson({skin:pick(skinCols), top:M(c), vest:Math.random() < .5 ? M(0x2a1a10) : null, pants:M(0x3a2a20), boots:M(0x2a1a10), hat:M(pick([0x5a3a22, 0x2a2a2a, 0x8a6a40])), mustache:Math.random() < .6});
+    sitPose(p); p.root.position.set(st.x, -.42, st.z); p.root.rotation.y = st.face; scene.add(p.root); keepers.push(p.root); st.taken = 'npc'; SAL.patrons.push({rig:p, ph:rnd(0, 6)}); placeOnTable(st, 'bira'); });
+}
+function sitPose(r){ r.legs.forEach((l, i) => { l.hip.rotation.set(1.45, 0, (i ? 1 : -1) * .08); l.knee.rotation.x = -1.45; }); r.arms.forEach((a, i) => { a.sh.rotation.set(.5, 0, (i ? -1 : 1) * .15); a.el.rotation.x = .9; }); r.body.position.y = 0; r.torso.rotation.y = 0; }
+const mugM = M(0xd8d0b8, {transparent:true, opacity:.85, roughness:.2}), beerM = M(0xd89a20, {roughness:.3}), foamM = M(0xf8f4e8), plateM = M(0xf0ece2), stewM = M(0x7a3a1a);
+function itemMesh(kind){ const g = new THREE.Group();
+  if (kind === 'bira'){ add(g, CYL, mugM, 0, .12, 0, .08, .24, .08, false); add(g, CYL, beerM, 0, .11, 0, .07, .2, .07, false); add(g, CYL, foamM, 0, .23, 0, .075, .04, .075, false); add(g, new THREE.TorusGeometry(.05, .012, 4, 8), mugM, .09, .12, 0, 1, 1, 1, false); }
+  else if (kind === 'viski'){ add(g, CYL, mugM, 0, .05, 0, .05, .1, .05, false); add(g, CYL, M(0xb8641a), 0, .04, 0, .045, .06, .045, false); add(g, CYL, M(0x5a2a0a, {transparent:true, opacity:.7}), .18, .15, 0, .06, .3, .06, false); }
+  else if (kind === 'kahve'){ add(g, CYL, M(0xe8e0d0), 0, .05, 0, .06, .1, .05, false); add(g, CYL, M(0x2a160a), 0, .095, 0, .05, .01, .05, false); }
+  else { add(g, CYL, plateM, 0, .02, 0, .2, .03, .2, false); add(g, SPH, kind === 'turta' ? M(0xc8903a) : stewM, 0, .06, 0, .15, .06, .15, false); if (kind === 'biftek') add(g, BOX, M(0x6a2a10), .03, .09, 0, .18, .04, .12, false); add(g, BOX, M(0xb8b8b8, {metalness:.7}), .24, .03, 0, .03, .01, .2, false); }
+  return g; }
+function placeOnTable(st, kind){ const m = itemMesh(kind); const dx = st.x - st.tx; m.position.set(st.tx + Math.sign(dx) * .45 + rnd(-.1, .1), .81, st.tz + rnd(-.25, .25)); scene.add(m); SAL.items.push({m, st, kind, t:kind === 'bira' || kind === 'viski' ? 40 : 30}); return m; }
+const MENU = [
+  {k:'bira', t:'Soğuk bira', price:1, food:4, hp:4, drunk:.3}, {k:'viski', t:'Viski', price:3, food:0, hp:6, drunk:.6}, {k:'kahve', t:'Sıcak kahve (nefes dolar, ayıltır)', price:1, food:2, hp:2, drunk:-.6, stam:true},
+  {k:'yahni', t:'Sıcak yahni', price:6, food:60, hp:40}, {k:'biftek', t:'Biftek ve fasulye', price:8, food:80, hp:60}, {k:'turta', t:'Elmalı turta', price:4, food:35, hp:25}];
+let DRUNK = 0; var gainXP = null;
+function seatNear(){ let best = null, bd = 1.3; for (const s of SAL.seats){ if (s.taken) continue; const d = Math.hypot(S.x - s.x, S.z - s.z); if (d < bd){ bd = d; best = s; } } return best; }
+function sitDown(st){ P.seat = st; st.taken = 'me'; F.vx = F.vz = 0; S.x = st.x; S.z = st.z; F.face = st.face; S.yaw = st.face + Math.PI * .15; toast('Oturdun. G: garsonu çağır · kalkmak için yürü'); }
+function standUp(){ const st = P.seat; if (!st) return; st.taken = null; P.seat = null; S.x = st.x + st.side * .7; S.z = st.z + .9; walker.root.position.y = 0; }
+const SIRNAME = () => CH.id === 'leyla' ? 'hanımefendi' : 'bayım';
+function callWaiter(){ const w = SAL.waiter; if (w.state !== 'idle'){ toast('Garson geliyor, biraz bekle'); return; }
+  const st = P.seat; w.seat = st; const ax = st.x + st.side * .35, az = st.z + 1.05; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:ax, z:IZ - SAL.sh.hd + 3.8}, {x:ax, z:az}]; if (Math.abs(az - (IZ - SAL.sh.hd + 3.8)) > 0) {}
+  w.state = 'going'; tone(1200, 1500, .08, 'sine', .05); toast('“Garson!”'); }
+function waiterDialog(){ const w = SAL.waiter; const you = SIRNAME();
+  const others = [...MP.players.values()].filter(p => p.st && p.st.in === 'salon' && p.st.se >= 0 && SAL.seats[p.st.se] && SAL.seats[p.st.se].table === w.seat.table);
+  const ch = MENU.map(m => ({t:m.t + ' — $' + m.price, dis:P.money < m.price, fn:() => order(m)}));
+  others.forEach(p => ch.push({t:p.name + '’e bira ısmarla — $1', dis:P.money < 1, fn:() => { P.money -= 1; updateHealthHud(); mpSendAll({t:'treat', id:MP.myId, to:p.id, n:MP.name, k:'bira'}); toast(p.name + '’e bira ısmarladın'); closeDialog(); w.state = 'back'; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:SAL.sh.ix + 3, z:IZ - SAL.sh.hd + 3.8}]; }}));
+  ch.push({t:'Şimdilik bir şey istemem', fn:() => { closeDialog(); w.state = 'back'; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:SAL.sh.ix + 3, z:IZ - SAL.sh.hd + 3.8}]; }});
+  openDialog('Garson Hikmet', 'Ne istersiniz ' + you + '? (Paran: $' + P.money + ')', ch); }
+function order(m, free){ const w = SAL.waiter; if (!free){ if (P.money < m.price) return; P.money -= m.price; updateHealthHud(); } closeDialog(); w.order = m; toast('“Hemen getiriyorum ' + SIRNAME() + '!”');
+  w.state = 'toBar'; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:SAL.sh.ix + rnd(-2, 2), z:IZ - SAL.sh.hd + 3.6}]; w.t = 0; }
+function serve(){ const w = SAL.waiter, m = w.order, st = w.seat; if (!m || !st) return; placeOnTable(st, m.k); w.order = null; if (w.tray){ w.rig.arms[0].hand.remove(w.tray); w.tray = null; }
+  if (st.taken === 'me'){ P.food = Math.min(100, P.food + m.food); P.hp = Math.min(P.maxHp, P.hp + m.hp); if (m.stam) S.stam = 1; DRUNK = Math.max(0, Math.min(2.5, DRUNK + (m.drunk || 0))); P.sip = m.k === 'bira' || m.k === 'viski' || m.k === 'kahve' ? 14 : 10; P.sipKind = m.k; updateHealthHud();
+    toast(m.drunk > 0 ? 'Afiyet olsun! 🍺' : m.food >= 35 ? 'Afiyet olsun! 🍲' : 'Buyurun ' + SIRNAME()); gainXP && gainXP(2); }
+  w.state = 'back'; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:SAL.sh.ix + 3, z:IZ - SAL.sh.hd + 3.8}]; }
+function updateSaloon(dt, T){
+  const sh = SAL.sh; if (!sh) return; const inSal = S.inside === sh;
+  const w = SAL.waiter, r = w.rig;
+  if (w.path.length){ const p = w.path[0], dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz); if (d < .15) w.path.shift(); else { const st = Math.min(d, 2.4 * dt); w.x += dx / d * st; w.z += dz / d * st; w.face = Math.atan2(-dx, -dz); w.ph = (w.ph || 0) + st * 3; } }
+  else if (w.state === 'going'){ w.state = 'taking'; w.face = Math.atan2(-(w.seat.x - w.x), -(w.seat.z - w.z)); if (P.seat === w.seat) waiterDialog(); else { w.state = 'back'; w.path = [{x:sh.ix + 3, z:IZ - sh.hd + 3.8}]; } }
+  else if (w.state === 'toBar'){ w.t += dt; w.face = Math.PI; if (w.t > 2.2){ w.tray = itemMesh(w.order ? w.order.k : 'bira'); w.tray.position.set(0, -.05, -.1); r.arms[0].hand.add(w.tray); const st = w.seat, ax = st.x + st.side * .35, az = st.z + 1.05; w.path = [{x:w.x, z:IZ - sh.hd + 3.8}, {x:ax, z:IZ - sh.hd + 3.8}, {x:ax, z:az}]; w.state = 'serving'; } }
+  else if (w.state === 'serving'){ serve(); }
+  else if (w.state === 'back'){ w.state = 'idle'; w.t = 0; }
+  else if (w.state === 'idle'){ w.t += dt; if (w.t > 6){ w.t = 0; w.path = [{x:sh.ix + rnd(-5, 5), z:IZ - sh.hd + 3.8}]; } }
+  r.root.position.set(w.x, 0, w.z); r.root.rotation.y = w.face; poseWalk(r, w.ph || 0, w.path.length ? 1 : 0); if (w.tray) { r.arms[0].sh.rotation.set(1.2, 0, .2); r.arms[0].el.rotation.x = .9; }
+  // patrons sip now and then
+  SAL.patrons.forEach(p => { p.ph += dt; const k = Math.max(0, Math.sin(p.ph * .6)); p.rig.arms[1].sh.rotation.x = .5 + k * 1.3; p.rig.arms[1].el.rotation.x = .9 + k * .9; p.rig.head.rotation.x = -k * .2; });
+  // table items fade out after a while
+  for (let i = SAL.items.length - 1; i >= 0; i--){ const it = SAL.items[i]; if (it.st.taken === 'npc') continue; it.t -= dt; if (it.t <= 0){ scene.remove(it.m); SAL.items.splice(i, 1); } }
+  // honky-tonk piano while inside
+  if (inSal && !muted){ SAL.music -= dt; if (SAL.music <= 0){ const mel = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 988, 784, 659, 587]; const bass = [131, 196, 147, 220];
+      const n = SAL.note++ % mel.length; tone(mel[n], mel[n] * .99, .18, 'triangle', .025); if (n % 4 === 0) tone(bass[(n / 4) % 4 | 0], bass[(n / 4) % 4 | 0], .35, 'sine', .03); SAL.music = .22; } }
+  if (DRUNK > 0){ DRUNK = Math.max(0, DRUNK - dt / 70); if (DRUNK > .8 && Math.random() < dt * .08) toast('Hık! 🍺'); }
+}
+function seatedUpdate(dt, T){ const st = P.seat; S.x = st.x; S.z = st.z; S.y = 0; F.vx = F.vz = 0; F.face = st.face; S.head = st.face;
+  walker.root.position.set(S.x, -.42, S.z); walker.root.rotation.y = st.face; sitPose(walker);
+  if (P.sip > 0){ P.sip -= dt; const k = Math.max(0, Math.sin(T * 1.6)); walker.arms[1].sh.rotation.x = .5 + k * 1.3; walker.arms[1].el.rotation.x = .9 + k * .9; walker.head.rotation.x = -k * .2; }
+  const im = Math.hypot((keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD) ? 1 : 0, 0) + Math.hypot(joy.x, joy.y); if (im > .5 && !S.talk) standUp(); }
+
 function buildInterior(sh){
   const g = new THREE.Group(); g.position.set(sh.ix, 0, IZ); scene.add(g);
   const plank = M(0x7a5232), wallM = M(sh.wall, {roughness:.95}), trim = M(0x3a2414), counterM = M(0x6a4428), topM = M(0x3a2414, {roughness:.5});
@@ -1995,15 +2097,15 @@ function buildInterior(sh){
   const kp = makePerson({skin:pick(skinCols), top:M(0xe8dcc0), vest:M(0x3a2414), apron:true, pants:M(0x3a2a20), boots:M(0x2a1a10), hat:sh.id === 'salon' ? null : M(0x5a3a22), dress:sh.id === 'salon'});
   kp.root.position.set(sh.ix, 0, IZ - 3.4); kp.root.rotation.y = Math.PI; scene.add(kp.root); keepers.push(kp.root); sh.keeper = kp;
 }
-SHOPS.forEach(buildInterior);
+SHOPS.forEach(sh => { sh.hw = sh.hw || 6; sh.hd = sh.hd || 5; sh.ht = sh.ht || 4.1; if (sh.id === 'salon'){ SAL.sh = sh; buildSaloon(sh); } else buildInterior(sh); });
 // door signs outside: a lantern-lit "AÇIK" plaque at each shop door
 for (const sh of SHOPS){ const p = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .5), new THREE.MeshStandardMaterial({map:signTex('AÇIK', '#a8321e', '#f3e2c0'), roughness:.8}));
   const zf = sh.door.z > 0 ? 1 : -1; p.position.set(sh.door.x + 1.6, H(sh.door.x, sh.door.z) + 2.2, sh.door.z - zf * .1); p.rotation.y = zf > 0 ? Math.PI : 0; scene.add(p); }
 function enterShop(sh){
-  S.inside = sh; S.x = sh.ix; S.z = IZ + 3.6; S.y = 0; F.vx = F.vz = 0; F.face = 0; S.yaw = 0; S.pitch = .25;
+  S.inside = sh; S.x = sh.ix; S.z = IZ + sh.hd - 1.4; S.y = 0; F.vx = F.vz = 0; F.face = 0; S.yaw = 0; S.pitch = .25;
   camera.position.set(S.x, 2.4, S.z + 3); toast(sh.name); tone(500, 380, .15, 'triangle', .06);
 }
-function exitShop(){ const sh = S.inside; S.inside = null; const zf = sh.door.z > 0 ? -1 : 1; S.x = sh.door.x; S.z = sh.door.z + zf * 1.4; S.y = H(S.x, S.z); F.face = zf > 0 ? Math.PI : 0; S.yaw = F.face; camera.position.set(S.x, S.y + 2.5, S.z - zf * 4); }
+function exitShop(){ if (P.seat) standUp(); const sh = S.inside; S.inside = null; const zf = sh.door.z > 0 ? -1 : 1; S.x = sh.door.x; S.z = sh.door.z + zf * 1.4; S.y = H(S.x, S.z); F.face = zf > 0 ? Math.PI : 0; S.yaw = F.face; camera.position.set(S.x, S.y + 2.5, S.z - zf * 4); }
 function shopDialog(sh){
   const items = sh.items.map(it => ({t:it.name + ' — $' + it.price + (it.armor && P.armor ? ' (alındı)' : ''), dis:P.money < it.price || (it.armor && P.armor), fn:() => buy(sh, it)}));
   if (sh.id === 'bakkal' && P.inv['Post'] > 0) items.unshift({t:'Avladığım postları sat (' + P.inv['Post'] + ' post) — +$' + P.pelts, fn:() => { P.money += P.pelts; toast('Postları sattın: +$' + P.pelts); P.pelts = 0; P.inv['Post'] = 0; tone(1300, 1700, .15, 'square', .05); updateHealthHud(); shopDialog(sh); }});
@@ -2036,8 +2138,10 @@ function nearestTalkable(){ let best = null, bd = 2.8; for (const n of npcs){ if
 function interactTarget(){
   if (!S.run || P.dead || DLG.open) return null;
   if (S.inside){ const sh = S.inside;
-    if (Math.hypot(S.x - sh.ix, S.z - (IZ + 4.4)) < 1.6) return {label:'Dışarı çık', fn:exitShop};
-    if (S.z < IZ - .6 && Math.abs(S.x - sh.ix) < 3.6) return {label:sh.keeperName + ' ile konuş', fn:() => shopDialog(sh)};
+    if (P.seat) return SAL.waiter.state === 'idle' ? {label:'Garsonu çağır', fn:callWaiter} : {label:'Garson ilgileniyor…', fn:() => {}};
+    if (Math.hypot(S.x - sh.ix, S.z - (IZ + sh.hd - .6)) < 1.6) return {label:'Dışarı çık', fn:exitShop};
+    if (S.z < IZ - sh.hd + 4.4 && Math.abs(S.x - sh.ix) < (sh.id === 'salon' ? 7 : 3.6)) return {label:sh.keeperName + ' ile konuş', fn:() => shopDialog(sh)};
+    if (sh.id === 'salon'){ const st = seatNear(); if (st) return {label:'Masaya otur', fn:() => sitDown(st)}; }
     return null; }
   if (!S.foot) return null;
   for (const sh of SHOPS) if (Math.hypot(S.x - sh.door.x, S.z - sh.door.z) < 3){ const hd = DEST.find(d => Math.hypot(d.x - sh.door.x, d.z - sh.door.z) < 9); if (hd && hd.down) return {label:sh.name + ' yıkılmış, yeniden yapılıyor', fn:() => toast('Bina birkaç dakika içinde yeniden yapılacak')}; return {label:sh.name + '’a gir', fn:() => enterShop(sh)}; }
@@ -2145,7 +2249,7 @@ function removeRemote(id){ const p = MP.players.get(id); if (!p) return; scene.r
 function mpRoster(){ const el = $('mpTag'); if (!el) return; if (!MP.on){ el.classList.add('hidden'); return; } el.classList.remove('hidden');
   el.textContent = '👥 Oda ' + MP.code + ' · ' + (MP.players.size + 1) + ' oyuncu'; }
 function mpSendAll(msg, except){ const s = JSON.stringify(msg); if (MP.host){ for (const [id, c] of MP.conns) if (id !== except && c.open) c.send(s); } else if (MP.hostConn && MP.hostConn.open) MP.hostConn.send(s); }
-function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? 1 : 0}; }
+function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? S.inside.id : '', se:P.seat ? SAL.seats.indexOf(P.seat) : -1, dr:P.sip > 0 ? 1 : 0}; }
 function mpHandle(msg, fromId){
   if (msg.t === 'hello' && MP.host){ const c = MP.conns.get(fromId); if (!c) return;
     c.send(JSON.stringify({t:'welcome', id:fromId, map:KIND, players:[{id:MP.myId, n:MP.name, c:CH.id}, ...[...MP.players.values()].filter(p => p.id !== fromId).map(p => ({id:p.id, n:p.name, c:p.charId}))]}));
@@ -2161,6 +2265,7 @@ function mpHandle(msg, fromId){
     if (msg.hit === 'npc'){ /* visual only */ } }
   else if (msg.t === 'boom'){ explode(new THREE.Vector3(...msg.p), true); }
   else if (msg.t === 'chat'){ chatLine('💬 ' + msg.n + ': ' + msg.m); }
+  else if (msg.t === 'treat' && msg.to === MP.myId){ chatLine('🍺 ' + msg.n + ' sana bira ısmarladı!'); if (P.seat && SAL.waiter.state === 'idle'){ SAL.waiter.seat = P.seat; order(MENU[0], true); } else { P.inv['Bira'] = (P.inv['Bira'] || 0); toast(msg.n + ' sana bira ısmarladı! Masaya otur, garson getirsin.'); } }
 }
 function mpOnConn(conn){ conn.on('data', d => { let m; try { m = typeof d === 'string' ? JSON.parse(d) : d; } catch(e){ return; } if (MP.host && m.t !== 'hello'){ mpSendAll(m, conn.peer); } mpHandle(m, conn.peer); });
   conn.on('close', () => { if (MP.host){ MP.conns.delete(conn.peer); const p = MP.players.get(conn.peer); if (p) chatLine('🔴 ' + p.name + ' ayrıldı'); removeRemote(conn.peer); mpSendAll({t:'leave', id:conn.peer}); } else { chatLine('🔴 Ev sahibiyle bağlantı koptu'); mpLeave(true); } }); }
@@ -2198,16 +2303,17 @@ function updateMP(dt, T){
   for (const p of MP.players.values()){ const s = p.st; if (!s){ p.hz.visible = p.walker.root.visible = p.tag.visible = false; continue; }
     const k = Math.min(1, dt * 10); const ang = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
     p.x += (s.x - p.x) * k; p.y += (s.y - p.y) * k; p.z += (s.z - p.z) * k; p.h = ang(p.h, s.h); p.hx += (s.hx - p.hx) * k; p.hz2 += (s.hz - p.hz2) * k; p.hh = ang(p.hh, s.hh);
-    const stale = now - p.last > 6000, hide = stale || s.in || S.inside; p.phase += dt * Math.max(.5, s.s) * (s.f ? 2.4 : 1.1);
+    const sameRoom = (s.in || '') === (S.inside ? S.inside.id : ''); const stale = now - p.last > 6000, hide = stale || !sameRoom; p.phase += dt * Math.max(.5, s.s) * (s.f ? 2.4 : 1.1);
     if (s.f){ p.walker.root.visible = !hide; p.walker.root.position.set(p.x, p.y, p.z); p.walker.root.rotation.y = p.h; poseWalk(p.walker, p.phase, Math.min(1.3, s.s / 3.4));
+      if (s.se >= 0 && SAL.seats[s.se]){ const st = SAL.seats[s.se]; p.walker.root.position.set(st.x, -.42, st.z); p.walker.root.rotation.y = st.face; sitPose(p.walker); if (s.dr){ const k = Math.max(0, Math.sin(T * 1.6)); p.walker.arms[1].sh.rotation.x = .5 + k * 1.3; p.walker.arms[1].el.rotation.x = .9 + k * .9; } }
       if (s.a){ p.walker.arms[1].sh.rotation.set(1.5, 0, .05); p.walker.arms[1].el.rotation.x = 0; }
       p.hz.position.set(p.hx, H(p.hx, p.hz2), p.hz2); p.hz.rotation.y = p.hh; p.rider.root.visible = false; }
     else { p.walker.root.visible = false; p.rider.root.visible = true; p.hz.position.set(p.x, p.y, p.z); p.hz.rotation.y = p.h;
       if (s.a){ p.rider.arms[1].sh.rotation.set(1.5, 0, .05); p.rider.arms[1].el.rotation.x = 0; } else { p.rider.arms[1].sh.rotation.set(.75, 0, -.12); p.rider.arms[1].el.rotation.x = .55; } }
-    p.hz.visible = !hide; const sp = s.f ? 0 : s.s, amp = Math.min(1, sp / 8) * .7;
+    p.hz.visible = !hide && !s.in && !S.inside; const sp = s.f ? 0 : s.s, amp = Math.min(1, sp / 8) * .7;
     p.legs.forEach((L, i) => { L.rotation.x = Math.sin(p.phase * (sp > 12 ? 1.6 : 1.2) + (i % 2 ? Math.PI : 0) + (i > 1 ? .9 : 0)) * amp; });
     p.hbr.position.y = sp > 1 ? Math.abs(Math.sin(p.phase * 1.4)) * .1 * Math.min(1, sp / 10) : 0;
-    p.tag.visible = !hide; p.tag.position.set(p.x, p.y + (s.f ? 2.3 : 3.5), p.z); }
+    p.tag.visible = !hide; p.tag.position.set(p.x, p.y + (s.f ? (s.se >= 0 ? 1.9 : 2.3) : 3.5), p.z); }
 }
 
 // ---------- settings ----------
@@ -2242,10 +2348,10 @@ $('mute').onclick = () => { muted = !muted; if (master) master.gain.value = mute
 
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space'){ e.preventDefault(); if (S.foot){ if (!F.air && S.run){ F.air = true; S.vy = 6.5; } } else tryJump(); }
   if (e.code === 'KeyV') toggleMount(); if (e.code === 'KeyH') whistle();
-  const dg = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'].indexOf(e.code); if (DLG.open){ if (dg >= 0 && dg < 5) chooseDialog(dg); if (e.code === 'Escape') closeDialog(); return; }
+  const dg = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'].indexOf(e.code); if (DLG.open){ if (dg >= 0) chooseDialog(dg); if (e.code === 'Escape') closeDialog(); return; }
   if (e.code === 'Tab' || e.code === 'KeyQ'){ e.preventDefault(); if (S.run) WMOPEN ? closeWeaponMenu() : openWeaponMenu(); return; } if (e.code === 'Escape'){ if (WMOPEN) closeWeaponMenu(); if (BUILDOPEN) closeBuild(); }
   if (e.code === 'KeyB' && CREATIVE){ BUILDOPEN ? closeBuild() : openBuild(); return; } if (e.code === 'KeyZ' && CREATIVE) undoPlace(); if (e.code === 'KeyU' && CREATIVE) toggleFly();
-  if (dg >= 0 && S.run) catCycle(dg);
+  if (dg >= 0 && dg < 7 && S.run) catCycle(dg);
   if ((e.code === 'KeyT' || e.code === 'Enter') && MP.on && S.run){ e.preventDefault(); openChat(); return; }
   if (e.code === 'KeyG') interact(); if (e.code === 'KeyY') eatFood();
   if (e.code === 'KeyE') selectWeapon((W.cur + 1) % WEAPONS.length); if (e.code === 'KeyR') reload(); if (e.code === 'KeyF') fire(); });
@@ -2406,7 +2512,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -2431,12 +2537,13 @@ function loop(now){
   const dist = S.foot ? (W.aim ? 2.4 : 4.6) : (W.aim ? 3.4 : 7.5 + Math.min(3, as * .12)), cy = S.y + (S.foot ? (W.aim ? 1.75 : 1.6) : (W.aim ? 2.9 : 2.4));
   const tx = S.x + Math.sin(S.yaw) * Math.cos(S.pitch) * dist, tz = S.z + Math.cos(S.yaw) * Math.cos(S.pitch) * dist;
   let ty = cy + Math.sin(S.pitch) * dist; ty = Math.max(ty, (S.inside ? 0 : H(tx, tz)) + (S.inside ? .6 : 1.2));
-  let ctx = tx, ctz = tz; if (S.inside){ const ox = S.inside.ix; ctx = Math.max(ox - 5.7, Math.min(ox + 5.7, tx)); ctz = Math.max(IZ - 4.7, Math.min(IZ + 4.8, tz)); ty = Math.min(ty, 3.7); }
+  let ctx = tx, ctz = tz; if (S.inside){ const sh = S.inside, ox = sh.ix; ctx = Math.max(ox - sh.hw + .3, Math.min(ox + sh.hw - .3, tx)); ctz = Math.max(IZ - sh.hd + .3, Math.min(IZ + sh.hd - .2, tz)); ty = Math.min(ty, sh.ht - .4); }
   const f = Math.min(1, dt * 6);
   camera.position.x += (ctx - camera.position.x) * f; camera.position.z += (ctz - camera.position.z) * f; camera.position.y += (ty - camera.position.y) * f;
   const sh = W.aim ? (S.foot ? .7 : .9) : .35, rx = Math.cos(S.yaw) * sh, rz = -Math.sin(S.yaw) * sh;
   camera.position.x += rx * f * 0; 
   const cpos = camera.position.clone(); camera.position.x += rx; camera.position.z += rz;
+  if (DRUNK > .05){ camera.position.x += Math.sin(T * 1.1) * DRUNK * .35; camera.position.y += Math.sin(T * 1.7) * DRUNK * .15; }
   if (shake > 0){ camera.position.x += rnd(-shake, shake) * .3; camera.position.y += rnd(-shake, shake) * .3; shake = Math.max(0, shake - dt * 1.5); }
   camera.lookAt(S.x + rx, cy + (W.aim ? .1 : 0), S.z + rz);
   const tf = W.aim ? SET.fov * (WEAPONS[W.cur].zoom || .7) : (innerWidth < innerHeight ? SET.fov + 15 : SET.fov); if (Math.abs(camera.fov - tf) > .1){ camera.fov += (tf - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
