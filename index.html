@@ -904,6 +904,7 @@ const gunM = M(0x2a2a2a, {metalness:.7, roughness:.35}), stockM = M(0x6a3e1e);
 const CHARS = [
   {id:'ali', name:'Postacı Ali', desc:'Dengeli', shirt:0x3c5a7a, vest:0x5a3a22, jeans:0x2f3f5a, hat:0x7a5232, scarf:0xa8321e, skin:0xd9a27a, hp:100, spd:1, dmg:1, mustache:true},
   {id:'leyla', name:'Kara Leyla', desc:'Hızlı, az can', shirt:0x6a1a1a, jeans:0x3a2a20, hat:0x1a1410, scarf:0xd9b24a, skin:0xc68a62, hp:80, spd:1.18, dmg:1, hair:0x1a0f08, coat:0x2a2420},
+  {id:'didi', name:'Didi', desc:'Neşeli ve çevik kovboy kız', shirt:0xd86a9a, vest:0xf3e6d0, jeans:0x3a4a7a, hat:0xc89a6a, scarf:0xffffff, skin:0xe8bc98, hp:100, spd:1.15, dmg:1.1, hair:0x6a3818, braids:true, fem:true, lashes:true},
   {id:'huseyin', name:'Yaşlı Hüseyin', desc:'Çok can, yavaş', shirt:0xe8dcc0, vest:0x4a3a2a, jeans:0x4a3a2a, hat:0xb09070, scarf:0x3a5a3a, skin:0xe0b48f, hp:150, spd:.88, dmg:1, beard:0xd8d8d0, coat:0x8a7050},
   {id:'can', name:'Can', desc:'Hızlı · güç %50', shirt:0x2a6ab8, vest:0x1a2a4a, jeans:0x2a3a5a, hat:0x5a3a22, scarf:0xe8c040, skin:0xe0b48f, hp:100, spd:1.22, dmg:.5},
   {id:'selim', name:'Selim', desc:'Hızlı ve güçlü', shirt:0x1a1a1a, vest:0x8a1a1a, jeans:0x2a2a3a, hat:0x1a1410, scarf:0xc8361b, skin:0xd9a27a, hp:110, spd:1.22, dmg:1.5},
@@ -912,7 +913,7 @@ const CHARS = [
 ];
 let CH = CHARS[0]; try { const c = CHARS.find(c => c.id === localStorage.getItem('dortnala_char')); if (c) CH = c; } catch(e){}
 const skin = M(CH.skin), shirt = M(CH.shirt), vest = M(0x5a3a22), jeans = M(CH.jeans), hatM = M(CH.hat), scarf = M(CH.scarf), hairM = M(0x1a0f08), beardM = M(0xd8d8d0), coatM = M(0x5a4632), mustM = M(0x3a2414);
-function playerLook(){ return {skinMat:skin, top:shirt, vest:vest, coat:coatM, pants:jeans, boots:leather, hat:hatM, scarf:scarf, hairMat:hairM, beardMat:beardM, mustache:mustM, mask:scarf, bandolier:true, holster:true, carry:true, spurs:true, gloves:M(0x6a4428)}; }
+function playerLook(){ return {skinMat:skin, top:shirt, vest:vest, coat:coatM, pants:jeans, boots:leather, hat:hatM, scarf:scarf, hairMat:hairM, beardMat:beardM, mustache:mustM, mask:scarf, braids:true, bandolier:true, holster:true, carry:true, spurs:true, gloves:M(0x6a4428)}; }
 const riderRig = makePerson(playerLook());
 const rider = riderRig.root; rider.position.set(0, 1.2, .02); hb.add(rider);
 const torso = riderRig.torso, arms = riderRig.arms, rhead = riderRig.head;
@@ -1070,6 +1071,9 @@ function makePerson(o){
   add(head, BOX, M(0x5a2a22), 0, .045, -.118, .04, .008, .01, false);              // mouth
   if (!TOUCH) for (const s of [-1, 1]) rig.lids.push(add(head, BOX, sk, s * .045, .15, -.121, .036, .006, .012, false));
   if (o.hairMat){ rig.opt.hair = add(head, BOX, o.hairMat, 0, .02, .07, .25, .36, .1); }
+  if (o.braids){ const br = []; for (const s of [-1, 1]){ const b = new THREE.Group(); b.position.set(s * .1, .08, .06); head.add(b); for (let k = 0; k < 5; k++) add(b, SPH, o.braidMat || o.hairMat, 0, -.06 - k * .075, .03 + k * .012, .042 - k * .003, .05, .042, false); add(b, SPH, M(0xe84a7a), 0, -.44, .09, .03, .03, .03, false); br.push(b); }
+    br.push(add(head, SPH, o.braidMat || o.hairMat, 0, .17, -.06, .13, .06, .1, false)); rig.opt.braids = br;
+    const lm = M(0x1a0f08); rig.opt.lashes = []; for (const s of [-1, 1]) rig.opt.lashes.push(add(head, BOX, lm, s * .05, .148, -.123, .045, .008, .01, false)); rig.opt.lashes.push(add(head, BOX, M(0xc0485a), 0, .045, -.12, .045, .012, .012, false)); }
   add(head, SPH, o.hairShort || M(0x2a1a10), 0, .15, .02, .122, .1, .13);           // short hair under the hat
   if (o.beardMat) rig.opt.beard = add(head, SPH, o.beardMat, 0, .03, -.06, .105, .085, .08);
   if (o.mustache) rig.opt.must = add(head, BOX, o.mustache === true ? M(0x2a1a10) : o.mustache, 0, .065, -.128, .1, .022, .02);
@@ -1680,7 +1684,7 @@ function applyChar(c){
   if (c.vest) vest.color.setHex(c.vest); if (c.hair) hairM.color.setHex(c.hair); if (c.beard) beardM.color.setHex(c.beard); if (c.coat) coatM.color.setHex(c.coat);
   for (const r of playerRigs){ const o = r.opt;
     o.hair.visible = !!c.hair; o.beard.visible = !!c.beard; o.must.visible = !!c.mustache || !!c.beard; o.mask.visible = !!c.mask; o.scarf.visible = !c.mask;
-    o.vest.forEach(m => m.visible = !!c.vest); o.coat.forEach(m => m.visible = !!c.coat); }
+    o.vest.forEach(m => m.visible = !!c.vest); o.coat.forEach(m => m.visible = !!c.coat); if (o.braids) o.braids.forEach(m => m.visible = !!c.braids); if (o.lashes) o.lashes.forEach(m => m.visible = !!c.lashes); }
   const sc = c.scale || 1; for (const r of playerRigs) r.root.scale.setScalar(sc); RIDER_Y = 1.2 + .95 * (1 - sc) * .9;
   applyOutfit(); P.maxHp = c.hp + (P.armor ? 25 : 0) + (lvlOf(SV.xp).l - 1) * 5; P.hp = Math.min(P.hp, P.maxHp); if (!S.run) P.hp = P.maxHp; try { localStorage.setItem('dortnala_char', c.id); } catch(e){}
   if (typeof updateHealthHud === 'function') updateHealthHud();
@@ -2142,7 +2146,7 @@ function drinkAnim(dt, T){ const d = DRINK.cur; if (!d || DRINK.anim <= 0) retur
     else if (Math.random() < .35) toast(m.k === 'bira' ? pick(['Oh be! Buz gibi…', 'Mis gibi bira!', 'Bir yudum daha…']) : m.k === 'viski' ? 'Yakıyor ama iyi geliyor!' : 'Mis gibi kahve kokusu…'); }
   return true; }
 function standUp(){ const st = P.seat; if (!st) return; if (DRINK.anim > 0){ DRINK.anim = 2.2; drinkAnim(0, 0); } if (DRINK.cur){ DRINK.cur.item.t = 20; DRINK.cur = null; } st.taken = null; P.seat = null; S.x = st.x + st.side * .7; S.z = st.z + .9; walker.root.position.y = 0; }
-const SIRNAME = () => CH.id === 'leyla' ? 'hanımefendi' : 'bayım';
+const SIRNAME = () => CH.id === 'leyla' || CH.fem ? 'hanımefendi' : 'bayım';
 function callWaiter(){ const w = SAL.waiter; if (w.state !== 'idle'){ toast('Garson geliyor, biraz bekle'); return; }
   const st = P.seat; w.seat = st; const ax = st.x + st.side * .35, az = st.z + 1.05; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:ax, z:IZ - SAL.sh.hd + 3.8}, {x:ax, z:az}]; if (Math.abs(az - (IZ - SAL.sh.hd + 3.8)) > 0) {}
   w.state = 'going'; tone(1200, 1500, .08, 'sine', .05); toast('“Garson!”'); }
@@ -2355,7 +2359,7 @@ const MP = {on:false, host:false, peer:null, conns:new Map(), hostConn:null, cod
 const RP_PREFIX = 'dortnala-vb-';
 function mpPeerOpts(){ const q = new URLSearchParams(location.search).get('peerhost'); if (!q) return {debug:0}; const [h, p] = q.split(':'); return {host:h, port:+p || 9000, path:'/', secure:false, debug:0}; }
 function mpStatus(t){ const el = $('mpStatus'); if (el) el.textContent = t; }
-function mpLook(c, o){ o = o || {}; const pickc = (k, d) => o[k] === undefined ? d : o[k]; const vs = pickc('vest', c.vest), co = pickc('coat', c.coat); return {skinMat:M(c.skin), top:M(pickc('shirt', c.shirt)), vest:vs && vs !== -1 ? M(vs) : null, coat:co && co !== -1 ? M(co) : null, pants:M(pickc('jeans', c.jeans)), boots:M(0x3a2414), hat:M(pickc('hat', c.hat)), scarf:c.mask ? null : M(pickc('scarf', c.scarf)), mask:c.mask ? M(c.scarf) : null, hairMat:c.hair ? M(c.hair) : null, beardMat:c.beard ? M(c.beard) : null, mustache:!!c.mustache, holster:true, spurs:true, bandolier:!!c.bandolier, gloves:M(0x6a4428)}; }
+function mpLook(c, o){ o = o || {}; const pickc = (k, d) => o[k] === undefined ? d : o[k]; const vs = pickc('vest', c.vest), co = pickc('coat', c.coat); return {skinMat:M(c.skin), top:M(pickc('shirt', c.shirt)), vest:vs && vs !== -1 ? M(vs) : null, coat:co && co !== -1 ? M(co) : null, pants:M(pickc('jeans', c.jeans)), boots:M(0x3a2414), hat:M(pickc('hat', c.hat)), scarf:c.mask ? null : M(pickc('scarf', c.scarf)), mask:c.mask ? M(c.scarf) : null, hairMat:c.hair ? M(c.hair) : null, braids:!!c.braids, beardMat:c.beard ? M(c.beard) : null, mustache:!!c.mustache, holster:true, spurs:true, bandolier:!!c.bandolier, gloves:M(0x6a4428)}; }
 function nameTag(text){ const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = 'rgba(42,26,16,.75)'; c.fillRect(0, 8, 256, 48); c.fillStyle = '#f3e2c0'; c.font = 'bold 30px Barlow Condensed, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text.slice(0, 16), 128, 33);
   const t = new THREE.CanvasTexture(cv); const s = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true})); s.scale.set(1.8, .45, 1); s.renderOrder = 999; return s; }
 function makeRemote(id, name, charId, outfit, breed){
