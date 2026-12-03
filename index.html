@@ -166,6 +166,8 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 #chatIn{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:8;width:min(460px,90vw);font:700 18px "Barlow Condensed",sans-serif;padding:10px;border:3px solid var(--ink);border-radius:6px;background:#fff8ea}
 .mpbtn{display:none}.mpon .mpbtn{display:inline-block}
 @media (max-width:560px){.mpGrid{grid-template-columns:1fr}}
+.xpbar i{background:linear-gradient(90deg,#4a8ad8,#9ad0ff)!important;width:0}
+#lvlTxt{min-width:34px}
 </style>
 </head>
 <body>
@@ -189,6 +191,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
   <div class="tag">Para: <b id="money">$0</b> · Çanta: <b id="bag">0</b></div>
   <div class="tag"><span id="weap">Tabanca</span>: <b id="ammo">6 / 6</b></div>
   <div class="barrow"><span>Can</span><div class="hpbar" title="Can"><i id="hp"></i></div></div>
+  <div class="barrow" id="lvlRow"><span id="lvlTxt">⭐ 1</span><div class="hpbar xpbar" title="Deneyim"><i id="xp"></i></div></div>
   <div class="barrow" id="foodRow"><span>Tokluk</span><div class="hpbar foodbar" title="Tokluk (açlık)"><i id="food"></i></div></div>
 </div>
 <button id="mute" class="ghost">Ses: Açık</button>
@@ -568,7 +571,7 @@ function debrisBurst(d, n, power){ const y0 = H(d.x, d.z);
     DEBRIS.push({m, v:new THREE.Vector3(Math.cos(a) * rnd(2, 9) * power, rnd(4, 13) * power, Math.sin(a) * rnd(2, 9) * power), av:new THREE.Vector3(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)), life:TOUCH ? 8 : 20}); }
   for (let i = 0; i < (TOUCH ? 4 : 10); i++) puff(new THREE.Vector3(d.x + rnd(-d.r, d.r) * .6, y0 + rnd(.5, 4), d.z + rnd(-d.r, d.r) * .6)); }
 function damageBuilding(d, dmg){ if (d.down) return; d.hp -= dmg; d.shake = .4; debrisBurst(d, TOUCH ? 2 : 4, .6);
-  if (d.hp <= 0){ d.down = true; d.t = 0; d.cols.forEach(c => c.r = -9); noise(1.4, 400, .9); tone(70, 30, 1.2, 'sawtooth', .25); shake = Math.max(shake, .5); debrisBurst(d, TOUCH ? 10 : 24, 1);
+  if (d.hp <= 0){ d.down = true; d.t = 0; gainXP(3); d.cols.forEach(c => c.r = -9); noise(1.4, 400, .9); tone(70, 30, 1.2, 'sawtooth', .25); shake = Math.max(shake, .5); debrisBurst(d, TOUCH ? 10 : 24, 1);
     const rb = new THREE.Group(); for (let k = 0; k < 9; k++){ const s = rnd(.8, 2.2); add(rb, BOX, pick(d.mats), rnd(-d.r, d.r) * .55, s * .2, rnd(-d.r, d.r) * .55, s, s * .4, s * rnd(.6, 1.4)).rotation.y = rnd(0, 3); }
     rb.position.set(d.x, H(d.x, d.z), d.z); scene.add(rb); d.rubble = rb; toast('Bina yıkıldı!'); for (const n of npcs) if (n.type === 'town' && Math.hypot(n.x - d.x, n.z - d.z) < 60) n.fear = 10; } }
 function blastBuildings(p, radius, power){ for (const d of DEST){ if (d.down) continue; const dist = Math.max(0, Math.hypot(d.x - p.x, d.z - p.z) - d.r * .6); if (dist < radius) damageBuilding(d, power * (1 - dist / radius)); } }
@@ -1229,7 +1232,7 @@ function damageNPC(n, dmg, dir, point, headshot, zone, wkey){
   if (n.type === 'town' || (n.type === 'deputy' && !n.hostile)) crime();
   if (n.type !== 'bandit' && n.type !== 'deputy') n.fear = 10;
   if (n.type === 'bandit' || n.type === 'deputy') n.alert = 20;
-  if (n.hp <= 0){ n.state = 'dead'; n.deadT = 30; startRagdoll(n, dir, ({shotgun:7, rifle:5.5, revolver:3.5, fists:4.5, trample:10, dynamite:13})[wkey] || 4); bleed(point, dir, 14, true);
+  if (n.hp <= 0){ n.state = 'dead'; n.deadT = 30; if (n.type === 'bandit') gainXP(10); startRagdoll(n, dir, ({shotgun:7, rifle:5.5, revolver:3.5, fists:4.5, trample:10, dynamite:13})[wkey] || 4); bleed(point, dir, 14, true);
     n.pool = splatDecal(n.x, n.z, .2, 90); n.poolGrow = 0;
     if (Math.hypot(n.x - S.x, n.z - S.z) < 14) screenSplat();
     if (n.type === 'bandit'){ const r = n.boss ? 100 : 10; P.money += r; toast(n.boss ? 'Kara Kemal düştü! +$' + r : headshot ? 'Kafadan! +$' + r : 'Haydut indirildi +$' + r); }
@@ -1558,7 +1561,7 @@ function endCombat(win){
   $('doneTitle').textContent = win ? 'Görev tamamlandı' : 'Görev başarısız';
   $('finalTime').textContent = win ? fmt(CM.t) : '—';
   let info;
-  if (win){ P.money += d.reward; const nb = !mBest[d.id] || CM.t < mBest[d.id]; if (nb){ mBest[d.id] = CM.t; try { localStorage.setItem('dortnala_missions', JSON.stringify(mBest)); } catch(e){} }
+  if (win){ P.money += d.reward; gainXP(40 + Math.round(d.reward / 2)); const nb = !mBest[d.id] || CM.t < mBest[d.id]; if (nb){ mBest[d.id] = CM.t; try { localStorage.setItem('dortnala_missions', JSON.stringify(mBest)); } catch(e){} }
     info = d.name + ': ödülün $' + d.reward + '.' + (nb ? ' Yeni rekor!' : ''); sfx.win(); }
   else info = d.name + ': bu sefer olmadı. Tekrar dene!';
   $('finalInfo').textContent = info; updateHealthHud();
@@ -1598,7 +1601,7 @@ function applyChar(c){
     o.hair.visible = !!c.hair; o.beard.visible = !!c.beard; o.must.visible = !!c.mustache || !!c.beard; o.mask.visible = !!c.mask; o.scarf.visible = !c.mask;
     o.vest.forEach(m => m.visible = !!c.vest); o.coat.forEach(m => m.visible = !!c.coat); }
   const sc = c.scale || 1; for (const r of playerRigs) r.root.scale.setScalar(sc); RIDER_Y = 1.2 + .95 * (1 - sc) * .9;
-  P.maxHp = c.hp + (P.armor ? 25 : 0); P.hp = Math.min(P.hp, P.maxHp); if (!S.run) P.hp = P.maxHp; try { localStorage.setItem('dortnala_char', c.id); } catch(e){}
+  P.maxHp = c.hp + (P.armor ? 25 : 0) + (lvlOf(SV.xp).l - 1) * 5; P.hp = Math.min(P.hp, P.maxHp); if (!S.run) P.hp = P.maxHp; try { localStorage.setItem('dortnala_char', c.id); } catch(e){}
   if (typeof updateHealthHud === 'function') updateHealthHud();
 }
 // ---------- on foot ----------
@@ -1830,7 +1833,7 @@ function animalHits(a){ const f = a.face, fx = -Math.sin(f), fz = -Math.cos(f), 
           [a.x + fx * (sp.L * .5 + sp.head) * s, a.y + by + (sp.neck || 0) * s, a.z + fz * (sp.L * .5 + sp.head) * s, sp.head * 1.1 * s, true]]; }
 function damageAnimal(a, dmg, dir, p){
   if (a.dead) return; a.hp -= dmg; bleed(p, dir, Math.min(14, 3 + dmg / 6));
-  if (a.hp <= 0){ a.dead = true; a.deadT = 0; tone(a.sp.L > 1.5 ? 180 : 600, a.sp.L > 1.5 ? 70 : 300, .35, 'sawtooth', .05); bleed(p, dir, 8); toast(a.sp.name + ' vuruldu, yanına git: G ile avla'); if (CM.active) checkCombat(); return; }
+  if (a.hp <= 0){ a.dead = true; a.deadT = 0; gainXP(a.sp.kind === 'predator' ? 8 : 4); tone(a.sp.L > 1.5 ? 180 : 600, a.sp.L > 1.5 ? 70 : 300, .35, 'sawtooth', .05); bleed(p, dir, 8); toast(a.sp.name + ' vuruldu, yanına git: G ile avla'); if (CM.active) checkCombat(); return; }
   if (a.sp.kind === 'prey') a.fleeT = 9; else a.angry = 25;
   tone(a.sp.L > 1.5 ? 140 : 700, a.sp.L > 1.5 ? 90 : 500, .2, 'sawtooth', .04);
 }
@@ -1917,7 +1920,7 @@ function berryBush(x, z){ const g = new THREE.Group(); g.position.set(x, H(x, z)
   for (let i = 0; i < nb; i++){ const c = findSpot('geyik', 100); if (c) berryBush(c.x, c.z); }
   campfire(-12, 26, false); }
 const RAW = 'Çiğ et', COOKED = 'Pişmiş et', BERRYF = 'Yabani meyve';
-function cookMeat(){ const n = P.inv[RAW] || 0; if (!n) return; P.inv[RAW] = 0; P.inv[COOKED] = (P.inv[COOKED] || 0) + n; tone(220, 180, .4, 'triangle', .05); noise(.6, 2000, .08); toast(n + ' parça et pişti, çantada (Y ile ye)'); updateHealthHud(); }
+function cookMeat(){ const n = P.inv[RAW] || 0; if (!n) return; gainXP(2 * n); P.inv[RAW] = 0; P.inv[COOKED] = (P.inv[COOKED] || 0) + n; tone(220, 180, .4, 'triangle', .05); noise(.6, 2000, .08); toast(n + ' parça et pişti, çantada (Y ile ye)'); updateHealthHud(); }
 function wagonDialog(w){
   const ch = [
     {t:'Fasulye tabağı, hemen ye — $3', dis:P.money < 3, fn:() => wagonEat(w, 3, 40, 25, 'Fasulye')},
@@ -1954,7 +1957,7 @@ function eatTargets(){
   for (const w of WAGONS) if (Math.hypot(w.x - S.x, w.z - S.z) < 3.6) return {label:w.name + ' ile konuş (yemek)', fn:() => wagonDialog(w)};
   for (const a of animals) if (a.dead && !a.looted && Math.hypot(a.x - S.x, a.z - S.z) < 2.2 + a.sp.L * .5) return {label:a.sp.name + ' avla (et + post)', fn:() => {
     a.looted = true; P.inv[RAW] = (P.inv[RAW] || 0) + a.sp.meat; P.inv['Post'] = (P.inv['Post'] || 0) + 1; P.pelts = (P.pelts || 0) + a.sp.pelt; a.rig.body.scale.y = .6;
-    bleed(new THREE.Vector3(a.x, a.y + .4, a.z), new THREE.Vector3(0, 0, 0), 4); noise(.3, 1200, .15); toast(a.sp.meat + ' parça çiğ et ve post aldın. Eti ateşte pişir, postu bakkala sat'); updateHealthHud(); }};
+    bleed(new THREE.Vector3(a.x, a.y + .4, a.z), new THREE.Vector3(0, 0, 0), 4); noise(.3, 1200, .15); toast(a.sp.meat + ' parça çiğ et ve post aldın. Eti ateşte pişir, postu bakkala sat'); gainXP(3); updateHealthHud(); }};
   for (const f of FIRES) if (Math.hypot(f.x - S.x, f.z - S.z) < 2.4){
     if (P.inv[RAW] > 0) return {label:'Çiğ eti pişir (' + P.inv[RAW] + ')', fn:cookMeat};
     return {label:f.rest > 0 ? 'Ateş başında dinlendin' : 'Ateş başında ısın ve dinlen', fn:() => { if (f.rest > 0) return; f.rest = 25; P.hp = Math.min(P.maxHp, P.hp + 25); S.stam = 1; toast('Isındın, dinlendin (+25 can)'); updateHealthHud(); }}; }
@@ -2033,7 +2036,7 @@ function placeOnTable(st, kind){ const m = itemMesh(kind); const dx = st.x - st.
 const MENU = [
   {k:'bira', t:'Soğuk bira', price:1, food:4, hp:4, drunk:.3}, {k:'viski', t:'Viski', price:3, food:0, hp:6, drunk:.6}, {k:'kahve', t:'Sıcak kahve (nefes dolar, ayıltır)', price:1, food:2, hp:2, drunk:-.6, stam:true},
   {k:'yahni', t:'Sıcak yahni', price:6, food:60, hp:40}, {k:'biftek', t:'Biftek ve fasulye', price:8, food:80, hp:60}, {k:'turta', t:'Elmalı turta', price:4, food:35, hp:25}];
-let DRUNK = 0; var gainXP = null;
+let DRUNK = 0;
 function seatNear(){ let best = null, bd = 1.3; for (const s of SAL.seats){ if (s.taken) continue; const d = Math.hypot(S.x - s.x, S.z - s.z); if (d < bd){ bd = d; best = s; } } return best; }
 function sitDown(st){ P.seat = st; st.taken = 'me'; F.vx = F.vz = 0; S.x = st.x; S.z = st.z; F.face = st.face; S.yaw = st.face + Math.PI * .15; toast('Oturdun. G: garsonu çağır · kalkmak için yürü'); }
 function standUp(){ const st = P.seat; if (!st) return; st.taken = null; P.seat = null; S.x = st.x + st.side * .7; S.z = st.z + .9; walker.root.position.y = 0; }
@@ -2051,7 +2054,7 @@ function order(m, free){ const w = SAL.waiter; if (!free){ if (P.money < m.price
   w.state = 'toBar'; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:SAL.sh.ix + rnd(-2, 2), z:IZ - SAL.sh.hd + 3.6}]; w.t = 0; }
 function serve(){ const w = SAL.waiter, m = w.order, st = w.seat; if (!m || !st) return; placeOnTable(st, m.k); w.order = null; if (w.tray){ w.rig.arms[0].hand.remove(w.tray); w.tray = null; }
   if (st.taken === 'me'){ P.food = Math.min(100, P.food + m.food); P.hp = Math.min(P.maxHp, P.hp + m.hp); if (m.stam) S.stam = 1; DRUNK = Math.max(0, Math.min(2.5, DRUNK + (m.drunk || 0))); P.sip = m.k === 'bira' || m.k === 'viski' || m.k === 'kahve' ? 14 : 10; P.sipKind = m.k; updateHealthHud();
-    toast(m.drunk > 0 ? 'Afiyet olsun! 🍺' : m.food >= 35 ? 'Afiyet olsun! 🍲' : 'Buyurun ' + SIRNAME()); gainXP && gainXP(2); }
+    toast(m.drunk > 0 ? 'Afiyet olsun! 🍺' : m.food >= 35 ? 'Afiyet olsun! 🍲' : 'Buyurun ' + SIRNAME()); gainXP(2); }
   w.state = 'back'; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:SAL.sh.ix + 3, z:IZ - SAL.sh.hd + 3.8}]; }
 function updateSaloon(dt, T){
   const sh = SAL.sh; if (!sh) return; const inSal = S.inside === sh;
@@ -2116,7 +2119,7 @@ function shopDialog(sh){
   if (sh.id === 'bakkal' && P.inv['Post'] > 0) items.unshift({t:'Avladığım postları sat (' + P.inv['Post'] + ' post) — +$' + P.pelts, fn:() => { P.money += P.pelts; toast('Postları sattın: +$' + P.pelts); P.pelts = 0; P.inv['Post'] = 0; tone(1300, 1700, .15, 'square', .05); updateHealthHud(); shopDialog(sh); }});
   openDialog(sh.keeperName, sh.greet + ' (Paran: $' + P.money + ')', [...items, bye]);
 }
-function buy(sh, it){
+function buy(sh, it){ saveSoon();
   if (P.money < it.price) return;
   P.money -= it.price; tone(1300, 1300, .08, 'square', .05); tone(1700, 1700, .1, 'square', .05, .08);
   if (it.now && it.heal){ P.hp = Math.min(P.maxHp, P.hp + it.heal); P.food = Math.min(100, P.food + 70); toast('Afiyet olsun! Karnın doydu, +' + it.heal + ' can'); }
@@ -2175,7 +2178,7 @@ function begin(mission){
   if (S.inside) S.inside = null; if (DLG.open) closeDialog();
   if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; }
   if (CM.active){ CM.active = false; } clearMissionEnemies(); $('missions').classList.add('hidden');
-  P.food = 100; hungerWarn = 2; CREATIVE = false; document.body.classList.remove('creative'); W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
+  if (CREATIVE){ CREATIVE = false; loadGame(); } P.food = 100; hungerWarn = 2; document.body.classList.remove('creative'); for (const k in STOCK0) W.stock[k] = Math.max(STOCK0[k], W.stock[k] || 0); W.ammo = WEAPONS.map(w => w.mag); updateLevelHud();
   ac(); S.run = true; S.mission = mission; S.t = 0; S.stam = 1;
   $('start').classList.add('hidden'); $('done').classList.add('hidden');
   if (mission){ setStage(0); toast('Hadi, yola!'); $('compass').classList.remove('hidden'); }
@@ -2321,6 +2324,20 @@ function updateMP(dt, T){
     p.tag.visible = !hide; p.tag.position.set(p.x, p.y + (s.f ? (s.se >= 0 ? 1.9 : 2.3) : 3.5), p.z); }
 }
 
+// ---------- levels & save game ----------
+const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
+function lvlOf(xp){ let l = 1, need = 100; while (xp >= need){ xp -= need; l++; need = 100 + (l - 1) * 60; } return {l, cur:xp, need}; }
+let LEVEL = 1;
+function updateLevelHud(){ const L = lvlOf(SV.xp); LEVEL = L.l; const t = $('lvlTxt'), x = $('xp'); if (t) t.textContent = '⭐ ' + L.l; if (x) x.style.width = (L.cur / L.need * 100) + '%'; }
+function gainXP(n){ if (CREATIVE || !(n > 0)) return; const before = lvlOf(SV.xp).l; SV.xp += n; const L = lvlOf(SV.xp);
+  if (L.l > before){ toast('⭐ Seviye ' + L.l + '! En yüksek can +5'); [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .18, 'triangle', .07, i * .12)); applyChar(CH); P.hp = P.maxHp; updateHealthHud(); }
+  updateLevelHud(); saveSoon(); }
+function saveGame(){ if (CREATIVE) return; try { localStorage.setItem('dortnala_save', JSON.stringify({money:P.money, xp:SV.xp, inv:P.inv, stock:W.stock, pelts:P.pelts, armor:P.armor, houses:SV.houses, horse:SV.horse, horses:SV.horses, outfit:SV.outfit, camp:SV.camp, wagon:SV.wagon, res:SV.res})); } catch(e){} }
+let saveT = 0; function saveSoon(){ saveT = Math.min(saveT || 2, 2); }
+function loadGame(){ let d = null; try { d = JSON.parse(localStorage.getItem('dortnala_save')); } catch(e){} if (!d) return false;
+  P.money = d.money ?? 20; SV.xp = d.xp || 0; P.inv = d.inv || {}; W.stock = Object.assign({}, STOCK0, d.stock || {}); P.pelts = d.pelts || 0; P.armor = !!d.armor;
+  Object.assign(SV, {houses:d.houses || {}, horse:d.horse || 'doru', horses:d.horses || ['doru'], outfit:d.outfit || null, camp:d.camp || {}, wagon:!!d.wagon, res:d.res || {}}); updateLevelHud(); return true; }
+function updateSave(dt){ if (saveT > 0){ saveT -= dt; if (saveT <= 0) saveGame(); } SV.auto = (SV.auto || 0) + dt; if (SV.auto > 20){ SV.auto = 0; if (S.run) saveGame(); } }
 // ---------- day / night cycle ----------
 let DAYT = .29; const DAYLEN = 960, _tc = new THREE.Color(), _mdir = new THREE.Vector3();
 const sstep = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -2365,7 +2382,7 @@ function closeSettings(){ SETOPEN = false; $('settings').classList.add('hidden')
 $('setBtn').onclick = openSettings; $('setOpen').onclick = openSettings; $('setClose').onclick = closeSettings;
 addEventListener('keydown', e => { if (e.code === 'KeyP'){ SETOPEN ? closeSettings() : openSettings(); } else if (e.code === 'Escape' && SETOPEN) closeSettings(); });
 document.body.classList.toggle('nohud', !SET.hud);
-applyChar(CH); renderPickers();
+loadGame(); applyChar(CH); renderPickers(); updateLevelHud();
 $('play').onclick = () => begin(true); $('again').onclick = () => { if (lastMission >= 0) startCombat(lastMission); else begin(true); };
 $('combat').onclick = () => { renderMissionList(); $('start').classList.add('hidden'); $('done').classList.add('hidden'); $('missions').classList.remove('hidden'); };
 $('combat2').onclick = $('combat').onclick; $('mback').onclick = () => { $('missions').classList.add('hidden'); $('start').classList.remove('hidden'); };
@@ -2539,7 +2556,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -2612,7 +2629,7 @@ function updateAimPose(T){
   else { L.sh.rotation.set(.12, 0, .14); L.el.rotation.x = .35; }
 }
 function finish(){
-  lastMission = -1; $('doneTitle').textContent = 'Bütün posta teslim edildi';
+  lastMission = -1; $('doneTitle').textContent = 'Bütün posta teslim edildi'; gainXP(30); P.money += 15; updateHealthHud();
   S.mission = false; beam.visible = ring.visible = false; sfx.win(); sfx.neigh();
   const nb = best === null || S.t < best; if (nb){ best = S.t; try { localStorage.setItem('dortnala_best', best); } catch(e){} }
   $('best').textContent = fmt(best); $('finalTime').textContent = fmt(S.t);
