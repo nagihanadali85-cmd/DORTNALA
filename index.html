@@ -168,6 +168,8 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 @media (max-width:560px){.mpGrid{grid-template-columns:1fr}}
 .xpbar i{background:linear-gradient(90deg,#4a8ad8,#9ad0ff)!important;width:0}
 #lvlTxt{min-width:34px}
+.campInv{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.campInv .res{border:2px solid var(--ink);border-radius:5px;padding:2px 8px;background:rgba(255,255,255,.4);font-size:16px}
+.campPick{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.campPick button[disabled]{opacity:.5}
 </style>
 </head>
 <body>
@@ -202,7 +204,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 <button class="touch tbtn soft" id="jumpBtn">Zıpla</button>
 <button class="touch tbtn soft" id="gallopBtn">Dörtnala</button>
 <button class="touch tbtn soft" id="downBtn">Alçal</button>
-<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="chatBtn" class="mpbtn">Sohbet</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button></div>
+<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="chatBtn" class="mpbtn">Sohbet</button><button id="campBtn">Kamp</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button></div>
 <div id="rotHint">Daha rahat oynamak için telefonu yan çevir.<br><button id="rotClose" class="ghost">Tamam</button></div>
 
 <div class="panel" id="start">
@@ -220,6 +222,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
       <span>Tab / Q</span><span>Silah menüsü: 50 silah</span>
       <span>1 – 7</span><span>Silah türü: yakın dövüş, tabanca, tüfek, pompalı, ağır, yay, fırlatmalı (tekrar basınca sıradaki)</span>
       <span>Çok oyunculu</span><span>Başlangıçta "Çok oyunculu": oda kur ya da kodla katıl. T: sohbet</span>
+      <span>K</span><span>Kamp menüsü: topladığın odun, taş, post ve kumaşla çadır, ateş, sandık kur. G ile ağaçtan odun, kayadan taş topla</span>
       <span>Yaratıcı</span><span>B: bir şey koy, Z: geri al, U: uç (Boşluk yüksel, C alçal)</span>
       <span>R</span><span>Şarjör doldur</span>
       <span>V / H</span><span>Attan in ya da bin / ıslık çalıp atı çağır</span>
@@ -266,6 +269,10 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
   <p id="mpStatus" class="mpStatus"></p>
   <p class="snote">Herkes aynı haritada oynar (ev sahibinin haritası). Ev sahibi oyundan çıkarsa oda kapanır.</p>
   <div class="row"><button id="mpLeaveBtn" class="ghost">Odadan çık</button><button id="mpBack" class="ghost">Geri</button></div></div></div>
+<div class="panel hidden" id="campPanel"><div class="card"><p style="letter-spacing:.2em;font-weight:700">— KAMPIN —</p><h1>Kamp kur</h1>
+  <p>Ağaçlardan odun, kayalardan taş topla (G). Post için avlan, kumaşı bakkaldan al. Seçtiğin şey önüne kurulur.</p>
+  <div id="campInv" class="campInv"></div><div id="campList" class="pick campPick"></div>
+  <div class="row"><button id="campUndo" class="ghost">Son kurduğunu sök</button><button id="campClose">Kapat</button></div></div></div>
 <div class="panel hidden" id="missions">
   <div class="card">
     <p style="letter-spacing:.2em;font-weight:700">— ARANIYOR —</p>
@@ -454,7 +461,16 @@ for (let i = 0; i < (KIND === 'col' || KIND === 'kanyon' ? 22 : 0); i++){
 }
 // cacti, rocks, dead bushes
 const cactM = M(0x4f7a3a), rockM = M(MAP.rock, {flatShading:true}), bushM = M(MAP.bush), pineM = M(0x2a4a30), snowM = M(0xf4f8fb);
-function cactus(x, z, s){
+// ---------- gathering & building your own camp ----------
+const RES = [], RGRID = new Map();
+function addRes(x, z, kind){ const r = {x, z, kind, left:3, t:0}; RES.push(r); const k = Math.floor(x / 8) * 100003 + Math.floor(z / 8); let a = RGRID.get(k); if (!a){ a = []; RGRID.set(k, a); } a.push(r); }
+function resNear(x, z){ let best = null, bd = 2.6; for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++){ const a = RGRID.get((Math.floor(x / 8) + gx) * 100003 + Math.floor(z / 8) + gz); if (!a) continue; for (const r of a){ if (r.left <= 0) continue; const d = Math.hypot(r.x - x, r.z - z); if (d < bd){ bd = d; best = r; } } } return best; }
+function harvest(r){ const tool = WEAPONS[W.cur].key, wood = r.kind === 'wood', n = (wood ? (tool === 'axe' ? 4 : 2) : (tool === 'hammer' || tool === 'mace' ? 4 : 2)), key = wood ? 'Odun' : 'Taş';
+  W.punchT = .35; P.inv[key] = (P.inv[key] || 0) + n; r.left--; if (r.left <= 0) r.t = 180;
+  noise(.12, wood ? 900 : 2400, .35); tone(wood ? 160 : 300, wood ? 90 : 200, .08, 'square', .06); toast('+' + n + ' ' + key + (wood && tool !== 'axe' ? ' (balta ile daha çok)' : !wood && tool !== 'hammer' ? ' (çekiç ile daha çok)' : '')); gainXP(1); updateHealthHud(); saveSoon(); }
+function updateRes(dt){ for (const r of RES) if (r.left <= 0){ r.t -= dt; if (r.t <= 0) r.left = 3; } }
+
+function cactus(x, z, s){ addRes(x, z, 'wood');
   const g = new THREE.Group(); add(g, CYL, cactM, 0, 2 * s, 0, .3 * s, 4 * s, .3 * s); add(g, SPH, cactM, 0, 4 * s, 0, .3 * s);
   for (const d of [-1, 1]) if (Math.random() < .8){ const hgt = rnd(1.4, 2.4) * s; add(g, CYL, cactM, d * .55 * s, hgt, 0, .2 * s, .2 * s, .2 * s).scale.set(.2 * s, .9 * s, .2 * s);
     const arm = add(g, CYL, cactM, d * .75 * s, hgt + .9 * s, 0, .2 * s, 1.6 * s, .2 * s); add(g, SPH, cactM, d * .75 * s, hgt + 1.7 * s, 0, .2 * s);
@@ -462,19 +478,19 @@ function cactus(x, z, s){
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .6 * s);
 }
 function near(x, z, r){ if (Math.hypot(x - TOWN.x, z - TOWN.z) < 70) return true; for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < r) return true; for (const p of HAMLETS) if (Math.hypot(x - p.x, z - p.z) < r + 12) return true; return Math.abs(z + (x * .1) - 60) < 6 && false; }
-function pine(x, z, s){ const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1 * s, 0, .25 * s, 2 * s, .25 * s);
+function pine(x, z, s){ addRes(x, z, 'wood'); const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1 * s, 0, .25 * s, 2 * s, .25 * s);
   for (let k = 0; k < 3; k++){ add(g, new THREE.ConeGeometry((2.2 - k * .55) * s, 2.6 * s, 9), pineM, 0, (2.4 + k * 1.5) * s, 0, 1); if (KIND === 'kar' || SET.time === 'kis') add(g, new THREE.ConeGeometry((1.5 - k * .4) * s, 1.0 * s, 9), snowM, 0, (3.3 + k * 1.5) * s, 0, 1); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .5 * s); }
 const woodBk = M(0x4a3020);
-function cypress(x, z, s){ const g = new THREE.Group(); add(g, new THREE.CylinderGeometry(.35 * s, 1.1 * s, 2.2 * s, 9), woodBk, 0, 1.1 * s, 0, 1); add(g, CYL, woodBk, 0, 5 * s, 0, .35 * s, 7 * s, .35 * s);
+function cypress(x, z, s){ addRes(x, z, 'wood'); const g = new THREE.Group(); add(g, new THREE.CylinderGeometry(.35 * s, 1.1 * s, 2.2 * s, 9), woodBk, 0, 1.1 * s, 0, 1); add(g, CYL, woodBk, 0, 5 * s, 0, .35 * s, 7 * s, .35 * s);
   for (let k = 0; k < 4; k++){ const a = rnd(0, 6.28), r = rnd(.6, 2) * s; add(g, SPH, cypM, Math.cos(a) * r, (7 + k * 1.1) * s, Math.sin(a) * r, rnd(1.6, 2.6) * s, .7 * s, rnd(1.6, 2.6) * s); }
   for (let k = 0; k < 5; k++){ const a = rnd(0, 6.28), r = rnd(1, 2.4) * s; add(g, BOX, mossM, Math.cos(a) * r, 5.6 * s, Math.sin(a) * r, .12, rnd(1.2, 2.4) * s, .12, false); }
   g.position.set(x, H(x, z) - .2, z); scene.add(g); col(x, z, .9 * s); }
 const cypM = M(0x3a4a26), mossM = M(0x7a8a6a), reedM = M(0x8a8a4a);
 const LEAFG = new THREE.IcosahedronGeometry(1, 1);
 const leafMs = [M(0x3e6a26), M(0x4e7a2e), M(0x5e7a28), M(0x8a7a22), M(0xa8541a)];
-function deadTree(x, z, s){ const g = new THREE.Group(), bm = M(0x8a7a66); add(g, CYL, bm, 0, 1.8 * s, 0, .2 * s, 3.6 * s, .2 * s); for (let k = 0; k < 4; k++){ const b = add(g, CYL, bm, 0, (2.4 + k * .5) * s, 0, .07 * s, 1.8 * s, .07 * s); b.rotation.z = rnd(-1.1, 1.1); b.rotation.y = rnd(0, 6); b.position.x = Math.sin(b.rotation.z) * -.8 * s; } g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .3 * s); }
-function oak(x, z, s){ const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1.6 * s, 0, .3 * s, 3.2 * s, .3 * s); const lm = leafMs[Math.random() < .8 ? Math.floor(rnd(0, 3)) : Math.floor(rnd(3, 5))];
+function deadTree(x, z, s){ addRes(x, z, 'wood'); const g = new THREE.Group(), bm = M(0x8a7a66); add(g, CYL, bm, 0, 1.8 * s, 0, .2 * s, 3.6 * s, .2 * s); for (let k = 0; k < 4; k++){ const b = add(g, CYL, bm, 0, (2.4 + k * .5) * s, 0, .07 * s, 1.8 * s, .07 * s); b.rotation.z = rnd(-1.1, 1.1); b.rotation.y = rnd(0, 6); b.position.x = Math.sin(b.rotation.z) * -.8 * s; } g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .3 * s); }
+function oak(x, z, s){ addRes(x, z, 'wood'); const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1.6 * s, 0, .3 * s, 3.2 * s, .3 * s); const lm = leafMs[Math.random() < .8 ? Math.floor(rnd(0, 3)) : Math.floor(rnd(3, 5))];
   for (let k = 0; k < 4; k++){ const a = rnd(0, 6.28), r = k ? rnd(.8, 1.6) * s : 0; add(g, LEAFG, lm, Math.cos(a) * r, (4 + rnd(-.3, 1)) * s, Math.sin(a) * r, rnd(1.6, 2.4) * s, rnd(1.3, 1.8) * s, rnd(1.6, 2.4) * s); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .5 * s); }
 const inLake = (x, z) => KIND === 'kar' && Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 6;
@@ -498,7 +514,7 @@ if (KIND === 'kar') for (let i = 0; i < Math.round(200 * LF); i++){ const a = rn
 if (KIND === 'bataklik') for (let i = 0; i < Math.round(900 * LF); i++){ const x = rnd(-690, 690), z = rnd(-690, 690); if (near(x, z, 30)) continue; const h = H(x, z); if (h > .9 || h < -.6) continue;
   for (let k = 0; k < 5; k++){ const r = add(scene, CYL, reedM, x + rnd(-.6, .6), h + .9, z + rnd(-.6, .6), .03, rnd(1.4, 2.2), .03, false); r.rotation.z = rnd(-.2, .2); } }
 for (let i = 0; i < Math.round((KIND === 'bataklik' ? 50 : 220) * LF); i++){ const x = rnd(-700, 700), z = rnd(-700, 700); if (near(x, z, 30) || inLake(x, z) || inWater(x, z)) continue; const s = rnd(1, 4);
-  const r = add(scene, new THREE.DodecahedronGeometry(1, 0), rockM, x, H(x, z) + s * .3, z, s, s * .6, s * rnd(.7, 1.2)); r.rotation.y = rnd(0, 6); col(x, z, s * .9, s < 1.6); }
+  const r = add(scene, new THREE.DodecahedronGeometry(1, 0), rockM, x, H(x, z) + s * .3, z, s, s * .6, s * rnd(.7, 1.2)); r.rotation.y = rnd(0, 6); col(x, z, s * .9, s < 1.6); addRes(x, z, 'stone'); }
 const bushes = [];
 for (let i = 0; i < Math.round(150 * LF); i++){ const x = rnd(-690, 690), z = rnd(-690, 690); const b = add(scene, new THREE.IcosahedronGeometry(1, 0), bushM, x, H(x, z) + .5, z, rnd(.5, .9), .5, rnd(.5, .9)); b.material = bushM; bushes.push(b); }
 // tumbleweeds
@@ -1178,7 +1194,7 @@ function hurtPlayer(d){
 function die(){
   P.dead = true; toast('Vuruldun!'); $('hurt').style.opacity = .9; screenSplat();
   if (CM.active) setTimeout(() => endCombat(false), 1200);
-  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } S.x = -8; S.z = 4; S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
+  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
     for (const n of npcs) if (n.type === 'deputy') n.hostile = false; $('hurt').style.opacity = 0; toast('Kasaba doktoru seni yamadı'); updateHealthHud(); updateWeaponHud(); }, 2200);
 }
 function crime(){ if (CREATIVE) return; P.bounty += 25; P.wantedT = 60; for (const n of npcs) if (n.type === 'deputy' && n.state !== 'dead') n.hostile = true; toast('Aranıyorsun! Ödül: $' + P.bounty); updateHealthHud(); }
@@ -1970,7 +1986,7 @@ const IZ = 3000;
 const SHOPS = [
   {id:'bakkal', name:'Bakkal', keeperName:'Bakkal Rıza', door:{x:18, z:17}, ix:3000, wall:0x6a8a6a,
    greet:'Hoş geldin! Taze ekmek, konserve, kuru et… Ne lazım?',
-   items:[{name:'Konserve fasulye', price:3, food:'Fasulye', heal:30}, {name:'Ekmek', price:2, food:'Ekmek', heal:15}, {name:'Kuru et', price:5, food:'Kuru et', heal:45}, {name:'Havuç (atın için)', price:2, food:'Havuç', horse:true}]},
+   items:[{name:'Konserve fasulye', price:3, food:'Fasulye', heal:30}, {name:'Ekmek', price:2, food:'Ekmek', heal:15}, {name:'Kuru et', price:5, food:'Kuru et', heal:45}, {name:'Havuç (atın için)', price:2, food:'Havuç', horse:true}, {name:'Kumaş (çadır ve bayrak için)', price:3, food:'Kumaş'}]},
   {id:'salon', name:'Salon', keeperName:'Salon sahibi Nermin', door:{x:-30, z:-17}, ix:3100, wall:0x8a3a3a, hw:11, hd:8, ht:5.4,
    greet:'Otur bakalım kovboy. Yahni sıcak, kahve taze.',
    items:[{name:'Sıcak yahni (hemen ye)', price:6, heal:70, now:true}, {name:'Kahve (hemen iç, nefes dolar)', price:2, stam:true, now:true}, {name:'Elmalı turta', price:7, food:'Turta', heal:90}]},
@@ -2154,8 +2170,10 @@ function interactTarget(){
   if (!S.foot) return null;
   for (const sh of SHOPS) if (Math.hypot(S.x - sh.door.x, S.z - sh.door.z) < 3){ const hd = DEST.find(d => Math.hypot(d.x - sh.door.x, d.z - sh.door.z) < 9); if (hd && hd.down) return {label:sh.name + ' yıkılmış, yeniden yapılıyor', fn:() => toast('Bina birkaç dakika içinde yeniden yapılacak')}; return {label:sh.name + '’a gir', fn:() => enterShop(sh)}; }
   if (CM.active && CM.phase === 'free' && Math.hypot(S.x - CM.hx, S.z - CM.hz) < 2.6) return {label:CM.def.hostage.name + '’i çöz ve atına bindir', fn:freeHostage};
+  const ct = campTargets(); if (ct && !ct.label.startsWith('Odun') && !ct.label.startsWith('Taş')) return ct;
   const et = eatTargets(); if (et) return et;
   const n = nearestTalkable(); if (n) return {label:npcName(n) + ' ile konuş', fn:() => npcDialog(n)};
+  if (ct) return ct;
   return null;
 }
 function interact(){ const t = interactTarget(); if (t) t.fn(); else if (!S.foot && S.run) toast('Konuşmak, yemek ya da avlamak için attan in (V)'); }
@@ -2324,6 +2342,66 @@ function updateMP(dt, T){
     p.tag.visible = !hide; p.tag.position.set(p.x, p.y + (s.f ? (s.se >= 0 ? 1.9 : 2.3) : 3.5), p.z); }
 }
 
+const CAMP_ITEMS = [
+  {id:'fire', name:'Kamp ateşi', need:{'Odun':3, 'Taş':2}, lvl:1, desc:'Et pişir, ısın'},
+  {id:'flag', name:'Kamp bayrağı', need:{'Odun':2, 'Kumaş':1}, lvl:1, desc:'Kampın burada'},
+  {id:'fence', name:'Çit', need:{'Odun':4}, lvl:1, desc:'Süs ve engel'},
+  {id:'tent', name:'Çadır', need:{'Odun':6, 'Post':2, 'Kumaş':2}, lvl:2, desc:'Uyu: can dolar, sabah olur, ölünce burada doğarsın'},
+  {id:'chest', name:'Erzak sandığı', need:{'Odun':8}, lvl:2, desc:'Eşyalarını sakla'},
+  {id:'hitch', name:'At bağlama yeri', need:{'Odun':4}, lvl:2, desc:'Atın kampta bekler'},
+  {id:'bench', name:'Avcı tezgâhı', need:{'Odun':6, 'Post':1}, lvl:3, desc:'Postları işle, %50 daha çok para'},
+  {id:'logs', name:'Odun yığını', need:{'Odun':10}, lvl:3, desc:'Kamp ateşinin yanında can daha hızlı dolar'},
+  {id:'tower', name:'Gözetleme kulesi', need:{'Odun':15, 'Taş':4}, lvl:4, desc:'Uzaktan görünen kule'}
+];
+const CAMPOBJ = []; let CAMPOPEN = false;
+function campList(){ return SV.camp[KIND] || (SV.camp[KIND] = []); }
+function buildCampItem(it){ const {x, z, rot, id} = it, y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; const c0 = colliders.length, wd = M(0x7a5232), dk = M(0x3a2414), cv = M(0xe8dcc0, {side:THREE.DoubleSide});
+  let fire = null;
+  if (id === 'fire'){ fire = campfire(x, z, true); }
+  else if (id === 'flag'){ add(g, CYL, dk, 0, 2.2, 0, .06, 4.4, .06); const fl = add(g, BOX, M(0xa8321e, {side:THREE.DoubleSide}), .6, 3.9, 0, 1.2, .7, .03); add(g, BOX, M(0xf3e2c0), .6, 3.9, .02, .5, .3, .01, false); g.userData.flag = fl; }
+  else if (id === 'fence'){ for (let k = -2; k <= 2; k++) add(g, CYL, dk, k * 1.2, .55, 0, .07, 1.1, .07); for (const yy of [.45, .9]) add(g, BOX, wd, 0, yy, 0, 5, .1, .06); colBox(x, z, 5, .4, rot); }
+  else if (id === 'tent'){ const tg = new THREE.CylinderGeometry(1.6, 1.6, 3.4, 3, 1, true); tg.rotateZ(Math.PI / 2); tg.rotateX(Math.PI / 2); const t = add(g, tg, cv, 0, .8, 0, 1, 1, 1); t.rotation.x = Math.PI / 2; t.rotation.z = Math.PI / 2;
+    add(g, BOX, M(0x8a1a12), 0, .02, -1.75, 1, .02, .4, false); for (const s of [-1, 1]) add(g, CYL, dk, 0, 1.1, s * 1.7, .04, 2.3, .04); add(g, BOX, M(0x5a4a3a), 0, .05, 0, 2, .1, 3, false); colBox(x, z, 2.8, 3.4, rot); }
+  else if (id === 'chest'){ add(g, BOX, wd, 0, .4, 0, 1.2, .8, .7); add(g, BOX, dk, 0, .82, 0, 1.25, .1, .75); add(g, BOX, M(0xd9b24a, {metalness:.7}), 0, .55, -.36, .15, .15, .04); colBox(x, z, 1.3, .8, rot); }
+  else if (id === 'hitch'){ for (const s of [-1, 1]) add(g, CYL, dk, s * 1.2, .6, 0, .08, 1.2, .08); add(g, CYL, wd, 0, 1.1, 0, .06, 2.6, .06).rotation.z = Math.PI / 2; add(g, CYL, M(0x6a6a6a), 1.6, .3, .5, .35, .6, .35); }
+  else if (id === 'bench'){ add(g, BOX, wd, 0, .9, 0, 2.2, .1, 1); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(g, BOX, dk, a * .95, .45, b * .4, .1, .9, .1); add(g, BOX, M(0x8a6a40), -.3, 1.0, 0, 1, .06, .7); add(g, BOX, M(0x9a9a9a, {metalness:.6}), .7, .98, .1, .25, .02, .05); colBox(x, z, 2.2, 1, rot); }
+  else if (id === 'logs'){ for (let k = 0; k < 9; k++){ const l = add(g, CYL, wd, 0, .2 + Math.floor(k / 4) * .38, -.75 + (k % 4) * .5 + Math.floor(k / 4) * .25, .2, 2, .2); l.rotation.z = Math.PI / 2; } colBox(x, z, 2.2, 2, rot); }
+  else if (id === 'tower'){ for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(g, CYL, dk, a * 1.1, 3.5, b * 1.1, .14, 7, .14); add(g, BOX, wd, 0, 6.8, 0, 3, .2, 3); for (const s of [-1, 1]){ add(g, BOX, wd, 0, 7.4, s * 1.45, 3, .9, .1); add(g, BOX, wd, s * 1.45, 7.4, 0, .1, .9, 3); }
+    add(g, new THREE.ConeGeometry(2.3, 1.6, 4), M(0x4a3020), 0, 8.9, 0, 1).rotation.y = Math.PI / 4; for (let k = 0; k < 7; k++) add(g, BOX, wd, 1.2, .5 + k * .9, -1.25, .5, .06, .06); col(x, z, 1.8); }
+  if (id !== 'fire') scene.add(g);
+  const o = {it, g, fire, cols:colliders.slice(c0)}; CAMPOBJ.push(o); return o; }
+function canBuild(def){ if (LEVEL < def.lvl) return false; for (const [k, n] of Object.entries(def.need)) if ((P.inv[k] || 0) < n) return false; return true; }
+function spendRes(need){ for (const [k, n] of Object.entries(need)){ if (k === 'Post' && P.inv['Post'] > 0){ const avg = P.pelts / P.inv['Post']; P.pelts = Math.max(0, Math.round(P.pelts - avg * n)); } P.inv[k] -= n; if (P.inv[k] <= 0) delete P.inv[k]; } }
+function placeCamp(def){ if (CREATIVE){ toast('Kamp yaratıcı modda kurulmaz'); return; } if (!S.foot){ toast('Kamp kurmak için attan in (V)'); return; } if (S.inside){ return; }
+  const f = F.face, x = S.x - Math.sin(f) * 3.5, z = S.z - Math.cos(f) * 3.5;
+  if (near(x, z, 15) || inWater(x, z)){ toast('Burada kamp kurulamaz: kasabadan ve sudan uzak bir yer seç'); return; }
+  if (!canBuild(def)){ toast('Malzemen ya da seviyen yetmiyor'); return; }
+  spendRes(def.need); const it = {id:def.id, x:+x.toFixed(2), z:+z.toFixed(2), rot:+(f + Math.PI).toFixed(3)}; campList().push(it); buildCampItem(it);
+  gainXP(10); saveGame(); updateHealthHud(); tone(500, 800, .15, 'triangle', .07); toast(def.name + ' kuruldu!'); renderCamp(); }
+function removeLastCamp(){ const list = campList(); if (!list.length) return; const it = list.pop(); const o = CAMPOBJ.find(c => c.it === it); if (o){ scene.remove(o.g); if (o.fire){ FIRES.splice(FIRES.indexOf(o.fire), 1); } o.cols.forEach(c => c.r = -9); CAMPOBJ.splice(CAMPOBJ.indexOf(o), 1); }
+  const def = CAMP_ITEMS.find(d => d.id === it.id); if (def) for (const [k, n] of Object.entries(def.need)) P.inv[k] = (P.inv[k] || 0) + Math.floor(n / 2); if (o && o.fire) {} toast(def.name + ' söküldü, malzemenin yarısı geri geldi'); saveGame(); updateHealthHud(); renderCamp(); }
+function renderCamp(){ const inv = ['Odun', 'Taş', 'Post', 'Kumaş'].map(k => `<span class="res"><b>${P.inv[k] || 0}</b> ${k}</span>`).join('');
+  $('campInv').innerHTML = inv + `<span class="res">⭐ Seviye <b>${LEVEL}</b></span>`;
+  $('campList').innerHTML = CAMP_ITEMS.map((d, i) => { const have = campList().filter(c => c.id === d.id).length, ok = canBuild(d), need = Object.entries(d.need).map(([k, n]) => `${n} ${k}`).join(', ');
+    return `<button data-c="${i}" ${ok ? '' : 'disabled'}>${d.name}${have ? ' (' + have + ')' : ''}<small>${LEVEL < d.lvl ? '🔒 Seviye ' + d.lvl + ' · ' : ''}${need}<br>${d.desc}</small></button>`; }).join('');
+  $('campList').querySelectorAll('button').forEach(b => b.onclick = () => { closeCamp(); placeCamp(CAMP_ITEMS[+b.dataset.c]); }); }
+function openCamp(){ if (!S.run) return; CAMPOPEN = true; if (document.pointerLockElement) document.exitPointerLock(); renderCamp(); $('campPanel').classList.remove('hidden'); }
+function closeCamp(){ CAMPOPEN = false; $('campPanel').classList.add('hidden'); }
+function campTargets(){
+  for (const o of CAMPOBJ){ const d = Math.hypot(o.it.x - S.x, o.it.z - S.z);
+    if (o.it.id === 'tent' && d < 3) return {label:'Çadırda uyu', fn:() => { P.hp = P.maxHp; P.food = Math.max(0, P.food - 10); S.stam = 1; if (CYCLE) setDayTime(.27); DRUNK = 0; $('hurt').style.opacity = 0; toast('Güzel bir uyku çektin. Günaydın!'); updateHealthHud(); saveGame(); }};
+    if (o.it.id === 'chest' && d < 2.2) return {label:'Erzak sandığını aç', fn:chestDialog};
+    if (o.it.id === 'bench' && d < 2.4 && P.inv['Post'] > 0) return {label:'Postları işle ve sat (+$' + Math.round(P.pelts * 1.5) + ')', fn:() => { const v = Math.round(P.pelts * 1.5); P.money += v; P.pelts = 0; P.inv['Post'] = 0; delete P.inv['Post']; gainXP(5); toast('Postları işledin: +$' + v); updateHealthHud(); saveGame(); }}; }
+  if (!S.inside){ const r = resNear(S.x, S.z); if (r) return {label:r.kind === 'wood' ? 'Odun topla' : 'Taş topla', fn:() => harvest(r)}; }
+  return null; }
+function chestDialog(){ const box = SV.chest || (SV.chest = {}); const inBag = Object.entries(P.inv).filter(([k, n]) => n > 0), inBox = Object.entries(box).filter(([k, n]) => n > 0);
+  openDialog('Erzak sandığı', 'Sandıkta: ' + (inBox.map(([k, n]) => n + ' ' + k).join(', ') || 'boş') + '. Çantanda: ' + (inBag.map(([k, n]) => n + ' ' + k).join(', ') || 'boş') + '.', [
+    {t:'Çantadakilerin hepsini sandığa koy', dis:!inBag.length, fn:() => { for (const [k, n] of inBag){ box[k] = (box[k] || 0) + n; } P.inv = {}; P.pelts = 0; saveGame(); updateHealthHud(); chestDialog(); }},
+    {t:'Sandıktakilerin hepsini al', dis:!inBox.length, fn:() => { for (const [k, n] of inBox){ P.inv[k] = (P.inv[k] || 0) + n; } SV.chest = {}; saveGame(); updateHealthHud(); chestDialog(); }}, bye]); }
+function campSpawn(){ const t = campList().find(c => c.id === 'tent'); return t ? {x:t.x + 2.5, z:t.z + 2.5} : null; }
+function updateCamp(dt, T){ for (const o of CAMPOBJ){ if (o.g.userData.flag) o.g.userData.flag.rotation.y = Math.sin(T * 2 + o.it.x) * .25; }
+  if (S.run && !P.dead && P.hp < P.maxHp && campList().some(c => c.id === 'logs') && FIRES.some(f => Math.hypot(f.x - S.x, f.z - S.z) < 5)) P.hp = Math.min(P.maxHp, P.hp + dt * 4); }
+
 // ---------- levels & save game ----------
 const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
 function lvlOf(xp){ let l = 1, need = 100; while (xp >= need){ xp -= need; l++; need = 100 + (l - 1) * 60; } return {l, cur:xp, need}; }
@@ -2382,7 +2460,7 @@ function closeSettings(){ SETOPEN = false; $('settings').classList.add('hidden')
 $('setBtn').onclick = openSettings; $('setOpen').onclick = openSettings; $('setClose').onclick = closeSettings;
 addEventListener('keydown', e => { if (e.code === 'KeyP'){ SETOPEN ? closeSettings() : openSettings(); } else if (e.code === 'Escape' && SETOPEN) closeSettings(); });
 document.body.classList.toggle('nohud', !SET.hud);
-loadGame(); applyChar(CH); renderPickers(); updateLevelHud();
+loadGame(); applyChar(CH); renderPickers(); updateLevelHud(); campList().forEach(it => { try { buildCampItem(it); } catch(e){} });
 $('play').onclick = () => begin(true); $('again').onclick = () => { if (lastMission >= 0) startCombat(lastMission); else begin(true); };
 $('combat').onclick = () => { renderMissionList(); $('start').classList.add('hidden'); $('done').classList.add('hidden'); $('missions').classList.remove('hidden'); };
 $('combat2').onclick = $('combat').onclick; $('mback').onclick = () => { $('missions').classList.add('hidden'); $('start').classList.remove('hidden'); };
@@ -2394,6 +2472,7 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space'){
   if (e.code === 'KeyV') toggleMount(); if (e.code === 'KeyH') whistle();
   const dg = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'].indexOf(e.code); if (DLG.open){ if (dg >= 0) chooseDialog(dg); if (e.code === 'Escape') closeDialog(); return; }
   if (e.code === 'Tab' || e.code === 'KeyQ'){ e.preventDefault(); if (S.run) WMOPEN ? closeWeaponMenu() : openWeaponMenu(); return; } if (e.code === 'Escape'){ if (WMOPEN) closeWeaponMenu(); if (BUILDOPEN) closeBuild(); }
+  if (e.code === 'KeyK'){ CAMPOPEN ? closeCamp() : openCamp(); return; } if (e.code === 'Escape' && CAMPOPEN) closeCamp();
   if (e.code === 'KeyB' && CREATIVE){ BUILDOPEN ? closeBuild() : openBuild(); return; } if (e.code === 'KeyZ' && CREATIVE) undoPlace(); if (e.code === 'KeyU' && CREATIVE) toggleFly();
   if (dg >= 0 && dg < 7 && S.run) catCycle(dg);
   if ((e.code === 'KeyT' || e.code === 'Enter') && MP.on && S.run){ e.preventDefault(); openChat(); return; }
@@ -2447,6 +2526,7 @@ $('buildBtn').addEventListener('pointerdown', e => { e.preventDefault(); openBui
 ['pointerdown'].forEach(ev => $('downBtn').addEventListener(ev, e => { e.preventDefault(); flyDown = true; })); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('downBtn').addEventListener(ev, () => flyDown = false));
 ['pointerdown'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = false));
 $('wclose').onclick = closeWeaponMenu; $('bclose').onclick = closeBuild; $('bundo').onclick = () => { undoPlace(); }; $('creative').onclick = startCreative;
+$('campBtn').addEventListener('pointerdown', e => { e.preventDefault(); openCamp(); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
 $('mpOpen').onclick = () => { $('mpName').value = MP.name || CH.name; $('start').classList.add('hidden'); $('mpPanel').classList.remove('hidden'); mpStatus(MP.on ? 'Odadasın: ' + MP.code : ''); };
 $('mpBack').onclick = () => { $('mpPanel').classList.add('hidden'); if (!S.run) $('start').classList.remove('hidden'); };
 $('mpHostBtn').onclick = mpHost; $('mpJoinBtn').onclick = () => mpJoin(); $('mpPlay').onclick = mpStartPlaying; $('mpLeaveBtn').onclick = () => { mpLeave(); mpStatus('Odadan çıktın'); $('mpHostBox').classList.add('hidden'); };
@@ -2474,7 +2554,7 @@ function loop(now){
   const pl = S.run && !P.dead; if (pl !== document.body.classList.contains('playing')) document.body.classList.toggle('playing', pl);
   const tk = !!(S.talk || DLG.open); if (tk !== document.body.classList.contains('talking')) document.body.classList.toggle('talking', tk);
   if (TOUCH){ const ab = $('aimBtn'); if (ab.classList.contains('on') !== !!W.aim) ab.classList.toggle('on', !!W.aim); }
-  if (SETOPEN || WMOPEN || BUILDOPEN){ renderer.render(scene, camera); return; }
+  if (SETOPEN || WMOPEN || BUILDOPEN || CAMPOPEN){ renderer.render(scene, camera); return; }
   if (W.trigger && WEAPONS[W.cur].auto && S.run) fire();
   if (S.run && S.mission) S.t += dt;
 
@@ -2556,7 +2636,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
