@@ -759,13 +759,15 @@ function mosque(x, z, rot, wallC){ const g = new THREE.Group(), wm = M(wallC), d
   for (const s of [-1, 1]) for (const wz of [-1.5, 1.5, 4]){ add(g, BOX, M(0x5a8aa8, {roughness:.25}), s * 5.02, 3.4, wz, .06, 1.8, .9); add(g, SPH, M(0x5a8aa8, {roughness:.25}), s * 5.02, 4.3, wz, .06, .45, .45); }
   const mn = new THREE.Group(); mn.position.set(5.6, 0, -5.6); g.add(mn); add(mn, BOX, stone, 0, .6, 0, 1.6, 1.2, 1.6); add(mn, CYL, wm, 0, 7.5, 0, .55, 13, .55); add(mn, CYL, stone, 0, 10.5, 0, .85, .25, .85); add(mn, CYL, stone, 0, 11.1, 0, .82, .9, .82, false);
   add(mn, CYL, wm, 0, 13.5, 0, .45, 3.8, .45); add(mn, CYL, stone, 0, 14.6, 0, .7, .2, .7); add(mn, new THREE.ConeGeometry(.5, 3.2, 12), dm, 0, 17, 0, 1); add(mn, CYL, gold, 0, 18.8, 0, .05, .6, .05); add(mn, new THREE.TorusGeometry(.22, .05, 6, 14, Math.PI * 1.4), gold, 0, 19.3, 0, 1).rotation.z = 2.4;
-  const c0 = colliders.length; g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g); col(x, z, 5.5); col(x - Math.sin(rot) * 5, z - Math.cos(rot) * 5, 4.5); col(x + Math.sin(rot) * 4.5, z + Math.cos(rot) * 4.5, 4.5); makeDestructible(g, x, z, 7, 420, c0); }
+  g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g); colBox(x, z, 11.2, 13.2, rot); { const mx = x + 5.6 * Math.cos(rot) - 5.6 * Math.sin(rot), mz = z - 5.6 * Math.sin(rot) - 5.6 * Math.cos(rot); col(mx, mz, 1.1); }
+  const L = (lx, lz) => ({x:x + lx * Math.cos(rot) + lz * Math.sin(rot), z:z - lx * Math.sin(rot) + lz * Math.cos(rot)}); CAMI_AT = {door:L(0, -7.7), exit:L(0, -8.6), face:rot + Math.PI}; }
+var CAMI_AT = null;
 function well(x, z){ for (let k = 0; k < 10; k++){ const a = k / 10 * 6.28; add(scene, BOX, M(0x8a8478, {flatShading:true}), x + Math.cos(a) * 1.1, H(x, z) + .45, z + Math.sin(a) * 1.1, .7, .9, .5).rotation.y = -a; }
   for (const s of [-1, 1]) add(scene, CYL, darkWood, x + s * 1.1, H(x, z) + 1.4, z, .1, 2.8, .1); const rf = add(scene, new THREE.ConeGeometry(1.8, 1.2, 4), M(0x4a3020), x, H(x, z) + 3.2, z, 1); rf.rotation.y = Math.PI / 4; col(x, z, 1.4); }
-if (VSTYLE === 'western'){ mosque(-48, -36, Math.PI / 2, 0xf2ece0); well(10, 0); }
-else if (VSTYLE === 'adobe'){ mosque(-48, -36, Math.PI / 2, 0xdcae80);
+if (VSTYLE === 'western'){ mosque(-48, -36, -Math.PI / 2, 0xf2ece0); well(10, 0); }
+else if (VSTYLE === 'adobe'){ mosque(-48, -36, -Math.PI / 2, 0xdcae80);
   for (let k = 0; k < 10; k++){ const x = rnd(-30, 30), z = (k % 2 ? 1 : -1) * rnd(15.5, 16.5); add(scene, SPH, M(0xb8764a), x, H(x, z) + .4, z, .4, .5, .4); } well(10, 0); }
-else if (VSTYLE === 'log'){ mosque(-48, -36, Math.PI / 2, 0xe8dcc8); for (let k = 0; k < 6; k++){ const x = -40 + k * 14, z = (k % 2 ? 1 : -1) * 30; add(scene, BOX, M(0x6a4428), x, H(x, z) + .5, z, 2.2, 1, 1); col(x, z, 1.2); } }
+else if (VSTYLE === 'log'){ mosque(-48, -36, -Math.PI / 2, 0xe8dcc8); for (let k = 0; k < 6; k++){ const x = -40 + k * 14, z = (k % 2 ? 1 : -1) * 30; add(scene, BOX, M(0x6a4428), x, H(x, z) + .5, z, 2.2, 1, 1); col(x, z, 1.2); } }
 else if (VSTYLE === 'stilt'){ for (let x = -44; x <= 44; x += 1.1) add(scene, BOX, M(0x5a4028), x, H(x, 0) + .12, 0, .9, .1, 4.2, false); for (let k = 0; k < 3; k++){ const x = -20 + k * 22, z = 40; const b = add(scene, BOX, M(0x5a4028), x, H(x, z) + .3, z, 1.2, .4, 4); b.rotation.y = rnd(0, 3); } }
 else if (VSTYLE === 'timber'){ well(10, 0); const g = new THREE.Group(); add(g, BOX, M(0x5a3a22), 0, 2.5, 0, 12, .3, 8); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(g, CYL, darkWood, a * 5.6, 1.2, b * 3.6, .15, 2.6, .15);
   const saw = add(g, CYL, M(0xaaaaaa, {metalness:.8, roughness:.3}), 0, 1.6, 0, 1.3, .05, 1.3); saw.rotation.x = Math.PI / 2; for (let k = 0; k < 6; k++) add(g, CYL, M(0x8a6a40), -4, .35 + (k % 3) * .6, -3 + Math.floor(k / 3) * .7, .3, 6, .3).rotation.z = Math.PI / 2;
@@ -1319,7 +1321,7 @@ function damageNPC(n, dmg, dir, point, headshot, zone, wkey){
   else if (headshot) toast('Kafadan!');
 }
 function fire(){
-  if (!S.run || P.dead || WMOPEN || BUILDOPEN) return;
+  if (!S.run || P.dead || WMOPEN || BUILDOPEN) return; if (S.inside === CAMI){ if (!PRAY.on) toast('Camide silah kullanılmaz'); return; }
   const w = WEAPONS[W.cur];
   if (W.cool > 0 || W.reloading > 0) return;
   if (S.talk) return;
@@ -2220,7 +2222,7 @@ function enterShop(sh){
   S.inside = sh; S.x = sh.ix; S.z = IZ + sh.hd - 1.4; S.y = 0; F.vx = F.vz = 0; F.face = 0; S.yaw = 0; S.pitch = .25;
   camera.position.set(S.x, 2.4, S.z + 3); toast(sh.name); tone(500, 380, .15, 'triangle', .06);
 }
-function exitShop(){ if (P.seat) standUp(); const sh = S.inside; S.inside = null; const zf = sh.door.z > 0 ? -1 : 1; S.x = sh.door.x; S.z = sh.door.z + zf * 1.4; S.y = H(S.x, S.z); F.face = zf > 0 ? Math.PI : 0; S.yaw = F.face; camera.position.set(S.x, S.y + 2.5, S.z - zf * 4); }
+function exitShop(){ if (P.seat) standUp(); const sh = S.inside; S.inside = null; if (sh.exitAt){ S.x = sh.exitAt.exit.x; S.z = sh.exitAt.exit.z; S.y = H(S.x, S.z); F.face = sh.exitAt.face; S.yaw = F.face; camera.position.set(S.x - Math.sin(F.face) * 4, S.y + 2.5, S.z - Math.cos(F.face) * 4); return; } const zf = sh.door.z > 0 ? -1 : 1; S.x = sh.door.x; S.z = sh.door.z + zf * 1.4; S.y = H(S.x, S.z); F.face = zf > 0 ? Math.PI : 0; S.yaw = F.face; camera.position.set(S.x, S.y + 2.5, S.z - zf * 4); }
 function shopDialog(sh){
   const items = sh.items.map(it => ({t:it.name + ' — $' + it.price + (it.armor && P.armor ? ' (alındı)' : ''), dis:P.money < it.price || (it.armor && P.armor), fn:() => buy(sh, it)}));
   if (sh.id === 'bakkal' && P.inv['Post'] > 0) items.unshift({t:'Avladığım postları sat (' + P.inv['Post'] + ' post) — +$' + P.pelts, fn:() => { P.money += P.pelts; toast('Postları sattın: +$' + P.pelts); P.pelts = 0; P.inv['Post'] = 0; tone(1300, 1700, .15, 'square', .05); updateHealthHud(); shopDialog(sh); }});
@@ -2253,6 +2255,7 @@ function nearestTalkable(){ let best = null, bd = 2.8; for (const n of npcs){ if
 function interactTarget(){
   if (!S.run || P.dead || DLG.open) return null;
   if (S.inside === HOME) return homeTargets();
+  if (S.inside === CAMI) return camiTargets();
   if (S.inside){ const sh = S.inside;
     if (P.seat) return SAL.waiter.state === 'idle' ? {label:'Garsonu çağır' + (DRINK.cur && !TOUCH ? '  ·  [B] İç' : ''), fn:callWaiter} : {label:'Garson ilgileniyor…', fn:() => {}};
     if (Math.hypot(S.x - sh.ix, S.z - (IZ + sh.hd - .6)) < 1.6) return {label:'Dışarı çık', fn:exitShop};
@@ -2581,6 +2584,7 @@ function tailorPick(k, wardrobe){ const c = CLOTH[k], owned = SV.owned || (SV.ow
   ch.push({t:'Geri', fn:() => tailorDialog(wardrobe)}); openDialog(wardrobe ? 'Gardırop' : 'Terzi Zehra', c.name + (wardrobe ? ': sahip olduğun renkler' : ' renkleri'), ch); }
 const TAILOR = {x:36, z:-17};
 function shops2Targets(){ const h = houseDoorTarget(); if (h) return h;
+  if (CAMI.built && Math.hypot(S.x - CAMI.door.x, S.z - CAMI.door.z) < 3) return {label:'Camiye gir', fn:() => enterShop(CAMI)};
   if (Math.hypot(S.x - TAILOR.x, S.z - TAILOR.z) < 3) return {label:'Terzi Zehra (kıyafet)', fn:() => tailorDialog(false)};
   if (Math.hypot(S.x - STABLE.vendor.x, S.z - STABLE.vendor.z) < 3) return {label:'At tüccarı Remzi (at ve araba)', fn:stableDialog};
   return wagonTarget(); }
@@ -2784,6 +2788,80 @@ addEventListener('pointermove', e => { if (!PHOTO.on || !PHOTO.drag || e.pointer
 addEventListener('pointerup', e => { if (PHOTO.drag && e.pointerId === PHOTO.drag.id) PHOTO.drag = null; }, true);
 addEventListener('wheel', e => { if (!PHOTO.on) return; PHOTO.dist = Math.max(1.5, Math.min(30, PHOTO.dist * (e.deltaY > 0 ? 1.1 : .9))); const s = $('phDist'); if (s) s.value = PHOTO.dist; e.stopImmediatePropagation(); }, {capture:true, passive:true});
 
+// ---------- mosque interior & prayer ----------
+const CAMI = {id:'cami', name:'Cami — huzur içinde', keeperName:'', door:null, ix:3500, hw:9, hd:8, ht:7.5, home:false, built:false};
+function buildCamiInterior(){ if (!CAMI.built) return; const g = new THREE.Group(); g.position.set(CAMI.ix, 0, IZ); scene.add(g);
+  const wall = M(0xf1ebdc, {roughness:.95}), tile = M(0x2f6a8a, {roughness:.4}), tile2 = M(0xe8f0f4, {roughness:.4}), wood = M(0x6a4428), gold = M(0xd9b24a, {metalness:.8, roughness:.3}), carpet = M(0x8a1e1e, {roughness:1}), line = M(0xd8b860, {roughness:1}), hw = CAMI.hw, hd = CAMI.hd, ht = CAMI.ht;
+  add(g, BOX, M(0xb8ae98), 0, -.1, 0, hw * 2 + .4, .2, hd * 2 + .4);
+  add(g, BOX, carpet, 0, .01, -.6, hw * 2 - .6, .02, hd * 2 - 2.4, false);
+  for (let r = 0; r < 6; r++) add(g, BOX, line, 0, .025, -hd + 1.8 + r * 1.9, hw * 2 - .8, .01, .08, false);   // saf lines
+  for (let c = -7; c <= 7; c++) add(g, BOX, M(0x6a1414), c * 1.15, .022, -.6, .03, .01, hd * 2 - 2.6, false);   // prayer-rug edges
+  for (const s of [-1, 1]){ add(g, BOX, wall, 0, ht / 2, s * hd, hw * 2 + .4, ht, .2); add(g, BOX, wall, s * hw, ht / 2, 0, .2, ht, hd * 2 + .4); }
+  // tiled dado and border
+  for (const s of [-1, 1]){ add(g, BOX, tile, 0, .9, s * (hd - .12), hw * 2, 1.8, .05, false); add(g, BOX, tile, s * (hw - .12), .9, 0, .05, 1.8, hd * 2, false);
+    add(g, BOX, tile2, 0, 1.85, s * (hd - .13), hw * 2, .12, .05, false); add(g, BOX, tile2, s * (hw - .13), 1.85, 0, .05, .12, hd * 2, false); }
+  for (let k = -8; k <= 8; k += 2){ add(g, SPH, tile2, k, .9, -hd + .1, .18, .18, .04, false); add(g, SPH, tile2, k, .9, hd - .1, .18, .18, .04, false); }
+  // dome ceiling
+  add(g, BOX, wall, 0, ht + .1, 0, hw * 2 + .4, .2, hd * 2 + .4); const dm = new THREE.Mesh(new THREE.SphereGeometry(6.5, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0xf6f1e6, {side:THREE.BackSide, roughness:.9})); dm.position.set(0, ht - .2, 0); dm.scale.y = .55; g.add(dm);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(6.4, .12, 6, 40), tile); ring.rotation.x = Math.PI / 2; ring.position.y = ht - .15; g.add(ring);
+  // arched windows with daylight
+  const glass = new THREE.MeshBasicMaterial({color:0xcfe6f4}); for (const s of [-1, 1]) for (const z of [-4.5, 0, 4.5]){ add(g, BOX, glass, s * (hw - .09), 4.2, z, .04, 1.8, .9, false); add(g, SPH, glass, s * (hw - .09), 5.1, z, .04, .45, .45, false); }
+  // mihrab on the qibla wall
+  const mh = new THREE.Group(); mh.position.set(0, 0, -hd + .12); g.add(mh);
+  add(mh, BOX, tile2, 0, 2, 0, 2.6, 4, .12); add(mh, BOX, M(0x2a5a78), 0, 1.6, .05, 1.6, 3.2, .1, false); add(mh, SPH, M(0x2a5a78), 0, 3.2, .05, .8, .8, .1, false);
+  add(mh, BOX, gold, 0, 4.05, .07, 2.7, .1, .05, false); for (const s of [-1, 1]) add(mh, CYL, gold, s * 1.25, 2, .1, .07, 4, .07, false);
+  // minbar to the right of the mihrab
+  const mb = new THREE.Group(); mb.position.set(3.2, 0, -hd + 1.6); g.add(mb);
+  for (let k = 0; k < 6; k++) add(mb, BOX, wood, 0, .2 + k * .3, 1.6 - k * .45, .9, .4 + k * .6, .45); add(mb, BOX, wood, 0, 3.4, -.9, 1, .1, 1); add(mb, new THREE.ConeGeometry(.6, 1.6, 4), M(0x2f6a8a), 0, 4.8, -.9, 1).rotation.y = Math.PI / 4;
+  for (const s of [-1, 1]) add(mb, BOX, wood, s * .48, 1.6, .5, .06, 2.4, 3.2);
+  // kürsü & rahle with a book
+  add(g, BOX, wood, -3.4, .5, -hd + 1.8, 1.2, 1, 1); add(g, BOX, M(0x1a4a2a), -3.4, 1.06, -hd + 1.8, .5, .08, .35, false);
+  // chandelier
+  const ch = new THREE.Group(); ch.position.set(0, 3.6, -.5); g.add(ch); add(ch, CYL, gold, 0, 1.6, 0, .02, 3.2, .02, false);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(2.2, .05, 6, 36), gold); halo.rotation.x = Math.PI / 2; ch.add(halo); const halo2 = halo.clone(); halo2.scale.setScalar(.55); halo2.position.y = .5; ch.add(halo2);
+  const bulb = new THREE.MeshBasicMaterial({color:0xfff2c8}); for (let k = 0; k < 16; k++){ const a = k / 16 * 6.28; add(ch, SPH, bulb, Math.cos(a) * 2.2, .12, Math.sin(a) * 2.2, .07, .1, .07, false); }
+  for (let k = 0; k < 8; k++){ const a = k / 8 * 6.28; add(ch, SPH, bulb, Math.cos(a) * 1.2, .62, Math.sin(a) * 1.2, .06, .09, .06, false); }
+  const l1 = new THREE.PointLight(0xfff0d0, 1.2, 24); l1.position.set(0, 3.8, -.5); g.add(l1); const l2 = new THREE.PointLight(0xdfefff, .6, 20); l2.position.set(0, 5.5, -hd + 2); g.add(l2);
+  // door and shoe rack
+  add(g, BOX, M(0x3a2a1a), 0, 1.5, hd - .05, 1.8, 3, .1); add(g, BOX, wood, -4, .5, hd - .5, 3, 1, .5); for (let k = 0; k < 5; k++) add(g, BOX, M(pick([0x3a2414, 0x2a1a10, 0x5a3a22])), -5.2 + k * .6, .82, hd - .5, .22, .14, .4, false);
+  // a few worshippers sitting peacefully in the rows
+  const looks = [{skin:0xd9a27a, top:M(0xf0ece2), pants:M(0x3a3a3a), boots:M(0x3a2414), bonnet:M(0xf4f4f0)}, {skin:0xc68a62, top:M(0x5a6a4a), pants:M(0x3a2a20), boots:M(0x3a2414), bonnet:M(0xf4f4f0), beardMat:M(0xd8d8d0)}, {skin:0xe0b48f, top:M(0x3a4a6a), pants:M(0x2a2a3a), boots:M(0x3a2414), bonnet:M(0xf4f4f0)}];
+  [[-3.5, -hd + 3.7], [1.8, -hd + 3.7], [-5.6, -hd + 5.6]].forEach(([x, z], i) => { const r = makePerson(looks[i]); r.root.position.set(x, 0, z); g.add(r.root); prayPose(r, 'otur', 1); r.root.position.y = r.body.position.y; r.body.position.y = 0; });
+}
+// prayer poses: blended between targets
+function prayPose(r, k, w){ const P0 = typeof k === 'string' ? PRAYP[k] : k; const L = (o, prop, v) => { o[prop] += (v - o[prop]) * w; };
+  L(r.body.position, 'y', P0.by); L(r.torso.rotation, 'x', P0.tx); L(r.torso.rotation, 'y', 0);
+  r.legs.forEach((l, i) => { L(l.hip.rotation, 'x', P0.hip); L(l.hip.rotation, 'z', (i ? 1 : -1) * (P0.hz || 0)); L(l.knee.rotation, 'x', P0.knee); });
+  r.arms.forEach((a, i) => { const s = i ? 1 : -1; L(a.sh.rotation, 'x', P0.ax); L(a.sh.rotation, 'y', 0); L(a.sh.rotation, 'z', s * P0.az); a.sh.quaternion.setFromEuler(a.sh.rotation); L(a.el.rotation, 'x', P0.ae); });
+  if (r.head){ L(r.head.rotation, 'x', P0.hx || 0); L(r.head.rotation, 'y', P0.hy || 0); } }
+const PRAYP = {
+  ayakta:{by:0, tx:0, hip:0, knee:0, ax:.05, az:.08, ae:.15},
+  tekbir:{by:0, tx:0, hip:0, knee:0, ax:.35, az:.55, ae:2.5, hx:-.05},
+  kiyam:{by:0, tx:0, hip:0, knee:0, ax:.55, az:-.22, ae:1.55, hx:.22},
+  ruku:{by:0, tx:-1.45, hip:-.1, knee:0, ax:1.15, az:.08, ae:0, hx:-.2},
+  secde:{by:-.48, tx:-2.05, hip:.35, knee:-1.92, ax:2.2, az:.25, ae:.35, hx:.35, hz:.08},
+  otur:{by:-.74, tx:.02, hip:1.5, knee:-3.0, ax:.55, az:.05, ae:.75, hx:.25, hz:.06}};
+const PRAYSEQ = (() => { const rekat = [['tekbir', 1.6, 'Allahu Ekber'], ['kiyam', 4.5], ['ruku', 3], ['ayakta', 1.4], ['secde', 3], ['otur', 2], ['secde', 3], ['ayakta', 1.6]];
+  return [...rekat, ...rekat.slice(1, 7), ['otur', 5], ['selamR', 1.8, 'Esselâmü aleyküm ve rahmetullah'], ['selamL', 1.8, 'Esselâmü aleyküm ve rahmetullah'], ['otur', 1.5]]; })();
+const PRAY = {on:false, i:0, t:0, last:-999};
+function prayStart(){ if (PRAY.on || !S.foot) return; PRAY.on = true; PRAY.cur = Object.assign({hx:0, hy:0, hz:0}, PRAYP.ayakta); PRAY.i = 0; PRAY.t = 0; F.vx = F.vz = 0; F.face = 0; S.head = 0; S.yaw = Math.PI * .85; S.pitch = .2; W.aim = false; toast('🤲 Namaza durdun. Hareket edersen namaz biter.'); }
+function prayStop(done){ if (!PRAY.on) return; PRAY.on = false; walker.body.position.y = 0; walker.torso.rotation.x = 0;
+  if (done){ P.hp = P.maxHp; DRUNK = 0; S.stam = 1; updateHealthHud(); const now = performance.now() / 1000; if (now - PRAY.last > 180){ gainXP(5); PRAY.last = now; } toast('Namazını kıldın. İçin huzurla doldu. 🤍'); [392, 523, 659].forEach((f, i) => tone(f, f, .9, 'sine', .025, i * .35)); }
+  else toast('Namaz yarıda kaldı'); }
+function prayUpdate(dt){ if (!PRAY.on) return; if (S.inside !== CAMI || P.dead){ prayStop(false); return; }
+  const mv = (keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.Space) ? 1 : 0; if (mv || Math.hypot(joy.x, joy.y) > .5){ prayStop(false); return; }
+  F.vx = F.vz = 0; F.face = 0; walker.root.rotation.y = 0;
+  const st = PRAYSEQ[PRAY.i]; PRAY.t += dt; if (PRAY.t === dt && st[2]) toast(st[2]);
+  let k = st[0], hy = 0; if (k === 'selamR'){ k = 'otur'; hy = -.85; } else if (k === 'selamL'){ k = 'otur'; hy = .85; }
+  const tg = Object.assign({hx:0, hy:0, hz:0}, PRAYP[k], {hy}), w = Math.min(1, dt * 4); for (const key in tg) PRAY.cur[key] += (tg[key] - PRAY.cur[key]) * w;
+  prayPose(walker, PRAY.cur, 1); walker.root.position.y = S.y;
+  if (PRAY.t >= st[1]){ PRAY.i++; PRAY.t = 0; if (PRAY.i >= PRAYSEQ.length) prayStop(true); } }
+function camiTargets(){ if (S.inside !== CAMI) return null; const lx = S.x - CAMI.ix, lz = S.z - IZ;
+  if (Math.hypot(lx, lz - (CAMI.hd - 1)) < 1.6) return {label:'Dışarı çık', fn:() => { prayStop(false); exitShop(); }};
+  if (!PRAY.on && lz < CAMI.hd - 2.2 && Math.abs(lx) < CAMI.hw - 1) return {label:'Namaz kıl', fn:prayStart};
+  return null; }
+
+if (CAMI_AT){ CAMI.built = true; CAMI.door = CAMI_AT.door; CAMI.exitAt = CAMI_AT; buildCamiInterior(); }
 // ---------- levels & save game ----------
 const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
 function lvlOf(xp){ let l = 1, need = 100; while (xp >= need){ xp -= need; l++; need = 100 + (l - 1) * 60; } return {l, cur:xp, need}; }
@@ -3052,7 +3130,7 @@ function loop(now){
   camera.lookAt(S.x + rx, cy + (W.aim ? .1 : 0), S.z + rz);
   const tf = W.aim ? SET.fov * (WEAPONS[W.cur].zoom || .7) : (innerWidth < innerHeight ? SET.fov + 15 : SET.fov); if (Math.abs(camera.fov - tf) > .1){ camera.fov += (tf - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
   sun.position.set(S.x + SUNDIR.x * 80, S.y + SUNDIR.y * 80 + 20, S.z + SUNDIR.z * 80); sun.target.position.set(S.x, S.y, S.z);
-  updateAimPose(T);
+  updateAimPose(T); prayUpdate(dt);
   if (DEATH.on) deathCam(T);
   renderer.render(scene, camera);
   camShot.copy(camera.position); camera.position.copy(cpos);
