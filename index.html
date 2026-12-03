@@ -228,7 +228,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 <button class="touch tbtn soft" id="jumpBtn">Zıpla</button>
 <button class="touch tbtn soft" id="gallopBtn">Dörtnala</button>
 <button class="touch tbtn soft" id="downBtn">Alçal</button>
-<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="chatBtn" class="mpbtn">Sohbet</button><button id="campBtn">Kamp</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button><button id="photoBtn">📷</button></div>
+<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="chatBtn" class="mpbtn">Sohbet</button><button id="campBtn">Kamp</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button><button id="photoBtn">📷</button><button id="drinkBtn" style="display:none">🍺 İç</button></div>
 <div id="rotHint">Daha rahat oynamak için telefonu yan çevir.<br><button id="rotClose" class="ghost">Tamam</button></div>
 
 <div class="panel" id="start">
@@ -252,6 +252,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
       <span>V / H</span><span>Attan in ya da bin / ıslık çalıp atı çağır</span>
       <span>G</span><span>Konuş, dükkâna gir, satıcıyla alışveriş yap</span>
       <span>Y</span><span>Çantadan yiyecek ye. Tokluk barı boşalırsa canın azalır</span>
+      <span>B</span><span>Salonda otururken içkini yudumla (her yudumda bardak azalır)</span>
       <span>O</span><span>Fotoğraf modu: kamerayı serbestçe gezdir, filtre seç, fotoğraf çek (Boşluk)</span>
       <span>Yemek</span><span>Seyyar aşçılar, salon, bakkal, yabani meyve çalıları ve kamp ateşleri</span>
       <span>Av</span><span>Hayvanı vur, yanına gidip G ile et ve post al. Eti ateşte pişir, postu bakkala sat</span>
@@ -2117,7 +2118,28 @@ const MENU = [
 let DRUNK = 0;
 function seatNear(){ let best = null, bd = 1.3; for (const s of SAL.seats){ if (s.taken) continue; const d = Math.hypot(S.x - s.x, S.z - s.z); if (d < bd){ bd = d; best = s; } } return best; }
 function sitDown(st){ P.seat = st; st.taken = 'me'; F.vx = F.vz = 0; S.x = st.x; S.z = st.z; F.face = st.face; S.yaw = st.face + Math.PI * .15; toast('Oturdun. G: garsonu çağır · kalkmak için yürü'); }
-function standUp(){ const st = P.seat; if (!st) return; st.taken = null; P.seat = null; S.x = st.x + st.side * .7; S.z = st.z + .9; walker.root.position.y = 0; }
+// sip-by-sip drinking: press B / "İç", the glass goes to the mouth and the level drops
+const DRINK = {cur:null, anim:0};
+function setDrinkLevel(d){ const g = d.mesh, L = Math.max(0, d.left), k = d.m.k;
+  if (k === 'bira'){ const beer = g.children[1], foam = g.children[2]; beer.visible = L > .01; beer.scale.y = .2 * Math.max(.02, L); beer.position.y = .01 + .1 * Math.max(.02, L); foam.visible = L > .08; foam.position.y = .02 + .2 * L; foam.scale.y = .02 + .02 * L; }
+  else if (k === 'viski'){ const liq = g.children[1]; liq.visible = L > .01; liq.scale.y = .06 * Math.max(.02, L); liq.position.y = .01 + .03 * Math.max(.02, L); }
+  else { const c = g.children[1]; c.visible = L > .01; c.position.y = .012 + .083 * L; } }
+function drinkSip(){ const d = DRINK.cur; if (!P.seat || !d){ if (P.seat) toast('Önünde içecek yok — G ile garsonu çağır'); return; } if (DRINK.anim > 0) return; if (d.left <= .01){ toast('Bardak boş — G ile bir tane daha söyle'); return; }
+  DRINK.anim = .001; const hand = walker.arms[1].hand; hand.add(d.mesh); d.mesh.position.set(0, -.06, -.05); d.mesh.rotation.set(0, 0, 0); }
+function drinkAnim(dt, T){ const d = DRINK.cur; if (!d || DRINK.anim <= 0) return false; DRINK.anim += dt; const t = DRINK.anim, D = 2.2;
+  const up = t < .55 ? sstep(t / .55) : t < 1.55 ? 1 : 1 - sstep((t - 1.55) / .55), tilt = t < .55 ? 0 : t < 1.55 ? Math.sin(Math.min(1, (t - .55) / .3) * Math.PI / 2) : 1 - sstep((t - 1.55) / .3);
+  const A = walker.arms[1], sh = .35 + up * 1.55, el = .9 + up * 1.15 - tilt * .25; A.sh.rotation.set(sh, 0, -.25 * up); A.sh.quaternion.setFromEuler(A.sh.rotation); A.el.rotation.x = el;
+  walker.head.rotation.x = -tilt * .38; walker.torso.rotation.x = -tilt * .08;
+  d.mesh.rotation.x = -(sh + el) + .05 + tilt * (d.m.k === 'bira' ? 1.25 : 1.4);
+  if (tilt > .6 && !d.gulp){ d.gulp = true; tone(180, 140, .12, 'sine', .05); tone(170, 130, .12, 'sine', .05, .22); tone(160, 120, .12, 'sine', .04, .44); }
+  if (t > 1.0 && t < 1.55) setDrinkLevel(Object.assign({}, d, {left:d.left - (1 / d.sips) * Math.min(1, (t - 1.0) / .55)}));
+  if (t >= D){ DRINK.anim = 0; d.gulp = false; d.left = Math.max(0, d.left - 1 / d.sips); setDrinkLevel(d); scene.add(d.mesh); d.mesh.position.copy(d.home); d.mesh.rotation.set(0, 0, 0);
+    const m = d.m, f = 1 / d.sips; P.food = Math.min(100, P.food + m.food * f); P.hp = Math.min(P.maxHp, P.hp + m.hp * f); if (m.stam) S.stam = Math.min(1, S.stam + f); DRUNK = Math.max(0, Math.min(2.5, DRUNK + (m.drunk || 0) * f)); updateHealthHud();
+    if (m.k === 'bira') tone(320, 260, .15, 'triangle', .03);
+    if (d.left <= .01){ toast(m.k === 'bira' ? 'Bira bitti! Ahh, oh be… 🍺' : m.k === 'viski' ? 'Viski bitti, boğazın yandı! 🥃' : 'Kahve bitti, kendine geldin ☕'); d.item.t = 25; DRINK.cur = null; }
+    else if (Math.random() < .35) toast(m.k === 'bira' ? pick(['Oh be! Buz gibi…', 'Mis gibi bira!', 'Bir yudum daha…']) : m.k === 'viski' ? 'Yakıyor ama iyi geliyor!' : 'Mis gibi kahve kokusu…'); }
+  return true; }
+function standUp(){ const st = P.seat; if (!st) return; if (DRINK.anim > 0){ DRINK.anim = 2.2; drinkAnim(0, 0); } if (DRINK.cur){ DRINK.cur.item.t = 20; DRINK.cur = null; } st.taken = null; P.seat = null; S.x = st.x + st.side * .7; S.z = st.z + .9; walker.root.position.y = 0; }
 const SIRNAME = () => CH.id === 'leyla' ? 'hanımefendi' : 'bayım';
 function callWaiter(){ const w = SAL.waiter; if (w.state !== 'idle'){ toast('Garson geliyor, biraz bekle'); return; }
   const st = P.seat; w.seat = st; const ax = st.x + st.side * .35, az = st.z + 1.05; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:ax, z:IZ - SAL.sh.hd + 3.8}, {x:ax, z:az}]; if (Math.abs(az - (IZ - SAL.sh.hd + 3.8)) > 0) {}
@@ -2131,8 +2153,12 @@ function waiterDialog(){ const w = SAL.waiter; const you = SIRNAME();
 function order(m, free){ const w = SAL.waiter; if (!free){ if (P.money < m.price) return; P.money -= m.price; updateHealthHud(); } closeDialog(); w.order = m; toast('“Hemen getiriyorum ' + SIRNAME() + '!”');
   w.state = 'toBar'; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:SAL.sh.ix + rnd(-2, 2), z:IZ - SAL.sh.hd + 3.6}]; w.t = 0; }
 function serve(){ const w = SAL.waiter, m = w.order, st = w.seat; if (!m || !st) return; placeOnTable(st, m.k); w.order = null; if (w.tray){ w.rig.arms[0].hand.remove(w.tray); w.tray = null; }
-  if (st.taken === 'me'){ P.food = Math.min(100, P.food + m.food); P.hp = Math.min(P.maxHp, P.hp + m.hp); if (m.stam) S.stam = 1; DRUNK = Math.max(0, Math.min(2.5, DRUNK + (m.drunk || 0))); P.sip = m.k === 'bira' || m.k === 'viski' || m.k === 'kahve' ? 14 : 10; P.sipKind = m.k; updateHealthHud();
-    toast(m.drunk > 0 ? 'Afiyet olsun! 🍺' : m.food >= 35 ? 'Afiyet olsun! 🍲' : 'Buyurun ' + SIRNAME()); gainXP(2); }
+  const mesh = SAL.items[SAL.items.length - 1].m;
+  if (st.taken === 'me'){ const isDrink = m.k === 'bira' || m.k === 'viski' || m.k === 'kahve';
+    if (isDrink){ DRINK.cur = {m, mesh, item:SAL.items[SAL.items.length - 1], left:1, sips:{bira:6, viski:3, kahve:4}[m.k]}; DRINK.cur.item.t = 9999; DRINK.cur.home = mesh.position.clone(); setDrinkLevel(DRINK.cur);
+      toast((m.k === 'bira' ? '🍺 Buz gibi bira geldi! ' : m.k === 'viski' ? '🥃 Viskin geldi! ' : '☕ Kahven geldi! ') + (TOUCH ? '"İç" düğmesine bas' : 'B tuşu ile iç') + ' (' + DRINK.cur.sips + ' yudum)'); }
+    else { P.food = Math.min(100, P.food + m.food); P.hp = Math.min(P.maxHp, P.hp + m.hp); P.sip = 10; P.sipKind = m.k; updateHealthHud(); toast(m.food >= 35 ? 'Afiyet olsun! 🍲' : 'Buyurun ' + SIRNAME()); }
+    gainXP(2); }
   w.state = 'back'; w.path = [{x:w.x, z:IZ - SAL.sh.hd + 3.8}, {x:SAL.sh.ix + 3, z:IZ - SAL.sh.hd + 3.8}]; }
 function updateSaloon(dt, T){
   const sh = SAL.sh; if (!sh) return; const inSal = S.inside === sh;
@@ -2155,7 +2181,9 @@ function updateSaloon(dt, T){
 }
 function seatedUpdate(dt, T){ const st = P.seat; S.x = st.x; S.z = st.z; S.y = 0; F.vx = F.vz = 0; F.face = st.face; S.head = st.face;
   walker.root.position.set(S.x, -.42, S.z); walker.root.rotation.y = st.face; sitPose(walker);
-  if (P.sip > 0){ P.sip -= dt; const k = Math.max(0, Math.sin(T * 1.6)); walker.arms[1].sh.rotation.x = .5 + k * 1.3; walker.arms[1].el.rotation.x = .9 + k * .9; walker.head.rotation.x = -k * .2; }
+  { const db = $('drinkBtn'); if (db){ const want = DRINK.cur ? 'block' : 'none'; if (db.style.display !== want) db.style.display = want; } }
+  if (drinkAnim(dt, T)){}
+  else if (P.sip > 0){ P.sip -= dt; const k = Math.max(0, Math.sin(T * 1.6)); walker.arms[1].sh.rotation.x = .5 + k * 1.3; walker.arms[1].el.rotation.x = .9 + k * .9; walker.head.rotation.x = -k * .2; }
   const im = Math.hypot((keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD) ? 1 : 0, 0) + Math.hypot(joy.x, joy.y); if (im > .5 && !S.talk) standUp(); }
 
 function buildInterior(sh){
@@ -2226,7 +2254,7 @@ function interactTarget(){
   if (!S.run || P.dead || DLG.open) return null;
   if (S.inside === HOME) return homeTargets();
   if (S.inside){ const sh = S.inside;
-    if (P.seat) return SAL.waiter.state === 'idle' ? {label:'Garsonu çağır', fn:callWaiter} : {label:'Garson ilgileniyor…', fn:() => {}};
+    if (P.seat) return SAL.waiter.state === 'idle' ? {label:'Garsonu çağır' + (DRINK.cur && !TOUCH ? '  ·  [B] İç' : ''), fn:callWaiter} : {label:'Garson ilgileniyor…', fn:() => {}};
     if (Math.hypot(S.x - sh.ix, S.z - (IZ + sh.hd - .6)) < 1.6) return {label:'Dışarı çık', fn:exitShop};
     if (S.z < IZ - sh.hd + 4.4 && Math.abs(S.x - sh.ix) < (sh.id === 'salon' ? 7 : 3.6)) return {label:sh.keeperName + ' ile konuş', fn:() => shopDialog(sh)};
     if (sh.id === 'salon'){ const st = seatNear(); if (st) return {label:'Masaya otur', fn:() => sitDown(st)}; }
@@ -2827,6 +2855,7 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space'){
   const dg = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'].indexOf(e.code); if (DLG.open){ if (dg >= 0) chooseDialog(dg); if (e.code === 'Escape') closeDialog(); return; }
   if (e.code === 'Tab' || e.code === 'KeyQ'){ e.preventDefault(); if (S.run) WMOPEN ? closeWeaponMenu() : openWeaponMenu(); return; } if (e.code === 'Escape'){ if (WMOPEN) closeWeaponMenu(); if (BUILDOPEN) closeBuild(); }
   if (e.code === 'KeyK'){ CAMPOPEN ? closeCamp() : openCamp(); return; } if (e.code === 'Escape' && CAMPOPEN) closeCamp();
+  if (e.code === 'KeyB' && !CREATIVE && P.seat){ drinkSip(); return; }
   if (e.code === 'KeyB' && CREATIVE){ BUILDOPEN ? closeBuild() : openBuild(); return; } if (e.code === 'KeyZ' && CREATIVE) undoPlace(); if (e.code === 'KeyU' && CREATIVE) toggleFly();
   if (dg >= 0 && dg < 7 && S.run) catCycle(dg);
   if ((e.code === 'KeyT' || e.code === 'Enter') && MP.on && S.run){ e.preventDefault(); openChat(); return; }
@@ -2880,7 +2909,7 @@ $('buildBtn').addEventListener('pointerdown', e => { e.preventDefault(); openBui
 ['pointerdown'].forEach(ev => $('downBtn').addEventListener(ev, e => { e.preventDefault(); flyDown = true; })); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('downBtn').addEventListener(ev, () => flyDown = false));
 ['pointerdown'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = false));
 $('wclose').onclick = closeWeaponMenu; $('bclose').onclick = closeBuild; $('bundo').onclick = () => { undoPlace(); }; $('creative').onclick = startCreative;
-$('campBtn').addEventListener('pointerdown', e => { e.preventDefault(); openCamp(); }); $('photoBtn').addEventListener('pointerdown', e => { e.preventDefault(); photoOpen(); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
+$('campBtn').addEventListener('pointerdown', e => { e.preventDefault(); openCamp(); }); $('photoBtn').addEventListener('pointerdown', e => { e.preventDefault(); photoOpen(); }); $('drinkBtn').addEventListener('pointerdown', e => { e.preventDefault(); drinkSip(); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
 $('mpOpen').onclick = () => { $('mpName').value = MP.name || CH.name; $('start').classList.add('hidden'); $('mpPanel').classList.remove('hidden'); mpStatus(MP.on ? 'Odadasın: ' + MP.code : ''); };
 $('mpBack').onclick = () => { $('mpPanel').classList.add('hidden'); if (!S.run) $('start').classList.remove('hidden'); };
 $('mpHostBtn').onclick = mpHost; $('mpJoinBtn').onclick = () => mpJoin(); $('mpPlay').onclick = mpStartPlaying; $('mpLeaveBtn').onclick = () => { mpLeave(); mpStatus('Odadan çıktın'); $('mpHostBox').classList.add('hidden'); };
