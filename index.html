@@ -804,7 +804,7 @@ function mergeStatic(skip){
     const n = b.pos.reduce((a, x) => a + x.length, 0), P = new Float32Array(n), N = new Float32Array(n); let off = 0;
     b.pos.forEach((x, i) => { P.set(x, off); N.set(b.nor[i], off); off += x.length; });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-    const m = new THREE.Mesh(g, b.mat); m.castShadow = b.cast; m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(g, b.mat); m.castShadow = b.cast; m.receiveShadow = true; m.userData.merged = true; scene.add(m);
   }
 }
 // marker beam
@@ -817,25 +817,49 @@ const horse = new THREE.Group(); scene.add(horse);
 const hb = new THREE.Group(); horse.add(hb);
 const coat = M(0x6b3a1e, {roughness:.6}), coatD = M(0x2b1a10, {roughness:.8}), hoofM = M(0x1a1410, {roughness:.5}), blaze = M(0xf3e8d8), leather = M(0x4a2a14, {roughness:.55}), blanket = M(0xa8321e);
 add(hb, SPH, coat, 0, 1.5, 0, .46, .52, 1.0); add(hb, SPH, coat, 0, 1.55, -.62, .45, .55, .5); add(hb, SPH, coat, 0, 1.55, .66, .47, .52, .5);
-const neck = add(hb, CYL, coat, 0, 2.05, -1.05, .22, 1.0, .3); neck.rotation.x = -.75;
-for (let k = 0; k < 8; k++){ const f = k / 7; add(hb, BOX, coatD, 0, 1.85 + .55 * f, -.78 - .48 * f, .08, .22, .14).rotation.x = -.75; }
+const barrel = hb.children[0];
+add(hb, SPH, coat, 0, 1.42, -.92, .36, .42, .3); for (const s of [-1, 1]){ add(hb, SPH, coat, s * .2, 1.55, -.7, .26, .42, .34); add(hb, SPH, coat, s * .22, 1.52, .72, .28, .48, .42); }
+add(hb, SPH, coat, 0, 1.3, 0, .38, .3, .72); add(hb, SPH, coat, 0, 1.92, .55, .3, .16, .4);
+const neck = add(hb, CYL, coat, 0, 2.05, -1.05, .22, 1.0, .3); neck.rotation.x = -.75; add(hb, SPH, coat, 0, 1.95, -.95, .2, .42, .3).rotation.x = -.75;
+const hmane = new THREE.Group(); hb.add(hmane);
+for (let k = 0; k < 11; k++){ const f = k / 10; const m = add(hmane, BOX, coatD, 0, 1.86 + .58 * f, -.76 - .5 * f, .07, .27 + .04 * Math.sin(k * 2.3), .15); m.rotation.x = -.75; m.userData.k = k; }
 const head = new THREE.Group(); head.position.set(0, 2.45, -1.42); hb.add(head);
 const sk = add(head, BOX, coat, 0, -.12, -.25, .26, .3, .66); sk.rotation.x = .5;
 add(head, BOX, blaze, 0, -.06, -.45, .06, .02, .4).rotation.x = .5;
 add(head, SPH, coatD, 0, -.38, -.5, .13, .11, .14);
-for (const s of [-1, 1]){ add(head, SPH, M(0x0b0705, {roughness:.2}), s * .14, .02, -.12, .04, .05, .05); const e = add(head, new THREE.ConeGeometry(.06, .22, 6), coat, s * .08, .22, .04, 1); e.rotation.z = -s * .15; }
+const hears = [];
+for (const s of [-1, 1]){ add(head, SPH, M(0x0b0705, {roughness:.2}), s * .14, .02, -.12, .04, .05, .05); const e = add(head, new THREE.ConeGeometry(.06, .22, 6), coat, s * .08, .22, .04, 1); e.rotation.z = -s * .15; hears.push(e); }
+for (const s of [-1, 1]){ add(head, SPH, M(0x120a06), s * .06, -.4, -.62, .025, .03, .02, false); add(head, SPH, coat, s * .1, -.12, -.05, .07, .13, .12); add(head, BOX, leather, s * .135, -.15, -.25, .015, .035, .5, false).rotation.x = .5; add(head, SPH, M(0x2a2a2a, {metalness:.7, roughness:.3}), s * .13, -.32, -.42, .03, .03, .03, false); }
+add(head, BOX, leather, 0, -.24, -.47, .28, .035, .035, false); add(head, BOX, leather, 0, .17, .02, .3, .035, .04, false);
+add(head, BOX, coatD, 0, .14, -.06, .1, .14, .06).rotation.x = .6; add(head, SPH, coat, 0, -.3, -.2, .11, .1, .18);
 add(hb, BOX, blanket, 0, 2.02, .05, .96, .06, .9); add(hb, BOX, leather, 0, 2.1, .05, .7, .14, .6); add(hb, BOX, leather, 0, 2.22, -.2, .3, .16, .12);
 const hlegs = [];
 for (const [x, z, f] of [[-.24, -.6, 1], [.24, -.6, 1], [-.24, .7, 0], [.24, .7, 0]]){
   const hip = new THREE.Group(); hip.position.set(x, 1.3, z); hb.add(hip);
-  add(hip, CYL, coat, 0, -.3, 0, .13, .6, .15);
-  const knee = new THREE.Group(); knee.position.y = -.6; hip.add(knee);
-  add(knee, CYL, f ? coat : coat, 0, -.27, 0, .07, .55, .07);
-  add(knee, CYL, hoofM, 0, -.6, 0, .09, .12, .09);
-  hlegs.push({hip, knee, front:f});
+  add(hip, CYL, coat, 0, -.3, 0, .13, .6, .15); add(hip, SPH, coat, 0, -.08, f ? 0 : .04, .16, .28, .2);
+  const knee = new THREE.Group(); knee.position.y = -.6; hip.add(knee); knee.userData.hknee = true;
+  add(knee, SPH, coat, 0, 0, 0, .085, .085, .09); add(knee, CYL, coat, 0, -.25, 0, .062, .5, .068);
+  const fet = new THREE.Group(); fet.position.y = -.5; knee.add(fet); fet.userData.hfet = true;
+  add(fet, SPH, coat, 0, 0, 0, .075, .07, .08); add(fet, CYL, coat, 0, -.06, -.01, .058, .1, .06); add(fet, CYL, coatD, 0, -.1, -.01, .075, .04, .075, false); add(fet, CYL, hoofM, 0, -.13, -.02, .085, .09, .095);
+  hlegs.push({hip, knee, fet, front:f});
 }
-const htail = new THREE.Group(); htail.position.set(0, 1.75, 1.12); hb.add(htail);
-add(htail, CYL, coatD, 0, -.45, .1, .09, .9, .09).rotation.x = .3; add(htail, SPH, coatD, 0, -.85, .25, .14, .35, .12);
+const htail = new THREE.Group(); htail.position.set(0, 1.85, 1.1); hb.add(htail); add(htail, SPH, coat, 0, -.02, 0, .1, .12, .1);
+const tsegs = []; { let tp = htail; for (let k = 0; k < 4; k++){ const g = new THREE.Group(); g.position.y = k ? -.24 : -.06; tp.add(g); add(g, CYL, coatD, 0, -.12, 0, .07 + k * .03, .26, .06 + k * .025); tsegs.push(g); tp = g; } add(tp, SPH, coatD, 0, -.32, 0, .16, .26, .1); }
+// shared horse animation: gait-correct leg cycles, fetlocks, mane, tail, breathing
+const HOFF = {walk:[.25, .75, 0, .5], trot:[0, .5, .5, 0], canter:[.66, .33, .33, 0], gallop:[.4, .5, 0, .1]};
+function animHorse(legs, mane, tail, tl, br, phase, gait, amp, air, T, sp){
+  const offs = HOFF[gait] || HOFF.walk, sw = gait === 'gallop' ? .8 : gait === 'canter' ? .65 : gait === 'trot' ? .5 : .38;
+  legs.forEach((L, i) => {
+    if (air){ L.hip.rotation.x = L.front ? .7 : -.6; L.knee.rotation.x = L.front ? -1.7 : .5; if (L.fet) L.fet.rotation.x = L.front ? -.6 : -.4; return; }
+    const ph = phase + offs[i] * Math.PI * 2, lift = Math.max(0, Math.cos(ph)), lk = lift * lift * (gait === 'walk' ? 1 : 1.25);
+    L.hip.rotation.x = Math.sin(ph) * sw * amp;
+    L.knee.rotation.x = (L.front ? -1.25 : .75) * lk * amp;
+    if (L.fet) L.fet.rotation.x = (-(L.front ? 1 : .8) * lk + (1 - lift) * .12) * amp;
+    if (amp < .05 && i === 3){ L.knee.rotation.x = .18; if (L.fet) L.fet.rotation.x = -.35; L.hip.rotation.x = -.05; } });
+  if (mane) mane.children.forEach(m => { m.rotation.z = Math.sin(T * (3 + sp * .5) + m.userData.k * .8) * (.04 + Math.min(.35, sp * .02)); });
+  if (tail){ tail.rotation.x = -(.35 + Math.min(.8, sp * .045)) + Math.sin(T * 6) * .03 * Math.min(1, sp / 6); tail.rotation.z = Math.sin(T * 1.3) * .12;
+    tl.forEach((g, k) => { g.rotation.z = Math.sin(T * 2.4 - k * .8) * (.08 + k * .05) * (sp > 6 ? .6 : 1); g.rotation.x = -k * .06 * Math.min(1, sp / 8) + .04; }); }
+  if (br) br.scale.x = .46 * (1 + Math.sin(T * (amp > .5 ? 3.5 : 1.6)) * (amp > .5 ? .03 : .015)); }
 hlegs.forEach(l => l.hip.userData.hleg = true); const HORSE_TPL = horse.clone(true);
 // rider (original cowboy)
 const gunM = M(0x2a2a2a, {metalness:.7, roughness:.35}), stockM = M(0x6a3e1e);
@@ -950,7 +974,7 @@ function gunMesh(kind){
 }
 function makePerson(o){
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const rig = {root, body, legs:[], arms:[], tails:[], opt:{}};
+  const rig = {root, body, legs:[], arms:[], tails:[], opt:{}, lids:[]};
   const sk = o.skinMat || M(o.skin), boots = o.boots, leatherM = o.belt || M(0x3a2414), metal = M(0xd9b24a, {metalness:.8, roughness:.3});
   const T = (rt, rb, h, seg) => new THREE.CylinderGeometry(rt, rb, h, seg || 12);
   // hips, belt, holster
@@ -1006,6 +1030,7 @@ function makePerson(o){
     add(head, SPH, M(0xf4f0e8), s * .045, .13, -.112, .02, .014, .01, false); add(head, SPH, M(0x2a1a10), s * .045, .13, -.12, .01, .01, .006, false);
     add(head, BOX, o.brow || M(0x2a1a10), s * .046, .158, -.118, .04, .01, .01, false).rotation.z = -s * .12; }
   add(head, BOX, M(0x5a2a22), 0, .045, -.118, .04, .008, .01, false);              // mouth
+  if (!TOUCH) for (const s of [-1, 1]) rig.lids.push(add(head, BOX, sk, s * .045, .15, -.121, .036, .006, .012, false));
   if (o.hairMat){ rig.opt.hair = add(head, BOX, o.hairMat, 0, .02, .07, .25, .36, .1); }
   add(head, SPH, o.hairShort || M(0x2a1a10), 0, .15, .02, .122, .1, .13);           // short hair under the hat
   if (o.beardMat) rig.opt.beard = add(head, SPH, o.beardMat, 0, .03, -.06, .105, .085, .08);
@@ -1021,14 +1046,16 @@ function makePerson(o){
   return rig;
 }
 function poseWalk(rig, phase, amt){
-  const t = performance.now() / 1000;
-  rig.legs.forEach((L, i) => { const ph = phase + (i ? Math.PI : 0); L.hip.rotation.x = Math.sin(ph) * .7 * amt; L.hip.rotation.z = 0; L.knee.rotation.x = Math.max(0, -Math.sin(ph + .6)) * 1.05 * amt; });
-  rig.arms.forEach((A, i) => { const ph = phase + (i ? 0 : Math.PI); A.sh.rotation.set(Math.sin(ph) * .55 * amt, 0, (i ? 1 : -1) * .07); A.sh.quaternion.setFromEuler(A.sh.rotation); A.el.rotation.x = .25 + .35 * amt; });
-  rig.body.position.y = Math.abs(Math.sin(phase)) * .04 * amt;
-  rig.body.rotation.z = Math.sin(phase) * .03 * amt;
-  rig.torso.rotation.y = Math.sin(phase) * .1 * amt;
-  rig.torso.scale.y = 1 + Math.sin(t * 2.2 + rig.root.id) * .008;
-  if (rig.head){ rig.head.rotation.y = amt < .1 ? Math.sin(t * .4 + rig.root.id) * .35 : 0; }
+  const t = performance.now() / 1000, id = rig.root.id, run = Math.max(0, Math.min(1, (amt - .8) / .4)), idle = Math.max(0, 1 - amt * 6), br = Math.sin(t * 1.7 + id);
+  rig.legs.forEach((L, i) => { const ph = phase + (i ? Math.PI : 0); L.hip.rotation.x = Math.sin(ph) * (.62 + .28 * run) * amt - .2 * run; L.hip.rotation.z = idle * (i ? 1 : -1) * .03; L.knee.rotation.x = Math.max(0, -Math.sin(ph + .6)) * (1 + .75 * run) * amt + .06 * amt + (idle * (i ? 1 : 0) * (.5 + .5 * Math.sin(t * .23 + id)) * .12); });
+  rig.arms.forEach((A, i) => { const ph = phase + (i ? 0 : Math.PI); A.sh.rotation.set(Math.sin(ph) * (.5 + .25 * run) * amt + br * .03 * idle + .05 * run, 0, (i ? 1 : -1) * (.07 + .04 * idle)); A.sh.quaternion.setFromEuler(A.sh.rotation); A.el.rotation.x = .18 + .3 * amt + .75 * run + idle * .08; });
+  rig.body.position.y = Math.abs(Math.sin(phase)) * (.035 + .05 * run) * amt - .03 * run;
+  rig.body.rotation.z = Math.sin(phase) * .03 * amt + Math.sin(t * .23 + id) * .02 * idle;
+  rig.torso.rotation.y = Math.sin(phase) * (.1 + .06 * run) * amt;
+  rig.torso.rotation.x = -.22 * run - .04 * Math.min(1, amt);
+  rig.torso.scale.y = 1 + br * (.01 + .006 * run);
+  if (rig.head){ rig.head.rotation.y = amt < .1 ? Math.sin(t * .4 + id) * .35 : 0; rig.head.rotation.x = .16 * run + Math.sin(phase * 2) * .03 * amt; }
+  if (rig.lids.length){ const bl = ((t + id * 1.37) % 3.7) < .13; rig.lids.forEach(l => { l.scale.y = bl ? .034 : .006; l.position.y = bl ? .134 : .15; }); }
   rig.tails.forEach((tl, i) => { tl.rotation.x = .08 + amt * (.25 + Math.sin(phase * 2 + i) * .12); });
 }
 // aim a bone (whose rest direction is `axis`) along a world direction
@@ -1686,10 +1713,10 @@ function footUpdate(dt, T){
   HS.y = H(HS.x, HS.z);
   horse.position.set(HS.x, HS.y, HS.z); horse.rotation.y = HS.head; hb.position.y = 0;
   HS.phase += dt * (hsp > 8 ? 2.4 : 1.1) * Math.PI * 2 * (hsp > 0 ? 1 : 0);
-  const gall = hsp > 8, offs = gall ? [0, .12, .55, .65] : [0, .5, .75, .25], amp = hsp > 0 ? 1 : 0;
-  hlegs.forEach((L, i) => { const ph = HS.phase + offs[i] * Math.PI * 2; L.hip.rotation.x = Math.sin(ph) * (gall ? .75 : .5) * amp; L.knee.rotation.x = L.front ? Math.max(0, Math.cos(ph)) * 1.2 * amp : -Math.max(0, Math.cos(ph)) * .6 * amp; });
+  const gall = hsp > 8, amp = hsp > 0 ? 1 : 0;
+  animHorse(hlegs, hmane, htail, tsegs, barrel, HS.phase, gall ? 'gallop' : 'walk', amp, false, T, hsp);
   head.rotation.x = hsp > 0 ? Math.sin(HS.phase) * .1 : .9 + Math.sin(T * .8) * .15;   // grazing
-  hb.rotation.x = 0; htail.rotation.z = Math.sin(T * 2) * .25;
+  hb.rotation.x = 0; hears.forEach((e, i) => e.rotation.x = Math.sin(T * .7 + i * 2) > .93 ? -.5 : 0);
   if (hsp > 0){ stepAcc += 0; if (Math.random() < dt * (gall ? 9 : 4)) clop(); }
   return mv;
 }
@@ -2267,12 +2294,12 @@ function nameTag(text){ const cv = document.createElement('canvas'); cv.width = 
   const t = new THREE.CanvasTexture(cv); const s = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true})); s.scale.set(1.8, .45, 1); s.renderOrder = 999; return s; }
 function makeRemote(id, name, charId, outfit, breed){
   const c = CHARS.find(x => x.id === charId) || CHARS[0]; const ofit = outfit ? JSON.parse(outfit) : null;
-  const hz = HORSE_TPL.clone(true); { const bd = BREEDS.find(b => b.id === breed); if (bd) hz.traverse(o => { if (o.isMesh && (o.material === coat || o.material === coatD)) o.material = M(o.material === coat ? bd.coat : bd.mane, {roughness:.6}); }); } scene.add(hz); const hbr = hz.children[0]; const legs = []; hz.traverse(o => { if (o.userData.hleg) legs.push(o); });
+  const hz = HORSE_TPL.clone(true); { const bd = BREEDS.find(b => b.id === breed); if (bd) hz.traverse(o => { if (o.isMesh && (o.material === coat || o.material === coatD)) o.material = M(o.material === coat ? bd.coat : bd.mane, {roughness:.6}); }); } scene.add(hz); const hbr = hz.children[0]; const legs = []; hz.traverse(o => { if (o.userData.hleg) legs.push(o); }); const rlegs = legs.map((h, i) => { let kn = null, ft = null; h.traverse(o => { if (o.userData.hknee) kn = o; if (o.userData.hfet) ft = o; }); return {hip:h, knee:kn, fet:ft, front:i < 2}; });
   const rider = makePerson(mpLook(c, ofit)); rider.root.position.set(0, 1.2 + .95 * (1 - (c.scale || 1)) * .9, .02); rider.root.scale.setScalar(c.scale || 1); hbr.add(rider.root);
   rider.legs.forEach((l, i) => { l.hip.rotation.set(1.3, 0, (i ? 1 : -1) * .42); l.knee.rotation.x = -1.45; }); rider.arms.forEach((a, i) => { a.sh.rotation.set(.75, 0, (i ? -1 : 1) * .12); a.el.rotation.x = .55; }); rider.tails.forEach(t => t.rotation.x = -.7);
   const walker = makePerson(mpLook(c, ofit)); walker.root.scale.setScalar(c.scale || 1); scene.add(walker.root); walker.root.visible = false;
   const tag = nameTag(name); scene.add(tag);
-  const p = {id, name, charId, outfit:outfit || '', breed:breed || 'doru', hz, hbr, legs, rider, walker, tag, st:null, wagon:null, x:0, y:0, z:0, h:0, hx:0, hz2:0, hh:0, phase:0, last:performance.now()};
+  const p = {id, name, charId, outfit:outfit || '', breed:breed || 'doru', hz, hbr, legs, rlegs, rider, walker, tag, st:null, wagon:null, x:0, y:0, z:0, h:0, hx:0, hz2:0, hh:0, phase:0, last:performance.now()};
   MP.players.set(id, p); mpRoster(); return p; }
 function removeRemote(id){ const p = MP.players.get(id); if (!p) return; scene.remove(p.hz); if (p.wagon) scene.remove(p.wagon.g); scene.remove(p.walker.root); scene.remove(p.tag); MP.players.delete(id); mpRoster(); }
 function mpRoster(){ const el = $('mpTag'); if (!el) return; if (!MP.on){ el.classList.add('hidden'); return; } el.classList.remove('hidden');
@@ -2340,7 +2367,7 @@ function updateMP(dt, T){
     else { p.walker.root.visible = false; p.rider.root.visible = true; p.hz.position.set(p.x, p.y, p.z); p.hz.rotation.y = p.h;
       if (s.a){ p.rider.arms[1].sh.rotation.set(1.5, 0, .05); p.rider.arms[1].el.rotation.x = 0; } else { p.rider.arms[1].sh.rotation.set(.75, 0, -.12); p.rider.arms[1].el.rotation.x = .55; } }
     p.hz.visible = !hide && !s.in && !S.inside; const sp = s.f ? 0 : s.s, amp = Math.min(1, sp / 8) * .7;
-    p.legs.forEach((L, i) => { L.rotation.x = Math.sin(p.phase * (sp > 12 ? 1.6 : 1.2) + (i % 2 ? Math.PI : 0) + (i > 1 ? .9 : 0)) * amp; });
+    animHorse(p.rlegs, null, null, null, null, p.phase * (sp > 12 ? 1.6 : 1.2), sp > 12 ? 'gallop' : sp > 8 ? 'canter' : sp > 4 ? 'trot' : 'walk', Math.min(1, sp / 2.5), false, T, sp);
     p.hbr.position.y = sp > 1 ? Math.abs(Math.sin(p.phase * 1.4)) * .1 * Math.min(1, sp / 10) : 0;
     if (s.wg){ if (!p.wagon){ const m = makeWagonModel(); p.wagon = {g:m.g, wheels:m.wheels, x:p.x, z:p.z, head:0}; scene.add(m.g); } const hx2 = s.f ? p.hx : p.x, hz2 = s.f ? p.hz2 : p.z, hh2 = s.f ? p.hh : p.h; trailUpdate(p.wagon, hx2, hz2, hh2, dt); p.wagon.g.visible = !hide && !s.in && !S.inside; } else if (p.wagon) p.wagon.g.visible = false;
     p.tag.visible = !hide; p.tag.position.set(p.x, p.y + (s.f ? (s.se >= 0 ? 1.9 : 2.3) : 3.5), p.z); }
@@ -2494,6 +2521,58 @@ function shops2Targets(){ const h = houseDoorTarget(); if (h) return h;
   if (Math.hypot(S.x - TAILOR.x, S.z - TAILOR.z) < 3) return {label:'Terzi Zehra (kıyafet)', fn:() => tailorDialog(false)};
   if (Math.hypot(S.x - STABLE.vendor.x, S.z - STABLE.vendor.z) < 3) return {label:'At tüccarı Remzi (at ve araba)', fn:stableDialog};
   return wagonTarget(); }
+
+// ---------- realism: surface detail (world-space noise), wind-blown grass, better shadows ----------
+const GRAIN_GLSL = `varying float vGrain; varying vec3 vGW;
+float gh3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float gvn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(gh3(i), gh3(i + vec3(1,0,0)), f.x), mix(gh3(i + vec3(0,1,0)), gh3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(gh3(i + vec3(0,0,1)), gh3(i + vec3(1,0,1)), f.x), mix(gh3(i + vec3(0,1,1)), gh3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
+function grainify(mat){ if (mat.userData.grain) return; mat.userData.grain = true; const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r);
+    sh.vertexShader = 'attribute float aGrain;\nvarying float vGrain; varying vec3 vGW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = aGrain; vGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = GRAIN_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      if (vGrain > 0.5){ float dc = distance(vGW, cameraPosition); float near = 1.0 - smoothstep(25.0, 110.0, dc);
+        if (vGrain > 1.5){ float pt = gvn(vGW * .045) * .55 + gvn(vGW * .19) * .3 + gvn(vGW * .9) * .15;
+          float fine = gvn(vGW * 3.1) - .5, peb = step(.94, gh3(floor(vGW * 5.0))) * near;
+          diffuseColor.rgb *= .8 + pt * .32 + fine * .16 * near - peb * .16; }
+        else { float n = gvn(vGW * 1.6) * .6 + gvn(vGW * vec3(.5, 10.0, .5)) * .4; float fine = gvn(vGW * 7.0) - .5;
+          diffuseColor.rgb *= .86 + n * .2 + fine * .08 * near; } }`); };
+  mat.needsUpdate = true; }
+function tagGrain(mesh, v){ const n = mesh.geometry.attributes.position.count; mesh.geometry.setAttribute('aGrain', new THREE.BufferAttribute(new Float32Array(n).fill(v), 1)); grainify(mesh.material); }
+function applyRealism(){
+  if (!(TOUCH && SET.q !== 'yuksek')){
+    tagGrain(terrain, 2);
+    scene.children.forEach(o => { if (o.isMesh && o.userData.merged && o.material.isMeshStandardMaterial) tagGrain(o, 1); }); }
+  sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
+  if (!TOUCH && SET.q === 'yuksek'){ sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, {left:-45, right:45, top:45, bottom:-45}); sun.shadow.camera.updateProjectionMatrix(); }
+  buildGrass(); }
+// grass clumps that stay around the player and sway in the wind
+const GRASS = {mesh:null, n:0, L:150, off:[], sh:null, tick:0};
+function buildGrass(){ const dens = {col:.18, kanyon:.18, sahil:.35, orman:.7, bataklik:.85, cayir:1}[KIND]; if (!dens) return;
+  const base = TOUCH ? (SET.q === 'yuksek' ? 2500 : 0) : SET.q === 'yuksek' ? 26000 : LITE ? 5000 : 15000; const n = Math.round(base * dens); if (!n) return;
+  const P = [], blades = 7; for (let b = 0; b < blades; b++){ const a = b / blades * Math.PI * 2 + rnd(-.3, .3), r = rnd(0, .12), h = rnd(.3, .6), w = rnd(.025, .045), lx = Math.cos(a) * r, lz = Math.sin(a) * r, tx = lx + Math.cos(a) * rnd(.05, .18), tz = lz + Math.sin(a) * rnd(.05, .18), px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+    P.push(lx - px, 0, lz - pz, lx + px, 0, lz + pz, tx, h, tz); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); { const nr = g.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, nr.getX(i) * .3, 1, nr.getZ(i) * .3); nr.needsUpdate = true; }
+  const base0 = new THREE.Color({col:0xb89a5a, kanyon:0xb08a52, sahil:0xa8a462, orman:0x5a7a34, bataklik:0x6a7a3a, cayir:0x7a9a40}[KIND]);
+  const mat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:1, side:THREE.DoubleSide});
+  mat.onBeforeCompile = sh => { sh.uniforms.uT = {value:0}; GRASS.sh = sh; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    { vec4 ip = instanceMatrix[3]; float k = position.y * position.y * 2.2; float w = sin(uT * 1.7 + ip.x * .21 + ip.z * .17) * .6 + sin(uT * 3.1 + ip.x * .7) * .25 + .35;
+      transformed.x += w * k * .32; transformed.z += w * k * .14; }`); };
+  const im = new THREE.InstancedMesh(g, mat, n); im.receiveShadow = true; im.castShadow = false; im.frustumCulled = false; GRASS.mesh = im; GRASS.n = n;
+  const c = new THREE.Color(); for (let i = 0; i < n; i++){ GRASS.off.push([rnd(0, GRASS.L), rnd(0, GRASS.L), rnd(.6, 1.35), rnd(0, 6.28)]); c.copy(base0).multiplyScalar(rnd(.75, 1.15)); c.r *= rnd(.92, 1.08); im.setColorAt(i, c); }
+  scene.add(im); GRASS.cx = 1e9; GRASS.cz = 1e9; updateGrass(0, true); }
+const _gm = new THREE.Matrix4(), _gq = new THREE.Quaternion(), _gs = new THREE.Vector3(), _gp = new THREE.Vector3(), _gy = new THREE.Vector3(0, 1, 0);
+function updateGrass(T, force){ if (!GRASS.mesh) return; if (GRASS.sh) GRASS.sh.uniforms.uT.value = T;
+  GRASS.mesh.visible = !S.inside; if (S.inside) return;
+  const L = GRASS.L, x0 = S.x - L / 2, z0 = S.z - L / 2;
+  if (!force && Math.hypot(S.x - GRASS.cx, S.z - GRASS.cz) < 6) return; GRASS.cx = S.x; GRASS.cz = S.z;
+  const im = GRASS.mesh; let changed = false;
+  for (let i = 0; i < GRASS.n; i++){ const o = GRASS.off[i]; const x = x0 + ((o[0] - x0) % L + L) % L, z = z0 + ((o[1] - z0) % L + L) % L;
+    if (!force && o[4] === x && o[5] === z) continue; o[4] = x; o[5] = z; changed = true;
+    let s = o[2]; if (near(x, z, 14) || inWater(x, z) || (KIND === 'sahil' && x > coastX(z) - 70)) s = 0;
+    _gp.set(x, H(x, z) - .02, z); _gq.setFromAxisAngle(_gy, o[3]); _gs.set(s, s * (.8 + o[2] * .3), s); _gm.compose(_gp, _gq, _gs); im.setMatrixAt(i, _gm); }
+  if (changed) im.instanceMatrix.needsUpdate = true; }
 
 // ---------- levels & save game ----------
 const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
@@ -2699,16 +2778,12 @@ function loop(now){
   const freq = as < .3 ? 0 : (gi >= 4 ? 2.4 : gi === 3 ? 2.0 : gi === 2 ? 1.7 : 1.1);
   S.phase += dt * freq * Math.PI * 2 * (S.speed < 0 ? -1 : 1);
   const gallopy = gi >= 3;
-  const offs = gallopy ? [0, .12, .55, .65] : [0, .5, .75, .25];
-  const amp = Math.min(1, as / 6);
-  hlegs.forEach((L, i) => { const ph = S.phase + offs[i] * Math.PI * 2;
-    if (S.air > 0){ L.hip.rotation.x = L.front ? -.9 : .8; L.knee.rotation.x = L.front ? 1.4 : -.3; return; }
-    const sw = (gallopy ? .75 : .5) * amp; L.hip.rotation.x = Math.sin(ph) * sw;
-    L.knee.rotation.x = L.front ? Math.max(0, Math.cos(ph)) * 1.2 * amp : -Math.max(0, Math.cos(ph)) * .6 * amp; });
+  const amp = Math.min(1, as / 2.5);
+  animHorse(hlegs, hmane, htail, tsegs, barrel, S.phase, ['walk', 'walk', 'trot', 'canter', 'gallop'][gi], as < .3 ? 0 : amp, S.air > 0, T, as);
+  hears.forEach((e, i) => e.rotation.x = as > 12 ? .5 : Math.sin(T * .7 + i * 2) > .93 ? -.5 : 0);
   const bob = S.air > 0 ? 0 : (gallopy ? Math.sin(S.phase) * .09 : Math.abs(Math.sin(S.phase * 2)) * .05) * amp;
   hb.position.y = bob; hb.rotation.x += gallopy ? Math.cos(S.phase) * .05 * amp : 0;
-  head.rotation.x = (gallopy ? Math.sin(S.phase + 1) * .18 : Math.sin(S.phase * 2) * .06) * amp;
-  htail.rotation.x = .3 + Math.min(.9, as * .05) + Math.sin(T * 6) * .05; htail.rotation.z = Math.sin(T * 3) * .15;
+  head.rotation.x = (gallopy ? Math.sin(S.phase + 1) * .18 : gi === 1 ? Math.sin(S.phase * 2) * .12 : Math.sin(S.phase * 2) * .05) * amp + (as < .3 ? Math.sin(T * .5) * .05 : 0);
   rider.position.y = RIDER_Y - bob * .6 + (gallopy ? Math.max(0, Math.sin(S.phase + .6)) * .06 : 0);
   torso.rotation.x = gallopy ? -.35 : -.08; rider.rotation.z = -steer * .06;
   // footstep sounds
@@ -2729,7 +2804,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -2810,6 +2885,7 @@ function finish(){
   setTimeout(() => $('done').classList.remove('hidden'), 1200);
 }
 mergeStatic([horse, mill, terrain, walker.root, ...keepers, ...tumble, ...bushes, ...npcs.map(n => n.rig.root), ...DYN, ...FIRES.map(f => f.fl), ...DEST.map(d => d.g)]);
+try { applyRealism(); } catch(e){ console.warn('realism', e); }
 setStage(0); beam.visible = ring.visible = false;
 requestAnimationFrame(loop);
 }
