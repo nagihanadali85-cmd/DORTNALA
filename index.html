@@ -711,7 +711,7 @@ for (let i = 0; i < 4; i++){
   if (i === 0) villageHouse(-30, -23, 16, 12, 7.5, Math.PI, townSigns[0], 0); else villageHouse(-30 + i * 16, -22, 12, 10, rnd(5, 7), Math.PI, townSigns[i], i);
   villageHouse(-30 + i * 16, 22, 12, 10, rnd(5, 7), 0, townSigns[i + 4], i + 4);
 }
-villageHouse(36, -22, 10, 10, 5.5, Math.PI, VSTYLE === 'western' ? 'TERZİ' : null, 9); villageHouse(36, 22, 10, 10, 5, 0, null, 11);
+villageHouse(36, -22, 10, 10, 5.5, Math.PI, 'TERZİ', 9); villageHouse(36, 22, 10, 10, 5, 0, null, 11);
 // street furniture
 const lampM = M(0xffd890, {emissive:0xffb050, emissiveIntensity:MAP.night ? 1.6 : 0});
 for (let x = -38; x <= 42; x += 13) for (const s of [-1, 1]){ const z = s * 14.5; add(scene, CYL, darkWood, x, H(x, z) + 1.7, z, .08, 3.4, .08); add(scene, BOX, darkWood, x, H(x, z) + 3.4, z - s * .35, .08, .08, .8); add(scene, BOX, lampM, x, H(x, z) + 3.15, z - s * .7, .28, .38, .28); }
@@ -1194,7 +1194,7 @@ function hurtPlayer(d){
 function die(){
   P.dead = true; toast('Vuruldun!'); $('hurt').style.opacity = .9; screenSplat();
   if (CM.active) setTimeout(() => endCombat(false), 1200);
-  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
+  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = SV.houses[KIND] ? {x:36, z:12} : campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
     for (const n of npcs) if (n.type === 'deputy') n.hostile = false; $('hurt').style.opacity = 0; toast('Kasaba doktoru seni yamadı'); updateHealthHud(); updateWeaponHud(); }, 2200);
 }
 function crime(){ if (CREATIVE) return; P.bounty += 25; P.wantedT = 60; for (const n of npcs) if (n.type === 'deputy' && n.state !== 'dead') n.hostile = true; toast('Aranıyorsun! Ödül: $' + P.bounty); updateHealthHud(); }
@@ -1617,7 +1617,7 @@ function applyChar(c){
     o.hair.visible = !!c.hair; o.beard.visible = !!c.beard; o.must.visible = !!c.mustache || !!c.beard; o.mask.visible = !!c.mask; o.scarf.visible = !c.mask;
     o.vest.forEach(m => m.visible = !!c.vest); o.coat.forEach(m => m.visible = !!c.coat); }
   const sc = c.scale || 1; for (const r of playerRigs) r.root.scale.setScalar(sc); RIDER_Y = 1.2 + .95 * (1 - sc) * .9;
-  P.maxHp = c.hp + (P.armor ? 25 : 0) + (lvlOf(SV.xp).l - 1) * 5; P.hp = Math.min(P.hp, P.maxHp); if (!S.run) P.hp = P.maxHp; try { localStorage.setItem('dortnala_char', c.id); } catch(e){}
+  applyOutfit(); P.maxHp = c.hp + (P.armor ? 25 : 0) + (lvlOf(SV.xp).l - 1) * 5; P.hp = Math.min(P.hp, P.maxHp); if (!S.run) P.hp = P.maxHp; try { localStorage.setItem('dortnala_char', c.id); } catch(e){}
   if (typeof updateHealthHud === 'function') updateHealthHud();
 }
 // ---------- on foot ----------
@@ -2121,6 +2121,7 @@ function buildInterior(sh){
   const kp = makePerson({skin:pick(skinCols), top:M(0xe8dcc0), vest:M(0x3a2414), apron:true, pants:M(0x3a2a20), boots:M(0x2a1a10), hat:sh.id === 'salon' ? null : M(0x5a3a22), dress:sh.id === 'salon'});
   kp.root.position.set(sh.ix, 0, IZ - 3.4); kp.root.rotation.y = Math.PI; scene.add(kp.root); keepers.push(kp.root); sh.keeper = kp;
 }
+setTimeout(() => {}, 0);
 SHOPS.forEach(sh => { sh.hw = sh.hw || 6; sh.hd = sh.hd || 5; sh.ht = sh.ht || 4.1; if (sh.id === 'salon'){ SAL.sh = sh; buildSaloon(sh); } else buildInterior(sh); });
 // door signs outside: a lantern-lit "AÇIK" plaque at each shop door
 for (const sh of SHOPS){ const p = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .5), new THREE.MeshStandardMaterial({map:signTex('AÇIK', '#a8321e', '#f3e2c0'), roughness:.8}));
@@ -2161,6 +2162,7 @@ function eatFood(){
 function nearestTalkable(){ let best = null, bd = 2.8; for (const n of npcs){ if (n.state === 'dead' || n.type === 'bandit' || (n.type === 'deputy' && n.hostile) || n.fear > 0) continue; const d = Math.hypot(n.x - S.x, n.z - S.z); if (d < bd){ bd = d; best = n; } } return best; }
 function interactTarget(){
   if (!S.run || P.dead || DLG.open) return null;
+  if (S.inside === HOME) return homeTargets();
   if (S.inside){ const sh = S.inside;
     if (P.seat) return SAL.waiter.state === 'idle' ? {label:'Garsonu çağır', fn:callWaiter} : {label:'Garson ilgileniyor…', fn:() => {}};
     if (Math.hypot(S.x - sh.ix, S.z - (IZ + sh.hd - .6)) < 1.6) return {label:'Dışarı çık', fn:exitShop};
@@ -2169,6 +2171,7 @@ function interactTarget(){
     return null; }
   if (!S.foot) return null;
   for (const sh of SHOPS) if (Math.hypot(S.x - sh.door.x, S.z - sh.door.z) < 3){ const hd = DEST.find(d => Math.hypot(d.x - sh.door.x, d.z - sh.door.z) < 9); if (hd && hd.down) return {label:sh.name + ' yıkılmış, yeniden yapılıyor', fn:() => toast('Bina birkaç dakika içinde yeniden yapılacak')}; return {label:sh.name + '’a gir', fn:() => enterShop(sh)}; }
+  { const s2 = shops2Targets(); if (s2) return s2; }
   if (CM.active && CM.phase === 'free' && Math.hypot(S.x - CM.hx, S.z - CM.hz) < 2.6) return {label:CM.def.hostage.name + '’i çöz ve atına bindir', fn:freeHostage};
   const ct = campTargets(); if (ct && !ct.label.startsWith('Odun') && !ct.label.startsWith('Taş')) return ct;
   const et = eatTargets(); if (et) return et;
@@ -2259,23 +2262,23 @@ const MP = {on:false, host:false, peer:null, conns:new Map(), hostConn:null, cod
 const RP_PREFIX = 'dortnala-vb-';
 function mpPeerOpts(){ const q = new URLSearchParams(location.search).get('peerhost'); if (!q) return {debug:0}; const [h, p] = q.split(':'); return {host:h, port:+p || 9000, path:'/', secure:false, debug:0}; }
 function mpStatus(t){ const el = $('mpStatus'); if (el) el.textContent = t; }
-function mpLook(c){ return {skinMat:M(c.skin), top:M(c.shirt), vest:c.vest ? M(c.vest) : null, coat:c.coat ? M(c.coat) : null, pants:M(c.jeans), boots:M(0x3a2414), hat:M(c.hat), scarf:c.mask ? null : M(c.scarf), mask:c.mask ? M(c.scarf) : null, hairMat:c.hair ? M(c.hair) : null, beardMat:c.beard ? M(c.beard) : null, mustache:!!c.mustache, holster:true, spurs:true, bandolier:!!c.bandolier, gloves:M(0x6a4428)}; }
+function mpLook(c, o){ o = o || {}; const pickc = (k, d) => o[k] === undefined ? d : o[k]; const vs = pickc('vest', c.vest), co = pickc('coat', c.coat); return {skinMat:M(c.skin), top:M(pickc('shirt', c.shirt)), vest:vs && vs !== -1 ? M(vs) : null, coat:co && co !== -1 ? M(co) : null, pants:M(pickc('jeans', c.jeans)), boots:M(0x3a2414), hat:M(pickc('hat', c.hat)), scarf:c.mask ? null : M(pickc('scarf', c.scarf)), mask:c.mask ? M(c.scarf) : null, hairMat:c.hair ? M(c.hair) : null, beardMat:c.beard ? M(c.beard) : null, mustache:!!c.mustache, holster:true, spurs:true, bandolier:!!c.bandolier, gloves:M(0x6a4428)}; }
 function nameTag(text){ const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = 'rgba(42,26,16,.75)'; c.fillRect(0, 8, 256, 48); c.fillStyle = '#f3e2c0'; c.font = 'bold 30px Barlow Condensed, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text.slice(0, 16), 128, 33);
   const t = new THREE.CanvasTexture(cv); const s = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true})); s.scale.set(1.8, .45, 1); s.renderOrder = 999; return s; }
-function makeRemote(id, name, charId){
-  const c = CHARS.find(x => x.id === charId) || CHARS[0];
-  const hz = HORSE_TPL.clone(true); scene.add(hz); const hbr = hz.children[0]; const legs = []; hz.traverse(o => { if (o.userData.hleg) legs.push(o); });
-  const rider = makePerson(mpLook(c)); rider.root.position.set(0, 1.2 + .95 * (1 - (c.scale || 1)) * .9, .02); rider.root.scale.setScalar(c.scale || 1); hbr.add(rider.root);
+function makeRemote(id, name, charId, outfit, breed){
+  const c = CHARS.find(x => x.id === charId) || CHARS[0]; const ofit = outfit ? JSON.parse(outfit) : null;
+  const hz = HORSE_TPL.clone(true); { const bd = BREEDS.find(b => b.id === breed); if (bd) hz.traverse(o => { if (o.isMesh && (o.material === coat || o.material === coatD)) o.material = M(o.material === coat ? bd.coat : bd.mane, {roughness:.6}); }); } scene.add(hz); const hbr = hz.children[0]; const legs = []; hz.traverse(o => { if (o.userData.hleg) legs.push(o); });
+  const rider = makePerson(mpLook(c, ofit)); rider.root.position.set(0, 1.2 + .95 * (1 - (c.scale || 1)) * .9, .02); rider.root.scale.setScalar(c.scale || 1); hbr.add(rider.root);
   rider.legs.forEach((l, i) => { l.hip.rotation.set(1.3, 0, (i ? 1 : -1) * .42); l.knee.rotation.x = -1.45; }); rider.arms.forEach((a, i) => { a.sh.rotation.set(.75, 0, (i ? -1 : 1) * .12); a.el.rotation.x = .55; }); rider.tails.forEach(t => t.rotation.x = -.7);
-  const walker = makePerson(mpLook(c)); walker.root.scale.setScalar(c.scale || 1); scene.add(walker.root); walker.root.visible = false;
+  const walker = makePerson(mpLook(c, ofit)); walker.root.scale.setScalar(c.scale || 1); scene.add(walker.root); walker.root.visible = false;
   const tag = nameTag(name); scene.add(tag);
-  const p = {id, name, charId, hz, hbr, legs, rider, walker, tag, st:null, x:0, y:0, z:0, h:0, hx:0, hz2:0, hh:0, phase:0, last:performance.now()};
+  const p = {id, name, charId, outfit:outfit || '', breed:breed || 'doru', hz, hbr, legs, rider, walker, tag, st:null, wagon:null, x:0, y:0, z:0, h:0, hx:0, hz2:0, hh:0, phase:0, last:performance.now()};
   MP.players.set(id, p); mpRoster(); return p; }
-function removeRemote(id){ const p = MP.players.get(id); if (!p) return; scene.remove(p.hz); scene.remove(p.walker.root); scene.remove(p.tag); MP.players.delete(id); mpRoster(); }
+function removeRemote(id){ const p = MP.players.get(id); if (!p) return; scene.remove(p.hz); if (p.wagon) scene.remove(p.wagon.g); scene.remove(p.walker.root); scene.remove(p.tag); MP.players.delete(id); mpRoster(); }
 function mpRoster(){ const el = $('mpTag'); if (!el) return; if (!MP.on){ el.classList.add('hidden'); return; } el.classList.remove('hidden');
   el.textContent = '👥 Oda ' + MP.code + ' · ' + (MP.players.size + 1) + ' oyuncu'; }
 function mpSendAll(msg, except){ const s = JSON.stringify(msg); if (MP.host){ for (const [id, c] of MP.conns) if (id !== except && c.open) c.send(s); } else if (MP.hostConn && MP.hostConn.open) MP.hostConn.send(s); }
-function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? S.inside.id : '', se:P.seat ? SAL.seats.indexOf(P.seat) : -1, dr:P.sip > 0 ? 1 : 0, tm:MP.host ? +DAYT.toFixed(4) : undefined}; }
+function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? S.inside.id : '', se:P.seat ? SAL.seats.indexOf(P.seat) : -1, dr:P.sip > 0 ? 1 : 0, o:SV.outfit ? JSON.stringify(SV.outfit) : '', hb:SV.horse, wg:WAGON.on ? 1 : 0, tm:MP.host ? +DAYT.toFixed(4) : undefined}; }
 function mpHandle(msg, fromId){
   if (msg.t === 'hello' && MP.host){ const c = MP.conns.get(fromId); if (!c) return;
     c.send(JSON.stringify({t:'welcome', id:fromId, map:KIND, players:[{id:MP.myId, n:MP.name, c:CH.id}, ...[...MP.players.values()].filter(p => p.id !== fromId).map(p => ({id:p.id, n:p.name, c:p.charId}))]}));
@@ -2285,7 +2288,7 @@ function mpHandle(msg, fromId){
   if (msg.t === 'join'){ if (msg.id !== MP.myId && !MP.players.has(msg.id)){ makeRemote(msg.id, msg.n, msg.c); chatLine('🟢 ' + msg.n + ' odaya katıldı'); } return; }
   if (msg.t === 'leave'){ const p = MP.players.get(msg.id); if (p) chatLine('🔴 ' + p.name + ' ayrıldı'); removeRemote(msg.id); return; }
   if (msg.id === MP.myId) return;
-  if (msg.t === 'st'){ if (!MP.host && msg.tm !== undefined && msg.id === RP_PREFIX + MP.code) DAYT = msg.tm; let p = MP.players.get(msg.id); if (!p) p = makeRemote(msg.id, msg.n, msg.c); if (p.charId !== msg.c){ removeRemote(msg.id); p = makeRemote(msg.id, msg.n, msg.c); }
+  if (msg.t === 'st'){ if (!MP.host && msg.tm !== undefined && msg.id === RP_PREFIX + MP.code) DAYT = msg.tm; let p = MP.players.get(msg.id); if (!p) p = makeRemote(msg.id, msg.n, msg.c); if (p.charId !== msg.c || (msg.o || '') !== p.outfit || (msg.hb || 'doru') !== p.breed){ removeRemote(msg.id); p = makeRemote(msg.id, msg.n, msg.c, msg.o, msg.hb); }
     if (!p.st){ p.x = msg.x; p.y = msg.y; p.z = msg.z; p.h = msg.h; p.hx = msg.hx; p.hz2 = msg.hz; p.hh = msg.hh; } p.st = msg; p.last = performance.now(); }
   else if (msg.t === 'shot'){ const a = new THREE.Vector3(...msg.a), b = new THREE.Vector3(...msg.b); tracer(a, b); const w = WEAPONS[msg.w]; const d = Math.hypot(a.x - S.x, a.z - S.z); if (d < 120){ if (d < 50) (gunSfx[w && w.sfx] || gunSfx.revolver)(); else gunSfx.far(); }
     if (msg.hit === 'npc'){ /* visual only */ } }
@@ -2339,6 +2342,7 @@ function updateMP(dt, T){
     p.hz.visible = !hide && !s.in && !S.inside; const sp = s.f ? 0 : s.s, amp = Math.min(1, sp / 8) * .7;
     p.legs.forEach((L, i) => { L.rotation.x = Math.sin(p.phase * (sp > 12 ? 1.6 : 1.2) + (i % 2 ? Math.PI : 0) + (i > 1 ? .9 : 0)) * amp; });
     p.hbr.position.y = sp > 1 ? Math.abs(Math.sin(p.phase * 1.4)) * .1 * Math.min(1, sp / 10) : 0;
+    if (s.wg){ if (!p.wagon){ const m = makeWagonModel(); p.wagon = {g:m.g, wheels:m.wheels, x:p.x, z:p.z, head:0}; scene.add(m.g); } const hx2 = s.f ? p.hx : p.x, hz2 = s.f ? p.hz2 : p.z, hh2 = s.f ? p.hh : p.h; trailUpdate(p.wagon, hx2, hz2, hh2, dt); p.wagon.g.visible = !hide && !s.in && !S.inside; } else if (p.wagon) p.wagon.g.visible = false;
     p.tag.visible = !hide; p.tag.position.set(p.x, p.y + (s.f ? (s.se >= 0 ? 1.9 : 2.3) : 3.5), p.z); }
 }
 
@@ -2402,6 +2406,95 @@ function campSpawn(){ const t = campList().find(c => c.id === 'tent'); return t 
 function updateCamp(dt, T){ for (const o of CAMPOBJ){ if (o.g.userData.flag) o.g.userData.flag.rotation.y = Math.sin(T * 2 + o.it.x) * .25; }
   if (S.run && !P.dead && P.hp < P.maxHp && campList().some(c => c.id === 'logs') && FIRES.some(f => Math.hypot(f.x - S.x, f.z - S.z) < 5)) P.hp = Math.min(P.maxHp, P.hp + dt * 4); }
 
+// ---------- buying: a house, horses, clothes and a wagon ----------
+const HOME = {id:'ev', name:'Evin', keeperName:'', door:{x:36, z:17}, ix:3300, hw:6, hd:5, ht:4.1, home:true};
+function buildHome(){ const g = new THREE.Group(); g.position.set(HOME.ix, 0, IZ); scene.add(g); const plank = M(0x8a6a44), wall = M(0xd8c8a8, {roughness:.95}), dk = M(0x3a2414), red = M(0x8a1a12);
+  add(g, BOX, plank, 0, -.1, 0, 12.4, .2, 10.4); for (const s of [-1, 1]){ add(g, BOX, wall, 0, 2, s * 5.1, 12.4, 4.2, .2); add(g, BOX, wall, s * 6.1, 2, 0, .2, 4.2, 10.4); } add(g, BOX, M(0x5a3a22), 0, 4.1, 0, 12.4, .2, 10.4, false);
+  add(g, BOX, dk, 0, 1.3, 4.98, 1.6, 2.6, .1);
+  // bed, rug, fireplace, table, wardrobe, chest
+  add(g, BOX, dk, -4, .35, -3, 2.2, .7, 3.4); add(g, BOX, M(0xf0ece2), -4, .78, -2.8, 2, .18, 3); add(g, BOX, red, -4, .9, -2.2, 2.05, .08, 1.8); add(g, BOX, M(0xf8f4ea), -4, .92, -4.1, 1.4, .18, .6); add(g, BOX, dk, -4, 1.1, -4.65, 2.2, 1.5, .1);
+  add(g, BOX, M(0x8a2a1a), 0, .01, 0, 4, .02, 3, false);
+  add(g, BOX, M(0x8a8478, {flatShading:true}), 3.5, 1.4, -4.6, 2.4, 2.8, .8); add(g, BOX, M(0x1a1410), 3.5, .7, -4.2, 1.2, 1, .1); add(g, BOX, new THREE.MeshBasicMaterial({color:0xff7a2a}), 3.5, .45, -4.3, .9, .3, .2, false);
+  add(g, CYL, M(0x6a4428), 2, .75, 1, .8, .06, .8); add(g, CYL, dk, 2, .37, 1, .08, .74, .08);
+  add(g, BOX, M(0x6a4428), 5.3, 1.2, 2.5, .9, 2.4, 1.6); add(g, BOX, dk, 4.84, 1.2, 2.5, .02, 2.2, .04);
+  add(g, BOX, M(0x6a4428), -5, .4, 2.5, 1.2, .8, .7); add(g, BOX, dk, -5, .82, 2.5, 1.25, .1, .75);
+  const l = new THREE.PointLight(0xffc27a, 1.3, 16); l.position.set(0, 3.4, 0); g.add(l); }
+function homeTargets(){ if (S.inside !== HOME) return null; const lx = S.x - HOME.ix, lz = S.z - IZ;
+  if (Math.hypot(lx, lz - 4.4) < 1.6) return {label:'Dışarı çık', fn:exitShop};
+  if (Math.hypot(lx + 4, lz + 3) < 2.4) return {label:'Yatakta uyu', fn:() => { P.hp = P.maxHp; S.stam = 1; DRUNK = 0; if (CYCLE) setDayTime(.27); toast('Kendi yatağında mışıl mışıl uyudun. Günaydın!'); updateHealthHud(); saveGame(); }};
+  if (Math.hypot(lx - 5.3, lz - 2.5) < 2) return {label:'Gardırobu aç (kıyafetlerin)', fn:() => tailorDialog(true)};
+  if (Math.hypot(lx + 5, lz - 2.5) < 1.8) return {label:'Sandığı aç', fn:chestDialog};
+  return null; }
+const HOUSE_PRICE = 250, HOUSE_LVL = 2;
+function houseDoorTarget(){ if (Math.hypot(S.x - HOME.door.x, S.z - HOME.door.z) > 3) return null;
+  if (SV.houses[KIND]) return {label:'Evine gir', fn:() => enterShop(HOME)};
+  return {label:'Satılık ev — $' + HOUSE_PRICE + (LEVEL < HOUSE_LVL ? ' (Seviye ' + HOUSE_LVL + ')' : ''), fn:() => openDialog('Emlakçı Fikret', 'Bu güzel ev senin olabilir! Yatak, şömine, gardırop ve sandık var. Fiyatı $' + HOUSE_PRICE + '. (Paran: $' + P.money + ')', [
+    {t:'Satın al — $' + HOUSE_PRICE, dis:P.money < HOUSE_PRICE || LEVEL < HOUSE_LVL, fn:() => { P.money -= HOUSE_PRICE; SV.houses[KIND] = true; markHouse(); gainXP(25); saveGame(); updateHealthHud(); closeDialog(); toast('🏠 Ev artık senin! Kapıdan G ile gir'); [523, 659, 784].forEach((f, i) => tone(f, f, .2, 'triangle', .07, i * .15)); }},
+    {t:LEVEL < HOUSE_LVL ? 'Önce seviye ' + HOUSE_LVL + ' ol' : 'Belki sonra', fn:closeDialog}])}; }
+let houseSign = null;
+function markHouse(){ if (!houseSign){ houseSign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .9), new THREE.MeshStandardMaterial({map:signTex('SATILIK', '#a8321e', '#f3e2c0'), roughness:.8})); houseSign.position.set(36, H(36, 17) + 3.2, 16.6); houseSign.rotation.y = Math.PI; scene.add(houseSign); }
+  houseSign.material.map = signTex(SV.houses[KIND] ? (MP.name || 'BENİM') + ' EVİ' : 'SATILIK', SV.houses[KIND] ? '#2a5a2a' : '#a8321e', '#f3e2c0'); houseSign.material.needsUpdate = true; }
+// --- stable: horses and a wagon
+const BREEDS = [
+  {id:'doru', name:'Doru (kahverengi)', coat:0x6b3a1e, mane:0x2b1a10, price:0, lvl:1, spd:1, st:1, desc:'Senin sadık atın'},
+  {id:'kir', name:'Kır at (beyaz)', coat:0xe8e4da, mane:0xb8b0a0, price:150, lvl:2, spd:1.1, st:1, desc:'Hız +%10'},
+  {id:'alaca', name:'Alaca (benekli)', coat:0xf0ece4, mane:0x2a1a10, price:180, lvl:2, spd:1.05, st:1.2, desc:'Hız +%5, nefes +%20', spots:true},
+  {id:'yagiz', name:'Yağız (siyah)', coat:0x1a1412, mane:0x0a0806, price:220, lvl:3, spd:1.05, st:1.4, desc:'Nefes +%40'},
+  {id:'kula', name:'Kula (sarı)', coat:0xc89a50, mane:0x4a3020, price:300, lvl:4, spd:1.18, st:1.15, desc:'Hız +%18, nefes +%15'}];
+let HB = BREEDS[0]; const spots = [];
+function applyBreed(id){ HB = BREEDS.find(b => b.id === id) || BREEDS[0]; coat.color.setHex(HB.coat); coatD.color.setHex(HB.mane);
+  if (!spots.length){ const sm = M(0x2a1a10); for (const [x, y, z, s] of [[.3, 1.6, .2, .3], [-.32, 1.5, -.4, .26], [.28, 1.45, .7, .22], [-.3, 1.7, .5, .3], [0, 1.95, .3, .25]]) spots.push(add(hb, SPH, sm, x, y, z, s, s * .8, s, false)); }
+  spots.forEach(s => s.visible = !!HB.spots); }
+const STABLE = {x:44, z:-47, vendor:{x:36, z:-37}};
+function buildStable(){ const p = STABLE, y = H(p.x, p.z); fenceLine(p.x - 9, p.z - 6, p.x + 9, p.z - 6); fenceLine(p.x + 9, p.z - 6, p.x + 9, p.z + 6); fenceLine(p.x + 9, p.z + 6, p.x - 9, p.z + 6); fenceLine(p.x - 9, p.z + 6, p.x - 9, p.z + 1);
+  const shed = new THREE.Group(); add(shed, BOX, M(0x7a3a22), 0, 2, 0, 8, 4, 5); add(shed, BOX, M(0x3a2414), 0, 4.2, 0, 8.6, .3, 5.6); shed.position.set(p.x + 5, y, p.z - 9.5); scene.add(shed); colBox(p.x + 5, p.z - 9.5, 8, 5, 0);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshStandardMaterial({map:signTex('AHIR', '#f3e2c0', '#2a1a10'), roughness:.8, side:THREE.DoubleSide})); sign.position.set(p.x + 5, y + 3.2, p.z - 6.95); scene.add(sign);
+  BREEDS.slice(1).forEach((b, i) => { const h = HORSE_TPL.clone(true); h.traverse(o => { if (o.isMesh && (o.material === coat || o.material === coatD)) o.material = M(o.material === coat ? b.coat : b.mane, {roughness:.6}); }); h.position.set(p.x - 6 + i * 4, y, p.z + rnd(-2, 3)); h.rotation.y = rnd(0, 6.28); scene.add(h); DYN.push(h); });
+  const v = makePerson({skin:pick(skinCols), top:M(0x8a6a40), vest:M(0x3a2414), pants:M(0x3a3a4a), boots:M(0x2a1a10), hat:M(0x5a3a22), mustache:true, spurs:true}); v.root.position.set(p.vendor.x, H(p.vendor.x, p.vendor.z), p.vendor.z); v.root.rotation.y = Math.PI / 2; scene.add(v.root); DYN.push(v.root); STABLE.rig = v; col(p.vendor.x, p.vendor.z, .5); }
+function stableDialog(){ const ch = BREEDS.map(b => { const own = SV.horses.includes(b.id), cur = SV.horse === b.id;
+    return {t:(cur ? '✔ ' : '') + b.name + ' — ' + (own ? (cur ? 'şu an bunu biniyorsun' : 'senin, buna bin') : '$' + b.price + (LEVEL < b.lvl ? ' (Seviye ' + b.lvl + ')' : '')) + ' · ' + b.desc, dis:cur || (!own && (P.money < b.price || LEVEL < b.lvl)),
+      fn:() => { if (!own){ P.money -= b.price; SV.horses.push(b.id); gainXP(15); toast('🐎 ' + b.name + ' artık senin!'); } SV.horse = b.id; applyBreed(b.id); sfx.neigh(); saveGame(); updateHealthHud(); stableDialog(); }}; });
+  ch.push(SV.wagon ? {t:WAGON.on ? 'At arabasını çöz' : 'At arabasını atına bağla', fn:() => { toggleWagon(); stableDialog(); }} : {t:'At arabası — $200 (Seviye 3) · eşya taşır, sandığı var', dis:P.money < 200 || LEVEL < 3, fn:() => { P.money -= 200; SV.wagon = true; gainXP(15); saveGame(); updateHealthHud(); toggleWagon(true); toast('At arabası senin! Atına bağlandı'); stableDialog(); }});
+  ch.push(bye); openDialog('At tüccarı Remzi', 'Ahırımda en iyi atlar var dostum! Hangisine bakmak istersin? (Paran: $' + P.money + ')', ch); }
+// --- wagon that trails behind the horse
+const WAGON = {on:false, g:null, x:0, z:0, head:0, wheels:[]};
+function makeWagonModel(){ const g = new THREE.Group(), wd = M(0x7a5232), dk = M(0x3a2414), cv = M(0xefe6d0, {side:THREE.DoubleSide}); const wheels = [];
+  add(g, BOX, wd, 0, 1.0, 0, 1.7, .4, 3.2); add(g, BOX, dk, 0, 1.25, 0, 1.75, .1, 3.25, false);
+  for (const s of [-1, 1]) add(g, BOX, wd, s * .85, 1.45, 0, .08, .5, 3.2);
+  const cg = new THREE.CylinderGeometry(.9, .9, 2.8, 12, 1, true, -Math.PI / 2, Math.PI); cg.rotateX(-Math.PI / 2); add(g, cg, cv, 0, 1.4, .1, 1);
+  for (const [wx, wz] of [[-.95, 1.1], [.95, 1.1], [-.95, -1.1], [.95, -1.1]]){ const w = new THREE.Group(); w.position.set(wx, .55, wz); g.add(w); add(w, new THREE.TorusGeometry(.5, .06, 6, 14), wd, 0, 0, 0, 1).rotation.y = Math.PI / 2; for (let k = 0; k < 3; k++) add(w, BOX, wd, 0, 0, 0, .04, .95, .05).rotation.x = k * 1.05; wheels.push(w); }
+  add(g, BOX, dk, 0, .75, -2.4, .12, .1, 1.8); for (let k = 0; k < 4; k++) add(g, CYL, M(0x6a4428), rnd(-.4, .4), 1.45, rnd(-1, 1), .3, .5, .3);
+  return {g, wheels}; }
+function toggleWagon(force){ if (!SV.wagon) return; WAGON.on = force === true ? true : !WAGON.on; if (WAGON.on){ if (!WAGON.g){ const m = makeWagonModel(); WAGON.g = m.g; WAGON.wheels = m.wheels; scene.add(WAGON.g); } const hx = S.foot ? HS.x : S.x, hz = S.foot ? HS.z : S.z, hh = S.foot ? HS.head : S.head; WAGON.x = hx + Math.sin(hh) * 4; WAGON.z = hz + Math.cos(hh) * 4; WAGON.g.visible = true; } else if (WAGON.g) WAGON.g.visible = false; saveSoon(); }
+function trailUpdate(W8, hx, hz, hh, dt){ const ax = hx + Math.sin(hh) * 1.4, az = hz + Math.cos(hh) * 1.4; let dx = ax - W8.x, dz = az - W8.z; const d = Math.hypot(dx, dz) || 1, L = 2.6; const moved = d - L;
+  W8.x = ax - dx / d * L; W8.z = az - dz / d * L; W8.head = Math.atan2(-dx, -dz); const y = H(W8.x, W8.z); W8.g.position.set(W8.x, y, W8.z); W8.g.rotation.y = W8.head;
+  const fy = H(W8.x - Math.sin(W8.head), W8.z - Math.cos(W8.head)), by = H(W8.x + Math.sin(W8.head), W8.z + Math.cos(W8.head)); W8.g.rotation.x = Math.atan2(fy - by, 2) * .8; W8.wheels.forEach(w => w.rotation.x -= moved / .5); }
+function updateWagon(dt){ if (!WAGON.on || !WAGON.g) return; const hx = S.foot ? HS.x : S.x, hz = S.foot ? HS.z : S.z, hh = S.foot ? HS.head : S.head; trailUpdate(WAGON, hx, hz, hh, dt); WAGON.g.visible = !S.inside; }
+function wagonTarget(){ if (!WAGON.on || !WAGON.g || !S.foot) return null; if (Math.hypot(S.x - WAGON.x, S.z - WAGON.z) < 2.6) return {label:'Arabadaki sandığı aç', fn:chestDialog}; return null; }
+// --- tailor: clothes
+const CLOTH = {
+  hat:{name:'Şapka', price:5, cols:[[0x7a5232, 'Kahve'], [0x1a1410, 'Siyah'], [0xb09070, 'Bej'], [0xe8e0d0, 'Beyaz'], [0x5a2a1a, 'Kırmızı kahve']]},
+  shirt:{name:'Gömlek', price:6, cols:[[0x3c5a7a, 'Mavi'], [0xe8dcc0, 'Krem'], [0x8a3a1a, 'Kiremit'], [0x2a2a2a, 'Siyah'], [0x3a6a3a, 'Yeşil'], [0x8a6aa8, 'Mor']]},
+  vest:{name:'Yelek', price:8, cols:[[0x5a3a22, 'Deri'], [0x1a1a1a, 'Siyah'], [0x6a1a1a, 'Bordo'], [0x4a4a5a, 'Gri'], [-1, 'Yelek giyme']]},
+  jeans:{name:'Pantolon', price:6, cols:[[0x2f3f5a, 'Kot mavisi'], [0x3a2a20, 'Kahve'], [0x2a2a2a, 'Siyah'], [0x6a5a40, 'Haki']]},
+  coat:{name:'Uzun palto', price:15, cols:[[0x5a4632, 'Kahve'], [0x2a2420, 'Siyah'], [0x8a7050, 'Deve tüyü'], [0x3a4a5a, 'Lacivert'], [-1, 'Palto giyme']]},
+  scarf:{name:'Bandana', price:3, cols:[[0xa8321e, 'Kırmızı'], [0x2a4a8a, 'Mavi'], [0xe8c040, 'Sarı'], [0x1a1a1a, 'Siyah'], [0xe8e0d0, 'Beyaz']]}};
+const CLOTHMAT = () => ({hat:hatM, shirt:shirt, vest:vest, jeans:jeans, coat:coatM, scarf:scarf});
+function applyOutfit(){ const o = SV.outfit; if (!o) return; const m = CLOTHMAT();
+  for (const k in o){ if (o[k] === -1) continue; m[k].color.setHex(o[k]); }
+  for (const r of playerRigs){ if ('vest' in o) r.opt.vest.forEach(x => x.visible = o.vest !== -1); if ('coat' in o) r.opt.coat.forEach(x => x.visible = o.coat !== -1); } }
+function tailorDialog(wardrobe){ const ch = Object.entries(CLOTH).map(([k, c]) => ({t:c.name + (wardrobe ? '' : ' — $' + c.price), fn:() => tailorPick(k, wardrobe)}));
+  if (SV.outfit) ch.push({t:'Karakterin ilk kıyafetine dön', fn:() => { SV.outfit = null; applyChar(CH); saveGame(); toast('İlk kıyafetine döndün'); closeDialog(); }});
+  ch.push(bye); openDialog(wardrobe ? 'Gardırop' : 'Terzi Zehra', wardrobe ? 'Ne giymek istersin?' : 'Hoş geldin! En şık kovboy sen ol. Neye bakalım? (Paran: $' + P.money + ')', ch); }
+function tailorPick(k, wardrobe){ const c = CLOTH[k], owned = SV.owned || (SV.owned = {});
+  const ch = c.cols.map(([hex, nm]) => { const key = k + ':' + hex, has = hex === -1 || owned[key]; return {t:nm + (has || wardrobe ? '' : ' — $' + c.price), dis:!has && (wardrobe || P.money < c.price), fn:() => { if (!has){ P.money -= c.price; owned[key] = 1; gainXP(2); } SV.outfit = Object.assign({}, SV.outfit || {}, {[k]:hex}); applyChar(CH); saveGame(); updateHealthHud(); tone(900, 1200, .1, 'triangle', .05); toast('Yeni ' + c.name.toLowerCase() + ': ' + nm); tailorPick(k, wardrobe); }}; });
+  ch.push({t:'Geri', fn:() => tailorDialog(wardrobe)}); openDialog(wardrobe ? 'Gardırop' : 'Terzi Zehra', c.name + (wardrobe ? ': sahip olduğun renkler' : ' renkleri'), ch); }
+const TAILOR = {x:36, z:-17};
+function shops2Targets(){ const h = houseDoorTarget(); if (h) return h;
+  if (Math.hypot(S.x - TAILOR.x, S.z - TAILOR.z) < 3) return {label:'Terzi Zehra (kıyafet)', fn:() => tailorDialog(false)};
+  if (Math.hypot(S.x - STABLE.vendor.x, S.z - STABLE.vendor.z) < 3) return {label:'At tüccarı Remzi (at ve araba)', fn:stableDialog};
+  return wagonTarget(); }
+
 // ---------- levels & save game ----------
 const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
 function lvlOf(xp){ let l = 1, need = 100; while (xp >= need){ xp -= need; l++; need = 100 + (l - 1) * 60; } return {l, cur:xp, need}; }
@@ -2410,11 +2503,11 @@ function updateLevelHud(){ const L = lvlOf(SV.xp); LEVEL = L.l; const t = $('lvl
 function gainXP(n){ if (CREATIVE || !(n > 0)) return; const before = lvlOf(SV.xp).l; SV.xp += n; const L = lvlOf(SV.xp);
   if (L.l > before){ toast('⭐ Seviye ' + L.l + '! En yüksek can +5'); [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .18, 'triangle', .07, i * .12)); applyChar(CH); P.hp = P.maxHp; updateHealthHud(); }
   updateLevelHud(); saveSoon(); }
-function saveGame(){ if (CREATIVE) return; try { localStorage.setItem('dortnala_save', JSON.stringify({money:P.money, xp:SV.xp, inv:P.inv, stock:W.stock, pelts:P.pelts, armor:P.armor, houses:SV.houses, horse:SV.horse, horses:SV.horses, outfit:SV.outfit, camp:SV.camp, wagon:SV.wagon, res:SV.res})); } catch(e){} }
+function saveGame(){ if (CREATIVE) return; try { localStorage.setItem('dortnala_save', JSON.stringify({money:P.money, xp:SV.xp, inv:P.inv, stock:W.stock, pelts:P.pelts, armor:P.armor, houses:SV.houses, horse:SV.horse, horses:SV.horses, outfit:SV.outfit, camp:SV.camp, wagon:SV.wagon, res:SV.res, owned:SV.owned, chest:SV.chest, wagonOn:WAGON.on})); } catch(e){} }
 let saveT = 0; function saveSoon(){ saveT = Math.min(saveT || 2, 2); }
 function loadGame(){ let d = null; try { d = JSON.parse(localStorage.getItem('dortnala_save')); } catch(e){} if (!d) return false;
   P.money = d.money ?? 20; SV.xp = d.xp || 0; P.inv = d.inv || {}; W.stock = Object.assign({}, STOCK0, d.stock || {}); P.pelts = d.pelts || 0; P.armor = !!d.armor;
-  Object.assign(SV, {houses:d.houses || {}, horse:d.horse || 'doru', horses:d.horses || ['doru'], outfit:d.outfit || null, camp:d.camp || {}, wagon:!!d.wagon, res:d.res || {}}); updateLevelHud(); return true; }
+  Object.assign(SV, {houses:d.houses || {}, horse:d.horse || 'doru', horses:d.horses || ['doru'], outfit:d.outfit || null, camp:d.camp || {}, wagon:!!d.wagon, res:d.res || {}, owned:d.owned || {}, chest:d.chest || {}, wagonOn:!!d.wagonOn}); updateLevelHud(); return true; }
 function updateSave(dt){ if (saveT > 0){ saveT -= dt; if (saveT <= 0) saveGame(); } SV.auto = (SV.auto || 0) + dt; if (SV.auto > 20){ SV.auto = 0; if (S.run) saveGame(); } }
 // ---------- day / night cycle ----------
 let DAYT = .29; const DAYLEN = 960, _tc = new THREE.Color(), _mdir = new THREE.Vector3();
@@ -2460,7 +2553,7 @@ function closeSettings(){ SETOPEN = false; $('settings').classList.add('hidden')
 $('setBtn').onclick = openSettings; $('setOpen').onclick = openSettings; $('setClose').onclick = closeSettings;
 addEventListener('keydown', e => { if (e.code === 'KeyP'){ SETOPEN ? closeSettings() : openSettings(); } else if (e.code === 'Escape' && SETOPEN) closeSettings(); });
 document.body.classList.toggle('nohud', !SET.hud);
-loadGame(); applyChar(CH); renderPickers(); updateLevelHud(); campList().forEach(it => { try { buildCampItem(it); } catch(e){} });
+buildHome(); buildStable(); loadGame(); applyChar(CH); renderPickers(); updateLevelHud(); applyBreed(SV.horse); markHouse(); if (SV.wagon && SV.wagonOn) toggleWagon(true); campList().forEach(it => { try { buildCampItem(it); } catch(e){} });
 $('play').onclick = () => begin(true); $('again').onclick = () => { if (lastMission >= 0) startCombat(lastMission); else begin(true); };
 $('combat').onclick = () => { renderMissionList(); $('start').classList.add('hidden'); $('done').classList.add('hidden'); $('missions').classList.remove('hidden'); };
 $('combat2').onclick = $('combat').onclick; $('mback').onclick = () => { $('missions').classList.add('hidden'); $('start').classList.remove('hidden'); };
@@ -2572,12 +2665,12 @@ function loop(now){
   // gait: holding forward climbs from walk to trot to canter; shift = gallop
   if (thr > .2){ S.holdW += dt; } else S.holdW = 0;
   let target = 0;
-  if (thr > .2){ target = S.holdW < .6 ? 3 : S.holdW < 1.6 ? 7 : 12; target *= Math.min(1, thr + .2); if (gallop && S.stam > .02) target = 19; target *= CH.spd; }
+  if (thr > .2){ target = S.holdW < .6 ? 3 : S.holdW < 1.6 ? 7 : 12; target *= Math.min(1, thr + .2); if (gallop && S.stam > .02) target = 19; target *= CH.spd * HB.spd * (WAGON.on ? .85 : 1); }
   else if (thr < -.2) target = -2.5;
   if (inWater(S.x, S.z)) target *= .6;
   const accel = target > S.speed ? (target > 12 ? 5 : 4) : 7;
   S.speed += Math.sign(target - S.speed) * Math.min(Math.abs(target - S.speed), accel * dt);
-  if (S.speed > 13){ S.stam = Math.max(0, S.stam - dt * .11); if (S.stam === 0) toast('Atın nefesi kesildi!'); }
+  if (S.speed > 13){ S.stam = Math.max(0, S.stam - dt * .11 / HB.st); if (S.stam === 0) toast('Atın nefesi kesildi!'); }
   else S.stam = Math.min(1, S.stam + dt * (S.speed < 4 ? .2 : .1));
   const turnRate = 2.2 - Math.min(1.2, Math.abs(S.speed) * .06);
   S.head += steer * turnRate * dt * (S.speed < 0 ? -1 : 1) * (Math.abs(S.speed) > .3 || thr === 0 ? 1 : .6);
@@ -2636,7 +2729,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
