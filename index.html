@@ -2645,6 +2645,25 @@ function calmSound(dt, night, inside){ const a = actx; if (!a || muted || a.stat
     for (let k = 0; k < n; k++){ const f0 = base * rnd(.9, 1.15); tone(f0, f0 * rnd(1.15, 1.4), rnd(.05, .09), 'sine', .018, d0 + k * rnd(.09, .14)); } }
   CALM.crick -= dt; if (night > .5 && CALM.crick <= 0){ CALM.crick = rnd(.6, 1.4); for (let k = 0; k < 3; k++) tone(4700, 4600, .035, 'sine', .012, k * .06); } }
 
+// ---------- sun lens flare on the camera by day ----------
+const FLARE = {el:null, glow:null, streak:null, ghosts:[]};
+function buildFlare(){ const d = document.createElement('div'); d.id = 'flare'; d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;overflow:hidden;opacity:0;'; document.body.appendChild(d); FLARE.el = d;
+  const mk = (css) => { const e = document.createElement('div'); e.style.cssText = 'position:absolute;left:0;top:0;border-radius:50%;will-change:transform;' + css; d.appendChild(e); return e; };
+  FLARE.glow = mk('width:520px;height:520px;margin:-260px 0 0 -260px;background:radial-gradient(circle, rgba(255,250,230,.95) 0%, rgba(255,226,170,.55) 12%, rgba(255,200,130,.18) 35%, rgba(255,190,120,0) 70%);');
+  FLARE.streak = mk('width:900px;height:6px;margin:-3px 0 0 -450px;border-radius:3px;background:linear-gradient(90deg, rgba(255,220,170,0), rgba(255,236,200,.55) 50%, rgba(255,220,170,0));filter:blur(1px);');
+  [[.35, 70, '255,210,140', .35], [.6, 34, '180,230,255', .4], [.85, 120, '255,180,120', .18], [1.15, 50, '200,255,200', .3], [1.45, 160, '170,200,255', .14], [1.8, 26, '255,230,160', .45], [2.1, 90, '255,160,120', .2]].forEach(([t, s, c, a]) => {
+    const e = mk(`width:${s}px;height:${s}px;margin:${-s / 2}px 0 0 ${-s / 2}px;background:radial-gradient(circle, rgba(${c},${a * .4}) 0%, rgba(${c},${a}) 62%, rgba(${c},0) 72%);`); FLARE.ghosts.push([e, t]); }); }
+const _fv = new THREE.Vector3();
+function updateFlare(){ if (!FLARE.el) return; const night = calmNight();
+  _fv.copy(SUNDIR).multiplyScalar(1000).add(camera.position).project(camera);
+  const W = innerWidth, Hh = innerHeight, sx = (_fv.x * .5 + .5) * W, sy = (-_fv.y * .5 + .5) * Hh;
+  const onScr = _fv.z < 1 && Math.abs(_fv.x) < 1.25 && Math.abs(_fv.y) < 1.25;
+  let k = onScr && !S.inside && SUNDIR.y > .04 ? (1 - night) * Math.max(0, 1 - Math.max(Math.abs(_fv.x), Math.abs(_fv.y)) / 1.25) : 0;
+  k *= Math.min(1, (SUNDIR.y - .04) / .08 + .3);
+  FLARE.el.style.opacity = k.toFixed(3); if (k <= .001) return;
+  FLARE.glow.style.transform = `translate(${sx}px,${sy}px)`; FLARE.streak.style.transform = `translate(${sx}px,${sy}px)`;
+  const cx = W / 2, cy = Hh / 2; for (const [e, t] of FLARE.ghosts) e.style.transform = `translate(${sx + (cx - sx) * t}px,${sy + (cy - sy) * t}px)`; }
+
 // ---------- levels & save game ----------
 const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
 function lvlOf(xp){ let l = 1, need = 100; while (xp >= need){ xp -= need; l++; need = 100 + (l - 1) * 60; } return {l, cur:xp, need}; }
@@ -2875,7 +2894,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); updateCalm(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); updateCalm(dt, T); updateFlare(); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -2958,6 +2977,7 @@ function finish(){
 mergeStatic([horse, mill, terrain, walker.root, ...keepers, ...tumble, ...bushes, ...npcs.map(n => n.rig.root), ...DYN, ...FIRES.map(f => f.fl), ...DEST.map(d => d.g)]);
 try { applyRealism(); } catch(e){ console.warn('realism', e); }
 try { buildCalm(); } catch(e){ console.warn('calm', e); }
+try { buildFlare(); } catch(e){}
 setStage(0); beam.visible = ring.visible = false;
 requestAnimationFrame(loop);
 }
