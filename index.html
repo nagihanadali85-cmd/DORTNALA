@@ -421,7 +421,21 @@ const terrain = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({vertexColors:
 
 // colliders: circles {x,z,r} ; low ones can be jumped
 const colliders = [];
+// spatial grid over colliders so people and animals can bump into buildings cheaply
+const CGRID = new Map(), CG = 8, NOCOL = []; let cgridN = -1;
+function cgridBuild(){ CGRID.clear(); for (const c of colliders){ const r = Math.max(c.r, c.r0 || 0) + 2; for (let gx = Math.floor((c.x - r) / CG); gx <= Math.floor((c.x + r) / CG); gx++) for (let gz = Math.floor((c.z - r) / CG); gz <= Math.floor((c.z + r) / CG); gz++){ const k = gx * 100003 + gz; let a = CGRID.get(k); if (!a){ a = []; CGRID.set(k, a); } a.push(c); } } cgridN = colliders.length; }
+function nearCols(x, z){ if (cgridN !== colliders.length) cgridBuild(); return CGRID.get(Math.floor(x / CG) * 100003 + Math.floor(z / CG)) || NOCOL; }
+function pushOut(o, rad){ let hit = false; for (const c of nearCols(o.x, o.z)){ if (c.r <= 0) continue; const p = resolveCol(c, o.x, o.z, rad); if (p){ hit = true; o.x = p[0]; o.z = p[1]; } } return hit; }
 function col(x, z, r, low){ colliders.push({x, z, r, low:!!low}); }
+// rectangular collider (buildings): hw/hd half sizes, rotated by rot
+function colBox(x, z, w, d, rot){ colliders.push({x, z, r:Math.hypot(w, d) / 2, box:true, hw:w / 2, hd:d / 2, cs:Math.cos(rot), sn:Math.sin(rot)}); }
+// push point (x,z) with radius rad out of collider c; returns [x,z] or null if no contact
+function resolveCol(c, x, z, rad){
+  if (!c.box){ const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), rr = c.r + rad; if (d >= rr) return null; if (d < 1e-4) return [c.x + rr, z]; return [c.x + dx / d * rr, c.z + dz / d * rr]; }
+  const dx = x - c.x, dz = z - c.z, lx = dx * c.cs - dz * c.sn, lz = dx * c.sn + dz * c.cs, ex = c.hw + rad, ez = c.hd + rad;
+  if (Math.abs(lx) >= ex || Math.abs(lz) >= ez) return null;
+  let nx = lx, nz = lz; if (ex - Math.abs(lx) < ez - Math.abs(lz)) nx = Math.sign(lx || 1) * ex; else nz = Math.sign(lz || 1) * ez;
+  return [c.x + nx * c.cs + nz * c.sn, c.z - nx * c.sn + nz * c.cs]; }
 
 // mesas on the horizon
 const mesaCols = MAP.mesa;
@@ -582,7 +596,7 @@ function building(x, z, w, d, h, rot, sign, colr){ const c0 = colliders.length;
   if (sign){ const sm = new THREE.MeshStandardMaterial({map:signTex(sign, '#f3e2c0', '#2a1a10'), roughness:.8}); const sp = new THREE.Mesh(new THREE.PlaneGeometry(w * .8, w * .2), sm); sp.position.set(0, h + 1.2, -d / 2 - .02); sp.rotation.y = Math.PI; g.add(sp); }
   g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g);
   const r = Math.max(w, d) * .55; const ox = Math.sin(rot), oz = Math.cos(rot);
-  col(x, z, r * .8); col(x + Math.cos(rot) * w * .3, z - Math.sin(rot) * w * .3, r * .55); col(x - Math.cos(rot) * w * .3, z + Math.sin(rot) * w * .3, r * .55);
+  colBox(x, z, w + .2, d + .2, rot);
   makeDestructible(g, x, z, Math.max(w, d) * .6, 300, c0);
   return g;
 }
@@ -663,7 +677,7 @@ function villageHouse(x, z, w, d, h, rot, sign, i){ const c0 = colliders.length;
   if (VSTYLE !== 'western' && VSTYLE !== 'stilt' && VSTYLE !== 'adobe' && VSTYLE !== 'stone' && VSTYLE !== 'log') {}
   if (VSTYLE !== 'stilt' && VSTYLE !== 'western' && VSTYLE !== 'log' && VSTYLE !== 'farm') add(g, BOX, doorM, 0, 1.1, fz - .025, 1.2, 2.2, .05);
   g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g);
-  const r = Math.max(w, d) * .55; col(x, z, r * .8); col(x + Math.cos(rot) * w * .3, z - Math.sin(rot) * w * .3, r * .55); col(x - Math.cos(rot) * w * .3, z + Math.sin(rot) * w * .3, r * .55);
+  colBox(x, z, w + .2, d + .2, rot);
   makeDestructible(g, x, z, Math.max(w, d) * .6, 260, c0);
   return g;
 }
@@ -1412,7 +1426,8 @@ function updateNPCs(dt, T){
     if (n.talking){ n.face = Math.atan2(-dx, -dz); speed = 0; tx = n.x; tz = n.z; }
     else if (dist < 4 && Math.abs(S.speed) > 4 && !enemy){ tx = n.x - dz / dist * 3; tz = n.z + dx / dist * 3; speed = 4.5; }
     const mx = tx - n.x, mzv = tz - n.z, md = Math.hypot(mx, mzv);
-    if (md > .05 && speed > 0){ const st = Math.min(md, speed * dt); n.x += mx / md * st; n.z += mzv / md * st; if (n.state !== 'fight') n.face = Math.atan2(-mx, -mzv); n.phase += st * 3.0; }
+    if (md > .05 && speed > 0){ const st = Math.min(md, speed * dt); n.x += mx / md * st; n.z += mzv / md * st; if (n.state !== 'fight') n.face = Math.atan2(-mx, -mzv); n.phase += st * 3.0;
+      if (pushOut(n, .4)){ n.pushT = (n.pushT || 0) + dt; if (n.pushT > 1.2){ n.pushT = 0; const a = rnd(0, 6.28); n.tx = n.x + Math.cos(a) * 8; n.tz = n.z + Math.sin(a) * 8; n.wait = 0; } } else n.pushT = 0; }
     // trampled by a galloping horse
     if (dist < 1.6 && Math.abs(S.speed) > 12){ const td = new THREE.Vector3(-Math.sin(S.head), 0, -Math.cos(S.head)); if (Math.random() < .4) detach(n, limbOf(n, 'arms'), td, 1.2); damageNPC(n, 60, td, new THREE.Vector3(n.x, n.y + 1, n.z), false, 'torso', 'trample'); }
     n.y = H(n.x, n.z);
@@ -1619,7 +1634,7 @@ function footUpdate(dt, T){
   F.vx += (wx * sp - F.vx) * Math.min(1, dt * 10); F.vz += (wz * sp - F.vz) * Math.min(1, dt * 10);
   if (run && im > .1) S.stam = Math.max(0, S.stam - dt * .06); else S.stam = Math.min(1, S.stam + dt * .15);
   let nx = S.x + F.vx * dt, nz = S.z + F.vz * dt;
-  if (!S.inside) for (const c of colliders){ if (c.low && F.air) continue; const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), rr = c.r + .35; if (d < rr && d > 0){ nx = c.x + dx / d * rr; nz = c.z + dz / d * rr; } }
+  if (!S.inside && !F.fly) for (const c of nearCols(nx, nz)){ if (c.r <= 0 || (c.low && F.air)) continue; const p = resolveCol(c, nx, nz, .35); if (p){ nx = p[0]; nz = p[1]; } }
   const rr2 = Math.hypot(nx, nz); if (!S.inside && rr2 > 720){ nx *= 720 / rr2; nz *= 720 / rr2; }
   if (S.inside){ const ox = S.inside.ix; nx = Math.max(ox - 5.5, Math.min(ox + 5.5, nx)); nz = Math.max(IZ - 1.5, Math.min(IZ + 4.5, nz)); }
   S.x = nx; S.z = nz;
@@ -1837,7 +1852,7 @@ function updateAnimals(dt, T){
     if (speed > 0){ const mx = tx - a.x, mz = tz - a.z, md = Math.hypot(mx, mz) || 1; let nx = a.x + mx / md * speed * dt, nz = a.z + mz / md * speed * dt;
       const wet = inWater(nx, nz); if ((wet && !sp.gator) || (sp.gator && !wet && a.state !== 'chase') || Math.hypot(nx, nz) > 690){ nx = a.x; nz = a.z; a.tx = a.home.x; a.tz = a.home.z; a.fleeT = 0; }
       if (sp.gator && !wet && Math.hypot(nx - a.home.x, nz - a.home.z) > 25){ nx = a.x; nz = a.z; a.angry = 0; }
-      a.x = nx; a.z = nz; const tf = Math.atan2(-mx, -mz); a.face += Math.atan2(Math.sin(tf - a.face), Math.cos(tf - a.face)) * Math.min(1, dt * 6); a.phase += speed * dt * (6 / Math.max(.5, sp.leg * 2 + .5)); }
+      a.x = nx; a.z = nz; if (pushOut(a, a.sp.W * .5 * a.s + .2)){ a.tx = a.home.x; a.tz = a.home.z; } const tf = Math.atan2(-mx, -mz); a.face += Math.atan2(Math.sin(tf - a.face), Math.cos(tf - a.face)) * Math.min(1, dt * 6); a.phase += speed * dt * (6 / Math.max(.5, sp.leg * 2 + .5)); }
     a.y = sp.gator && WATER !== null ? Math.max(H(a.x, a.z), WATER - .28) : H(a.x, a.z);
     r.root.position.set(a.x, a.y, a.z); r.root.rotation.y = a.face;
     const amt = Math.min(1, speed / Math.max(1, sp.walk * 2)), run = speed > sp.walk * 1.5;
@@ -2340,10 +2355,11 @@ function loop(now){
   fwd.set(-Math.sin(S.head), 0, -Math.cos(S.head));
   let nx = S.x + fwd.x * S.speed * dt, nz = S.z + fwd.z * S.speed * dt;
   // collisions
-  for (const c of colliders){
+  for (const c of nearCols(nx, nz)){
+    if (c.r <= 0) continue;
     if (c.low && S.air > 0 && S.y - H(S.x, S.z) > .5) continue;
-    const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), rr = c.r + .9;
-    if (d < rr && d > 0){ nx = c.x + dx / d * rr; nz = c.z + dz / d * rr; if (S.speed > 9){ sfx.thud(); toast(c.low ? 'Zıplamayı unuttun!' : 'Dikkat!'); } S.speed *= .5; }
+    const pr = resolveCol(c, nx, nz, .9);
+    if (pr){ nx = pr[0]; nz = pr[1]; if (S.speed > 9){ sfx.thud(); toast(c.low ? 'Zıplamayı unuttun!' : 'Dikkat!'); } S.speed *= .5; }
   }
   const lim = 720, rr2 = Math.hypot(nx, nz); if (rr2 > lim){ nx *= lim / rr2; nz *= lim / rr2; S.speed *= .9; }
   S.x = nx; S.z = nz;
