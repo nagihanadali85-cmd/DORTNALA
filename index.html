@@ -100,6 +100,11 @@ body.nohud .hud,body.nohud .right,body.nohud #compass,body.nohud .bottom{display
 @media (max-width:520px){.srow{grid-template-columns:110px 1fr 44px}#setBtn{right:120px}}
 /* ---- phone layout ---- */
 
+#bossBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);width:min(460px,80vw);text-align:center;color:#f3e2c0;font:700 15px Georgia,serif;text-shadow:0 2px 3px #000;z-index:6;pointer-events:none;opacity:0;transition:opacity .4s}
+#bossBar.show{opacity:1}
+#bossBar .bb{margin-top:4px;height:12px;background:rgba(0,0,0,.55);border:2px solid #e8c04a;border-radius:6px;overflow:hidden}
+#bossBar i{display:block;height:100%;width:100%;background:linear-gradient(#e0402a,#8a1a12);transition:width .2s}
+body.photo #bossBar{display:none}
 #wasted{position:fixed;inset:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .5s}
 #wasted.show{opacity:1}
 #wasted .band{width:100%;padding:2.2vh 0;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.62) 18%,rgba(0,0,0,.62) 82%,rgba(0,0,0,0));text-align:center;transform:scaleY(.2);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
@@ -195,6 +200,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="bossBar"><b>ŞİŞKO CEMİL — Haydut Reisi</b><div class="bb"><i id="bossFill"></i></div></div>
 <div id="wasted"><div class="band"><span>ÖLDÜN</span></div></div>
 <div id="letterbox"></div><div id="photoFlash"></div><img id="photoThumb" alt="">
 <div id="photoPanel"></div>
@@ -411,8 +417,9 @@ const PLACES = [
   {key:'camp', name:'Kanyon Kampı', x:-80, z:-230},
   {key:'station', name:'Demiryolu İstasyonu', x:210, z:-170}
 ];
+const MANOR_AT = {x:-300, z:-50};
 const HAMLETS = ({kar:[{x:-250, z:-120}, {x:280, z:120}], sahil:[{x:-400, z:150}, {x:120, z:-380}]}[KIND] || [{x:-400, z:150}, {x:330, z:-300}]).map(h => Object.assign({}, h));
-function flatW(x, z){ let w = 1; for (const p of [{x:0, z:0, r:60}, ...PLACES.map(p => ({x:p.x, z:p.z, r:30})), ...HAMLETS.map(p => ({x:p.x, z:p.z, r:34}))]){ const d = Math.hypot(x - p.x, z - p.z); w = Math.min(w, Math.min(1, Math.max(0, (d - p.r) / 40))); } return w; }
+function flatW(x, z){ let w = 1; for (const p of [{x:0, z:0, r:60}, {x:MANOR_AT.x, z:MANOR_AT.z, r:44}, ...PLACES.map(p => ({x:p.x, z:p.z, r:30})), ...HAMLETS.map(p => ({x:p.x, z:p.z, r:34}))]){ const d = Math.hypot(x - p.x, z - p.z); w = Math.min(w, Math.min(1, Math.max(0, (d - p.r) / 40))); } return w; }
 function baseH(x, z){ return Math.sin(x * .011) * 6 + Math.cos(z * .013) * 5 + Math.sin((x + z) * .021) * 3 + Math.sin(x * .05 + z * .03) * .8; }
 const WATER = MAP.water === undefined ? null : MAP.water;
 const LAKE = {x:110, z:-150, r:62};
@@ -503,7 +510,7 @@ function cactus(x, z, s){ addRes(x, z, 'wood');
     add(g, CYL, cactM, d * .42 * s, hgt, 0, .18 * s, .18 * s, .18 * s).rotation.z = Math.PI / 2; g.children[g.children.length - 1].scale.set(.18 * s, .7 * s, .18 * s); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .6 * s);
 }
-function near(x, z, r){ if (Math.hypot(x - TOWN.x, z - TOWN.z) < 70) return true; for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < r) return true; for (const p of HAMLETS) if (Math.hypot(x - p.x, z - p.z) < r + 12) return true; return Math.abs(z + (x * .1) - 60) < 6 && false; }
+function near(x, z, r){ if (Math.hypot(x - TOWN.x, z - TOWN.z) < 70) return true; if (Math.hypot(x - MANOR_AT.x, z - MANOR_AT.z) < 34) return true; for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < r) return true; for (const p of HAMLETS) if (Math.hypot(x - p.x, z - p.z) < r + 12) return true; return Math.abs(z + (x * .1) - 60) < 6 && false; }
 function pine(x, z, s){ addRes(x, z, 'wood'); const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1 * s, 0, .25 * s, 2 * s, .25 * s);
   for (let k = 0; k < 3; k++){ add(g, new THREE.ConeGeometry((2.2 - k * .55) * s, 2.6 * s, 9), pineM, 0, (2.4 + k * 1.5) * s, 0, 1); if (KIND === 'kar' || SET.time === 'kis') add(g, new THREE.ConeGeometry((1.5 - k * .4) * s, 1.0 * s, 9), snowM, 0, (3.3 + k * 1.5) * s, 0, 1); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .5 * s); }
@@ -1043,6 +1050,8 @@ function makePerson(o){
   if (o.coat){ const c = []; c.push(add(torso, T(.235, .2, .5), o.coat, 0, .33, 0, 1)); for (const s of [-1, 1]) c.push(add(torso, BOX, o.coat, s * .08, .45, -.2, .07, .26, .03));
     for (const [x, z] of [[-.1, -.06], [.1, -.06], [0, .14]]){ const t = new THREE.Group(); t.position.set(x, .06, z); torso.add(t); const m = add(t, BOX, o.coat, 0, -.4, 0, x ? .17 : .36, .8, .03); c.push(m); rig.tails.push(t); }
     rig.opt.coat = c; }
+  if (o.fat){ add(torso, SPH, o.top, 0, .2, -.07, .3, .3, .28); add(torso, SPH, o.top, 0, .45, -.02, .27, .2, .22); add(body, SPH, o.pants, 0, .97, 0, .26, .15, .2); add(torso, SPH, sk, 0, .2, -.35, .03, .03, .01, false); }
+  if (o.sleeveless) for (const s of [-1, 1]) add(torso, BOX, o.top, s * .12, .6, 0, .05, .08, .3, false);
   if (o.star) add(torso, T(.05, .05, .01, 5), metal, -.09, .45, -.2, 1).rotation.x = Math.PI / 2;
   if (o.apron) add(torso, BOX, M(0xf4f1ea), 0, .05, -.19, .34, .7, .02);
   if (o.bandolier){ const b = add(torso, BOX, leatherM, 0, .36, -.2, .07, .55, .03); b.rotation.z = .7; for (let k = 0; k < 5; k++){ const bl = add(torso, CYL, metal, -.12 + k * .06, .24 + k * .06, -.22, .012, .05, .012, false); } }
@@ -1050,12 +1059,13 @@ function makePerson(o){
   // arms
   for (const s of [-1, 1]){
     const sh = new THREE.Group(); sh.position.set(s * .25, .55, 0); torso.add(sh);
-    add(sh, SPH, o.coat && o.coatSleeves ? o.coat : o.top, 0, 0, 0, .075, .075, .075);
-    add(sh, T(.062, .052, .3), o.top, 0, -.15, 0, 1);
+    const am = o.sleeveless ? sk : o.top;
+    add(sh, SPH, o.coat && o.coatSleeves ? o.coat : o.sleeveless ? sk : o.top, 0, 0, 0, .075, .075, .075);
+    add(sh, T(.062, .052, .3), am, 0, -.15, 0, 1);
     const el = new THREE.Group(); el.position.y = -.3; sh.add(el);
-    add(el, SPH, o.top, 0, 0, 0, .053, .053, .053);
-    add(el, T(.05, .043, .26), o.top, 0, -.13, 0, 1);
-    add(el, T(.048, .048, .03), o.cuff || o.top, 0, -.25, 0, 1);
+    add(el, SPH, am, 0, 0, 0, .053, .053, .053);
+    add(el, T(.05, .043, .26), am, 0, -.13, 0, 1);
+    add(el, T(.048, .048, .03), o.cuff || am, 0, -.25, 0, 1);
     const hand = new THREE.Group(); hand.position.y = -.29; el.add(hand);
     const gl = o.gloves || sk;
     add(hand, BOX, gl, 0, -.02, 0, .055, .1, .08); add(hand, BOX, gl, -s * .03, .0, -.03, .025, .06, .025);
@@ -1070,6 +1080,7 @@ function makePerson(o){
     add(head, SPH, M(0xf4f0e8), s * .045, .13, -.112, .02, .014, .01, false); add(head, SPH, M(0x2a1a10), s * .045, .13, -.12, .01, .01, .006, false);
     add(head, BOX, o.brow || M(0x2a1a10), s * .046, .158, -.118, .04, .01, .01, false).rotation.z = -s * .12; }
   add(head, BOX, M(0x5a2a22), 0, .045, -.118, .04, .008, .01, false);              // mouth
+  if (o.unibrow) add(head, BOX, M(0x120a04), 0, .162, -.122, .15, .022, .02, false).rotation.z = 0;
   if (!TOUCH) for (const s of [-1, 1]) rig.lids.push(add(head, BOX, sk, s * .045, .15, -.121, .036, .006, .012, false));
   if (o.hairMat){ rig.opt.hair = add(head, BOX, o.hairMat, 0, .02, .07, .25, .36, .1); }
   if (o.braids){ const br = []; for (const s of [-1, 1]){ const b = new THREE.Group(); b.position.set(s * .1, .08, .06); head.add(b); for (let k = 0; k < 5; k++) add(b, SPH, o.braidMat || o.hairMat, 0, -.06 - k * .075, .03 + k * .012, .042 - k * .003, .05, .042, false); add(b, SPH, M(0xe84a7a), 0, -.44, .09, .03, .03, .03, false); br.push(b); }
@@ -1264,7 +1275,7 @@ function hurtPlayer(d){
 function die(){
   P.dead = true; if (PHOTO.on) photoClose(); $('hurt').style.opacity = .45; screenSplat(); try { deathStart(); } catch(e){ console.warn(e); }
   if (CM.active) setTimeout(() => endCombat(false), 1200);
-  setTimeout(() => { deathEnd(); if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = SV.houses[KIND] ? {x:36, z:12} : campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
+  setTimeout(() => { deathEnd(); if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = manorOwned() ? MANOR.exitAt.exit : SV.houses[KIND] ? {x:36, z:12} : campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
     for (const n of npcs) if (n.type === 'deputy') n.hostile = false; $('hurt').style.opacity = 0; toast('Kasaba doktoru seni yamadı'); updateHealthHud(); updateWeaponHud(); }, 6500);
 }
 function crime(){ if (CREATIVE) return; P.bounty += 25; P.wantedT = 60; for (const n of npcs) if (n.type === 'deputy' && n.state !== 'dead') n.hostile = true; toast('Aranıyorsun! Ödül: $' + P.bounty); updateHealthHud(); }
@@ -1309,6 +1320,7 @@ function updateGibs(dt){
 }
 function damageNPC(n, dmg, dir, point, headshot, zone, wkey){
   if (n.state === 'dead') return;
+  if (n.manorBoss){ dmg = Math.min(dmg, 45); if (n.hp - dmg > 0) zone = 'none'; }
   n.hp -= dmg; bleed(point, dir, headshot ? 18 : 9, headshot); n.flinch = .25;
   const heavy = dmg >= 38 || wkey === 'shotgun' || wkey === 'big';
   if (zone === 'head' && n.hp <= 0 && dmg >= 55) detach(n, n.rig.head, dir, 1.2);
@@ -1321,7 +1333,7 @@ function damageNPC(n, dmg, dir, point, headshot, zone, wkey){
   if (n.hp <= 0){ n.state = 'dead'; n.deadT = 30; if (n.type === 'bandit') gainXP(10); startRagdoll(n, dir, ({shotgun:7, rifle:5.5, revolver:3.5, fists:4.5, trample:10, dynamite:13})[wkey] || 4); bleed(point, dir, 14, true);
     n.pool = splatDecal(n.x, n.z, .2, 90); n.poolGrow = 0;
     if (Math.hypot(n.x - S.x, n.z - S.z) < 14) screenSplat();
-    if (n.type === 'bandit'){ const r = n.boss ? 100 : 10; P.money += r; toast(n.boss ? 'Kara Kemal düştü! +$' + r : headshot ? 'Kafadan! +$' + r : 'Haydut indirildi +$' + r); }
+    if (n.type === 'bandit'){ const r = n.manorBoss ? 500 : n.boss ? 100 : 10; P.money += r; toast(n.manorBoss ? 'ŞİŞKO CEMİL DÜŞTÜ! +$500 💰' : n.boss ? 'Kara Kemal düştü! +$' + r : headshot ? 'Kafadan! +$' + r : 'Haydut indirildi +$' + r); if (n.manorBoss) manorWon(); }
     updateHealthHud(); if (CM.active) checkCombat(); }
   else if (headshot) toast('Kafadan!');
 }
@@ -1478,7 +1490,7 @@ function updateNPCs(dt, T){
       updateRagdoll(n, dt);
       n.deadT -= dt;
       if (n.pool && n.poolGrow < 1){ n.poolGrow = Math.min(1, n.poolGrow + dt * .25); if (Math.random() < dt * 3) bleed(new THREE.Vector3(n.x, n.y + .3, n.z), new THREE.Vector3(rnd(-1, 1), 0, rnd(-1, 1)), 1); const s = .2 + n.poolGrow * 2.8; n.pool.m.scale.set(s, s * .8, s); n.pool.life = 90; }
-      if (n.mission){ if (n.deadT <= 0){ scene.remove(n.rig.root); n.gone = true; } continue; }
+      if (n.mission || n.noRespawn){ if (n.deadT <= 0){ scene.remove(n.rig.root); n.gone = true; } continue; }
       if (n.stumps) for (const st of n.stumps){ if (st.t > 0){ st.t -= dt; _w.copy(st.lp); st.parent.localToWorld(_w); for (let k = 0; k < 6; k++) emitBlood(_w.x, _w.y, _w.z, rnd(-1.5, 1.5), rnd(1, 5), rnd(-1.5, 1.5)); bpGeo.attributes.color.needsUpdate = true; } }
       if (n.deadT <= 0 && dist > 60){ scene.remove(n.rig.root); n.rig = makePerson(n.look); scene.add(n.rig.root); n.stumps = []; n.state = 'idle'; n.hp = 100; n.x = n.home.x + rnd(-5, 5); n.z = n.home.z + rnd(-5, 5); n.rig.root.rotation.x = 0; n.alert = 0; n.fear = 0; if (n.type === 'deputy') n.hostile = P.wantedT > 0; }
       continue;
@@ -2261,6 +2273,7 @@ function interactTarget(){
   if (!S.run || P.dead || DLG.open) return null;
   if (S.inside === HOME) return homeTargets();
   if (S.inside === CAMI) return camiTargets();
+  if (S.inside === MANOR) return manorTargets();
   if (S.inside){ const sh = S.inside;
     if (P.seat) return SAL.waiter.state === 'idle' ? {label:'Garsonu çağır' + (DRINK.cur && !TOUCH ? '  ·  [B] İç' : ''), fn:callWaiter} : {label:'Garson ilgileniyor…', fn:() => {}};
     if (Math.hypot(S.x - sh.ix, S.z - (IZ + sh.hd - .6)) < 1.6) return {label:'Dışarı çık', fn:exitShop};
@@ -2589,6 +2602,7 @@ function tailorPick(k, wardrobe){ const c = CLOTH[k], owned = SV.owned || (SV.ow
   ch.push({t:'Geri', fn:() => tailorDialog(wardrobe)}); openDialog(wardrobe ? 'Gardırop' : 'Terzi Zehra', c.name + (wardrobe ? ': sahip olduğun renkler' : ' renkleri'), ch); }
 const TAILOR = {x:36, z:-17};
 function shops2Targets(){ const h = houseDoorTarget(); if (h) return h;
+  { const mt = manorTargets(); if (mt) return mt; }
   if (CAMI.built && Math.hypot(S.x - CAMI.door.x, S.z - CAMI.door.z) < 3) return {label:'Camiye gir', fn:() => enterShop(CAMI)};
   if (Math.hypot(S.x - TAILOR.x, S.z - TAILOR.z) < 3) return {label:'Terzi Zehra (kıyafet)', fn:() => tailorDialog(false)};
   if (Math.hypot(S.x - STABLE.vendor.x, S.z - STABLE.vendor.z) < 3) return {label:'At tüccarı Remzi (at ve araba)', fn:stableDialog};
@@ -2867,6 +2881,82 @@ function camiTargets(){ if (S.inside !== CAMI) return null; const lx = S.x - CAM
   return null; }
 
 if (CAMI_AT){ CAMI.built = true; CAMI.door = CAMI_AT.door; CAMI.exitAt = CAMI_AT; buildCamiInterior(); }
+// ---------- bandit boss "Şişko Cemil" and his manor ----------
+const MANOR = {id:'malikane', name:'Malikane', keeperName:'', ix:3600, hw:10, hd:8, ht:6, x:MANOR_AT.x, z:MANOR_AT.z, rot:-1.735, door:null, exitAt:null, boss:null, guards:[], sign:null};
+function manorL(lx, lz){ const r = MANOR.rot; return {x:MANOR.x + lx * Math.cos(r) + lz * Math.sin(r), z:MANOR.z - lx * Math.sin(r) + lz * Math.cos(r)}; }
+function buildManor(){ const g = new THREE.Group(), y0 = H(MANOR.x, MANOR.z);
+  const wall = M(0xdcd0b8), trim = M(0xf4efe4), dark = M(0x3a2414), roof = M(0x4a2a22), stone = M(0x8a8478, {flatShading:true}), glass = M(0x2a3440, {roughness:.2, metalness:.3}), shut = M(0x2a4a3a), gold = M(0xd9b24a, {metalness:.8, roughness:.3});
+  add(g, BOX, stone, 0, .3, -.6, 21, .6, 15.6); for (let k = 0; k < 3; k++) add(g, BOX, stone, 0, .1 + k * .2, -8.6 - k * .45 + .45, 5, .2, .9 - k * .0);
+  add(g, BOX, wall, 0, 4.6, 0, 18, 8, 12); add(g, BOX, trim, 0, 4.4, -6.05, 18.2, .25, .1, false); add(g, BOX, trim, 0, 8.6, 0, 18.6, .4, 12.6);
+  const rf = add(g, new THREE.ConeGeometry(1, 1, 4), roof, 0, 10.4, 0, 13.6, 3.2, 9.4); rf.rotation.y = Math.PI / 4;
+  for (const s of [-1, 1]){ add(g, BOX, M(0x7a4a3a), s * 5.5, 11.5, 2, 1.1, 3.2, 1.1); add(g, BOX, dark, s * 5.5, 13.15, 2, 1.3, .2, 1.3); }
+  // two rows of shuttered windows
+  for (const wy of [2.6, 6.4]) for (const wx of [-7, -4.2, 4.2, 7]){ add(g, BOX, trim, wx, wy, -6.06, 1.5, 2.1, .08, false); add(g, BOX, glass, wx, wy, -6.11, 1.2, 1.8, .05, false); add(g, BOX, trim, wx, wy, -6.13, .08, 1.8, .03, false);
+    for (const s of [-1, 1]) add(g, BOX, shut, wx + s * 1.05, wy, -6.1, .55, 2, .06, false); }
+  for (const wy of [2.6, 6.4]) for (const side of [-1, 1]) for (const wz of [-3, 2]){ add(g, BOX, trim, side * 9.03, wy, wz, .08, 2.1, 1.5, false); add(g, BOX, glass, side * 9.08, wy, wz, .05, 1.8, 1.2, false); }
+  // grand double door
+  add(g, BOX, trim, 0, 2.1, -6.07, 3, 3.9, .1, false); for (const s of [-1, 1]) add(g, BOX, dark, s * .66, 1.9, -6.12, 1.25, 3.4, .08, false); add(g, SPH, gold, -.15, 1.9, -6.18, .06, .06, .06, false); add(g, SPH, gold, .15, 1.9, -6.18, .06, .06, .06, false);
+  add(g, SPH, M(0x2a4a8a, {roughness:.2}), 0, 3.95, -6.1, .9, .5, .05, false);
+  // portico: columns, balcony with railing
+  for (let k = 0; k < 6; k++){ const cx = -7.5 + k * 3; add(g, CYL, trim, cx, 4.3, -7.7, .32, 7.6, .32); add(g, BOX, trim, cx, .75, -7.7, .8, .3, .8); add(g, BOX, trim, cx, 8.15, -7.7, .8, .3, .8); }
+  add(g, BOX, trim, 0, 4.3, -6.9, 18.4, .3, 2); add(g, BOX, trim, 0, 8.45, -6.9, 18.6, .5, 2.2);
+  for (let k = 0; k < 37; k++) add(g, BOX, trim, -9 + k * .5, 4.85, -7.85, .08, .8, .08, false); add(g, BOX, trim, 0, 5.3, -7.85, 18.4, .12, .14, false);
+  // sign
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshStandardMaterial({map:signTex('ŞİŞKO CEMİL', '#1a1410', '#e8c04a'), roughness:.8})); sg.position.set(0, 9.25, -8.06); sg.rotation.y = Math.PI; g.add(sg); MANOR.sign = sg;
+  // lanterns, crates, a hitching rail
+  for (const s of [-1, 1]){ add(g, BOX, dark, s * 2, 3.2, -6.2, .12, .5, .12, false); add(g, SPH, new THREE.MeshBasicMaterial({color:0xffc070}), s * 2, 3.0, -6.25, .12, .16, .12, false); }
+  for (let k = 0; k < 4; k++) add(g, BOX, M(0x8a6a44), 10.5 + (k % 2) * 1.1, .55 + Math.floor(k / 2) * 1.05, 3 - k * .4, 1, 1, 1);
+  add(g, BOX, dark, -11, 1, -4, .15, 2, .15); add(g, BOX, dark, -11, 1, 0, .15, 2, .15); add(g, BOX, dark, -11, 1.8, -2, .1, .1, 4.2, false);
+  g.position.set(MANOR.x, y0, MANOR.z); g.rotation.y = MANOR.rot; scene.add(g);
+  const c = manorL(0, -.6); colBox(c.x, c.z, 21.2, 16.4, MANOR.rot); const cr = manorL(11, 2.4); col(cr.x, cr.z, 1.6);
+  MANOR.door = manorL(0, -9.4); MANOR.exitAt = {exit:manorL(0, -10.6), face:MANOR.rot + Math.PI};
+  buildManorInterior(); }
+function buildManorInterior(){ const g = new THREE.Group(); g.position.set(MANOR.ix, 0, IZ); scene.add(g); const hw = MANOR.hw, hd = MANOR.hd, ht = MANOR.ht;
+  const floor = M(0x5a3a22), wall = M(0x6a2a22, {roughness:.9}), pan = M(0x3a2414), gold = M(0xd9b24a, {metalness:.8, roughness:.3});
+  add(g, BOX, floor, 0, -.1, 0, hw * 2 + .4, .2, hd * 2 + .4); add(g, BOX, M(0x8a1a1a), 0, .01, 0, 10, .02, 7, false); add(g, BOX, M(0xd9b24a), 0, .015, 0, 9.4, .02, 6.4, false); add(g, BOX, M(0x8a1a1a), 0, .02, 0, 9, .02, 6, false);
+  for (const s of [-1, 1]){ add(g, BOX, wall, 0, ht / 2, s * hd, hw * 2 + .4, ht, .2); add(g, BOX, wall, s * hw, ht / 2, 0, .2, ht, hd * 2 + .4); add(g, BOX, pan, 0, .6, s * (hd - .12), hw * 2, 1.2, .05, false); add(g, BOX, pan, s * (hw - .12), .6, 0, .05, 1.2, hd * 2, false); }
+  add(g, BOX, M(0x3a2414), 0, ht + .1, 0, hw * 2 + .4, .2, hd * 2 + .4); add(g, BOX, M(0x3a2414), 0, 1.5, hd - .05, 2.6, 3, .1);
+  // four-poster bed
+  const bx = -6.5, bz = -5; add(g, BOX, pan, bx, .4, bz, 2.8, .8, 3.4); add(g, BOX, M(0xf0ece2), bx, .85, bz + .2, 2.6, .2, 3); add(g, BOX, M(0x8a1a1a), bx, .98, bz + .8, 2.65, .08, 1.8); add(g, BOX, M(0xf8f4ea), bx, 1, bz - 1.1, 2, .2, .6);
+  for (const [px, pz] of [[-1.35, -1.65], [1.35, -1.65], [-1.35, 1.65], [1.35, 1.65]]) add(g, CYL, pan, bx + px, 1.6, bz + pz, .07, 3.2, .07); add(g, BOX, M(0x8a1a1a), bx, 3.2, bz, 2.9, .1, 3.5);
+  // fireplace with fire, bear rug, antlers, portrait
+  add(g, BOX, M(0x8a8478, {flatShading:true}), 5, 1.6, -hd + .5, 3.4, 3.2, 1); add(g, BOX, M(0x1a1410), 5, .8, -hd + .95, 1.8, 1.4, .1); add(g, BOX, new THREE.MeshBasicMaterial({color:0xff8a2a}), 5, .45, -hd + .9, 1.3, .4, .2, false);
+  add(g, BOX, M(0x3a2414), 5, 3.3, -hd + .5, 3.8, .2, 1.2);
+  add(g, SPH, M(0x3a2a1e), 5, .03, -3.6, 1.6, .04, 1.1, false); add(g, SPH, M(0x3a2a1e), 5, .12, -4.8, .35, .2, .3, false);
+  const ant = new THREE.Group(); ant.position.set(0, 4.2, -hd + .15); g.add(ant); add(ant, SPH, M(0x6a4a30), 0, 0, 0, .25, .3, .2); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) add(ant, CYL, M(0xe8dcc8), s * (.3 + k * .2), .2 + k * .15, 0, .03, .5, .03).rotation.z = -s * (.6 + k * .3);
+  const pt = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2), new THREE.MeshStandardMaterial({map:signTex('ŞİŞKO CEMİL', '#5a3a22', '#f3e2c0'), roughness:.8})); pt.position.set(-2.4, 3.2, -hd + .13); g.add(pt); add(g, BOX, gold, -2.4, 3.2, -hd + .11, 1.8, 2.2, .03, false);
+  // dining table with bottles, sofa, piano, chest
+  add(g, BOX, pan, 2, .78, 2.5, 3.6, .1, 1.6); for (const [px, pz] of [[-1.6, -.6], [1.6, -.6], [-1.6, .6], [1.6, .6]]) add(g, BOX, pan, 2 + px, .4, 2.5 + pz, .1, .78, .1); for (let k = 0; k < 3; k++) add(g, CYL, M(0x3a5a2a, {roughness:.2}), 1.2 + k * .7, 1.05, 2.4, .06, .45, .06, false);
+  add(g, BOX, M(0x8a1a1a), -6.5, .45, 3.6, 3.2, .5, 1.1); add(g, BOX, M(0x8a1a1a), -6.5, .95, 4.1, 3.2, .9, .3);
+  add(g, BOX, M(0x1a1410), 8.6, 1, 3, 1.4, 2, 3); add(g, BOX, M(0xf4f0e8), 7.85, 1.05, 3, .1, .05, 2.6, false);
+  add(g, BOX, pan, -8.8, .45, -1, .8, .9, 1.4); add(g, BOX, gold, -8.8, .92, -1, .85, .06, 1.45, false);
+  // chandelier
+  const ch = new THREE.Group(); ch.position.set(0, 4.8, 0); g.add(ch); add(ch, CYL, gold, 0, .6, 0, .02, 1.2, .02, false); const r = new THREE.Mesh(new THREE.TorusGeometry(1.2, .05, 6, 28), gold); r.rotation.x = Math.PI / 2; ch.add(r);
+  const bulb = new THREE.MeshBasicMaterial({color:0xfff0c8}); for (let k = 0; k < 10; k++){ const a = k / 10 * 6.28; add(ch, SPH, bulb, Math.cos(a) * 1.2, .1, Math.sin(a) * 1.2, .06, .09, .06, false); }
+  const l = new THREE.PointLight(0xffd8a0, 1.4, 26); l.position.set(0, 4.4, 0); g.add(l); const l2 = new THREE.PointLight(0xff8a3a, .7, 9); l2.position.set(5, 1.2, -hd + 1.5); g.add(l2); }
+function manorOwned(){ return !!(SV.manor && SV.manor[KIND]); }
+function setupManor(){ if (MANOR.sign) MANOR.sign.material.map = signTex(manorOwned() ? (MP.name || 'BENİM') + ' MALİKANESİ' : 'ŞİŞKO CEMİL', manorOwned() ? '#2a5a2a' : '#1a1410', '#e8c04a');
+  if (manorOwned() || MANOR.boss) return;
+  const f = manorL(0, -14);
+  const look = {skin:0xd9a27a, top:M(0xf4f2ea), sleeveless:true, fat:true, unibrow:true, mustache:true, beardMat:M(0x1a1008), pants:M(0x3a2a1a), boots:M(0x1a1410), hat:M(0x1a1410), belt:M(0x2a1a10), gun:'shotgun', holster:false, spurs:true};
+  const b = spawnNPC('bandit', f.x, f.z, {x:f.x, z:f.z, r:10}); scene.remove(b.rig.root); b.rig = makePerson(look); b.look = look; scene.add(b.rig.root);
+  b.rig.root.scale.setScalar(1.18); b.hp = 500; b.maxHp = 500; b.boss = true; b.manorBoss = true; b.noRespawn = true; b.name = 'Şişko Cemil'; MANOR.boss = b;
+  for (let i = 0; i < 4; i++){ const p = manorL(rnd(-9, 9), rnd(-17, -11)); const gd = spawnNPC('bandit', p.x, p.z, {x:p.x, z:p.z, r:14}); gd.noRespawn = true; MANOR.guards.push(gd); } }
+function manorWon(){ SV.manor = SV.manor || {}; SV.manor[KIND] = true; gainXP(100); saveGame(); setupManor(); $('bossBar').classList.remove('show');
+  setTimeout(() => { toast('🏰 Şişko Cemil\'in malikanesi artık senin! Kapıdan G ile gir'); [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, .35, 'triangle', .07, i * .16)); }, 1500); }
+function manorTargets(){ if (S.inside === MANOR){ const lx = S.x - MANOR.ix, lz = S.z - IZ;
+    if (Math.hypot(lx, lz - (MANOR.hd - 1)) < 1.6) return {label:'Dışarı çık', fn:exitShop};
+    if (Math.hypot(lx + 6.5, lz + 5) < 2.4) return {label:'Gölgeli yatakta uyu', fn:() => { P.hp = P.maxHp; S.stam = 1; DRUNK = 0; if (CYCLE) setDayTime(.27); toast('Malikanende krallar gibi uyudun. Günaydın!'); updateHealthHud(); saveGame(); }};
+    if (Math.hypot(lx + 8.8, lz + 1) < 1.8) return {label:'Sandığı aç', fn:chestDialog};
+    return null; }
+  if (!MANOR.door || Math.hypot(S.x - MANOR.door.x, S.z - MANOR.door.z) > 3) return null;
+  if (manorOwned()) return {label:'Malikaneye gir', fn:() => enterShop(MANOR)};
+  return {label:'Kapı kilitli — önce Şişko Cemil\'i indir', fn:() => toast('Malikanenin anahtarı Şişko Cemil\'de!')}; }
+function updateManor(){ const b = MANOR.boss, bar = $('bossBar'); if (!b || manorOwned()){ return; }
+  const d = Math.hypot(b.x - S.x, b.z - S.z), show = b.state !== 'dead' && d < 70 && !S.inside;
+  if (show !== bar.classList.contains('show')) bar.classList.toggle('show', show);
+  if (show) $('bossFill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%'; }
+
 // ---------- levels & save game ----------
 const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
 function lvlOf(xp){ let l = 1, need = 100; while (xp >= need){ xp -= need; l++; need = 100 + (l - 1) * 60; } return {l, cur:xp, need}; }
@@ -2875,11 +2965,11 @@ function updateLevelHud(){ const L = lvlOf(SV.xp); LEVEL = L.l; const t = $('lvl
 function gainXP(n){ if (CREATIVE || !(n > 0)) return; const before = lvlOf(SV.xp).l; SV.xp += n; const L = lvlOf(SV.xp);
   if (L.l > before){ toast('⭐ Seviye ' + L.l + '! En yüksek can +5'); [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .18, 'triangle', .07, i * .12)); applyChar(CH); P.hp = P.maxHp; updateHealthHud(); }
   updateLevelHud(); saveSoon(); }
-function saveGame(){ if (CREATIVE) return; try { localStorage.setItem('dortnala_save', JSON.stringify({money:P.money, xp:SV.xp, inv:P.inv, stock:W.stock, pelts:P.pelts, armor:P.armor, houses:SV.houses, horse:SV.horse, horses:SV.horses, outfit:SV.outfit, camp:SV.camp, wagon:SV.wagon, res:SV.res, owned:SV.owned, chest:SV.chest, wagonOn:WAGON.on})); } catch(e){} }
+function saveGame(){ if (CREATIVE) return; try { localStorage.setItem('dortnala_save', JSON.stringify({money:P.money, xp:SV.xp, inv:P.inv, stock:W.stock, pelts:P.pelts, armor:P.armor, houses:SV.houses, horse:SV.horse, horses:SV.horses, outfit:SV.outfit, camp:SV.camp, wagon:SV.wagon, res:SV.res, owned:SV.owned, chest:SV.chest, wagonOn:WAGON.on, manor:SV.manor})); } catch(e){} }
 let saveT = 0; function saveSoon(){ saveT = Math.min(saveT || 2, 2); }
 function loadGame(){ let d = null; try { d = JSON.parse(localStorage.getItem('dortnala_save')); } catch(e){} if (!d) return false;
   P.money = d.money ?? 20; SV.xp = d.xp || 0; P.inv = d.inv || {}; W.stock = Object.assign({}, STOCK0, d.stock || {}); P.pelts = d.pelts || 0; P.armor = !!d.armor;
-  Object.assign(SV, {houses:d.houses || {}, horse:d.horse || 'doru', horses:d.horses || ['doru'], outfit:d.outfit || null, camp:d.camp || {}, wagon:!!d.wagon, res:d.res || {}, owned:d.owned || {}, chest:d.chest || {}, wagonOn:!!d.wagonOn}); updateLevelHud(); return true; }
+  Object.assign(SV, {houses:d.houses || {}, horse:d.horse || 'doru', horses:d.horses || ['doru'], outfit:d.outfit || null, camp:d.camp || {}, wagon:!!d.wagon, res:d.res || {}, owned:d.owned || {}, manor:d.manor || {}, chest:d.chest || {}, wagonOn:!!d.wagonOn}); updateLevelHud(); return true; }
 function updateSave(dt){ if (saveT > 0){ saveT -= dt; if (saveT <= 0) saveGame(); } SV.auto = (SV.auto || 0) + dt; if (SV.auto > 20){ SV.auto = 0; if (S.run) saveGame(); } }
 // ---------- day / night cycle ----------
 let DAYT = .29; const DAYLEN = 960, _tc = new THREE.Color(), _mdir = new THREE.Vector3();
@@ -2925,7 +3015,7 @@ function closeSettings(){ SETOPEN = false; $('settings').classList.add('hidden')
 $('setBtn').onclick = openSettings; $('setOpen').onclick = openSettings; $('setClose').onclick = closeSettings;
 addEventListener('keydown', e => { if (e.code === 'KeyP'){ SETOPEN ? closeSettings() : openSettings(); } else if (e.code === 'Escape' && SETOPEN) closeSettings(); });
 document.body.classList.toggle('nohud', !SET.hud);
-buildHome(); buildStable(); loadGame(); applyChar(CH); renderPickers(); updateLevelHud(); applyBreed(SV.horse); markHouse(); if (SV.wagon && SV.wagonOn) toggleWagon(true); campList().forEach(it => { try { buildCampItem(it); } catch(e){} });
+buildHome(); buildStable(); buildManor(); loadGame(); applyChar(CH); renderPickers(); updateLevelHud(); applyBreed(SV.horse); markHouse(); setupManor(); if (SV.wagon && SV.wagonOn) toggleWagon(true); campList().forEach(it => { try { buildCampItem(it); } catch(e){} });
 $('play').onclick = () => begin(true); $('again').onclick = () => { if (lastMission >= 0) startCombat(lastMission); else begin(true); };
 $('combat').onclick = () => { renderMissionList(); $('start').classList.add('hidden'); $('done').classList.add('hidden'); $('missions').classList.remove('hidden'); };
 $('combat2').onclick = $('combat').onclick; $('mback').onclick = () => { $('missions').classList.add('hidden'); $('start').classList.remove('hidden'); };
@@ -3099,7 +3189,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); updateCalm(dt, T); updateFlare(); deathUpdate(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); updateCalm(dt, T); updateFlare(); deathUpdate(dt, T); updateManor(); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
