@@ -99,6 +99,27 @@ button.ghost{background:var(--sand);color:var(--ink)}
 body.nohud .hud,body.nohud .right,body.nohud #compass,body.nohud .bottom{display:none}
 @media (max-width:520px){.srow{grid-template-columns:110px 1fr 44px}#setBtn{right:120px}}
 /* ---- phone layout ---- */
+
+#wasted{position:fixed;inset:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .5s}
+#wasted.show{opacity:1}
+#wasted .band{width:100%;padding:2.2vh 0;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.62) 18%,rgba(0,0,0,.62) 82%,rgba(0,0,0,0));text-align:center;transform:scaleY(.2);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+#wasted.show .band{transform:scaleY(1)}
+#wasted span{display:inline-block;font:900 clamp(56px,11vw,140px)/1 Impact,'Arial Black',Haettenschweiler,sans-serif;letter-spacing:.06em;color:#c0241a;-webkit-text-stroke:3px #120404;text-shadow:0 4px 0 #120404,0 0 30px rgba(0,0,0,.6);transform:scale(1.6);opacity:0;transition:transform .9s cubic-bezier(.15,.9,.25,1) .15s,opacity .4s .15s}
+#wasted.show span{transform:scale(1);opacity:1}
+#letterbox{display:none;position:fixed;inset:0;pointer-events:none;z-index:3;background:linear-gradient(#000 0,#000 11%,transparent 11%,transparent 89%,#000 89%)}
+#photoFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40}
+#photoThumb{position:fixed;right:16px;top:16px;width:220px;border:6px solid #f3e2c0;box-shadow:0 8px 30px rgba(0,0,0,.5);transform:rotate(3deg) translateY(-140%);transition:transform .45s cubic-bezier(.2,1.2,.4,1);z-index:41;pointer-events:none}
+#photoThumb.show{transform:rotate(3deg) translateY(0)}
+#photoPanel{display:none}
+body.photo #photoPanel{display:flex;flex-direction:column;gap:7px;position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:20;background:rgba(30,18,10,.78);color:#f3e2c0;padding:10px 14px;border-radius:12px;font:14px system-ui,sans-serif;max-width:96vw;backdrop-filter:blur(4px)}
+body.photo > *:not(#c):not(#photoPanel):not(#letterbox):not(#photoFlash):not(#photoThumb):not(script):not(style){visibility:hidden!important}
+#photoPanel .prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+#photoPanel input[type=range]{width:130px}
+#photoPanel button{background:#f3e2c0;color:#3a2414;border:0;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
+#photoPanel button[aria-pressed=true]{background:#c0702a;color:#fff}
+#photoPanel button.big{background:#e8b84a;font-size:16px;padding:7px 16px}
+#photoPanel .pseg{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.touchui body.photo #photoPanel, body.photo.touchui #photoPanel{font-size:12px}
 #tsec,#rotHint,#mhelp{display:none}
 .touchui .touch{display:block}
 body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talking #tsec{display:none!important}
@@ -174,6 +195,9 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="wasted"><div class="band"><span>ÖLDÜN</span></div></div>
+<div id="letterbox"></div><div id="photoFlash"></div><img id="photoThumb" alt="">
+<div id="photoPanel"></div>
 <div class="hud">
   <div class="tag">Süre: <b id="time">0:00</b></div>
   <div class="tag" id="mission">Posta torbasını al</div>
@@ -204,7 +228,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 <button class="touch tbtn soft" id="jumpBtn">Zıpla</button>
 <button class="touch tbtn soft" id="gallopBtn">Dörtnala</button>
 <button class="touch tbtn soft" id="downBtn">Alçal</button>
-<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="chatBtn" class="mpbtn">Sohbet</button><button id="campBtn">Kamp</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button></div>
+<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="chatBtn" class="mpbtn">Sohbet</button><button id="campBtn">Kamp</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button><button id="photoBtn">📷</button></div>
 <div id="rotHint">Daha rahat oynamak için telefonu yan çevir.<br><button id="rotClose" class="ghost">Tamam</button></div>
 
 <div class="panel" id="start">
@@ -228,6 +252,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
       <span>V / H</span><span>Attan in ya da bin / ıslık çalıp atı çağır</span>
       <span>G</span><span>Konuş, dükkâna gir, satıcıyla alışveriş yap</span>
       <span>Y</span><span>Çantadan yiyecek ye. Tokluk barı boşalırsa canın azalır</span>
+      <span>O</span><span>Fotoğraf modu: kamerayı serbestçe gezdir, filtre seç, fotoğraf çek (Boşluk)</span>
       <span>Yemek</span><span>Seyyar aşçılar, salon, bakkal, yabani meyve çalıları ve kamp ateşleri</span>
       <span>Av</span><span>Hayvanı vur, yanına gidip G ile et ve post al. Eti ateşte pişir, postu bakkala sat</span>
       <span>Telefonda</span><span>Çubukla sür, sağ tarafı kaydırarak nişan al, düğmelerle ateş et</span>
@@ -1229,10 +1254,10 @@ function hurtPlayer(d){
   updateHealthHud();
 }
 function die(){
-  P.dead = true; toast('Vuruldun!'); $('hurt').style.opacity = .9; screenSplat();
+  P.dead = true; if (PHOTO.on) photoClose(); $('hurt').style.opacity = .45; screenSplat(); try { deathStart(); } catch(e){ console.warn(e); }
   if (CM.active) setTimeout(() => endCombat(false), 1200);
-  setTimeout(() => { if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = SV.houses[KIND] ? {x:36, z:12} : campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
-    for (const n of npcs) if (n.type === 'deputy') n.hostile = false; $('hurt').style.opacity = 0; toast('Kasaba doktoru seni yamadı'); updateHealthHud(); updateWeaponHud(); }, 2200);
+  setTimeout(() => { deathEnd(); if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = SV.houses[KIND] ? {x:36, z:12} : campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
+    for (const n of npcs) if (n.type === 'deputy') n.hostile = false; $('hurt').style.opacity = 0; toast('Kasaba doktoru seni yamadı'); updateHealthHud(); updateWeaponHud(); }, 6500);
 }
 function crime(){ if (CREATIVE) return; P.bounty += 25; P.wantedT = 60; for (const n of npcs) if (n.type === 'deputy' && n.state !== 'dead') n.hostile = true; toast('Aranıyorsun! Ödül: $' + P.bounty); updateHealthHud(); }
 
@@ -2664,6 +2689,73 @@ function updateFlare(){ if (!FLARE.el) return; const night = calmNight();
   FLARE.glow.style.transform = `translate(${sx}px,${sy}px)`; FLARE.streak.style.transform = `translate(${sx}px,${sy}px)`;
   const cx = W / 2, cy = Hh / 2; for (const [e, t] of FLARE.ghosts) e.style.transform = `translate(${sx + (cx - sx) * t}px,${sy + (cy - sy) * t}px)`; }
 
+// ---------- death scene: fall off the horse, slow motion, grey screen, "ÖLDÜN" ----------
+const DEATH = {on:false, t:0, n:null, slow:1, a:0};
+function deathStart(){ if (DEATH.on) return; const rigSrc = S.foot ? walker : riderRig; const wp = new THREE.Vector3(); rigSrc.root.getWorldPosition(wp);
+  const rig = makePerson(playerLook()); { const A = [], B = []; rigSrc.root.traverse(o => A.push(o)); rig.root.traverse(o => B.push(o)); if (A.length === B.length) A.forEach((o, i) => B[i].visible = o.visible); rig.root.visible = true; const ws = new THREE.Vector3(); rigSrc.root.getWorldScale(ws); rig.root.scale.copy(ws); if (rig.gun) rig.gun.visible = false; } rig.root.position.copy(wp); const face = S.foot ? F.face : S.head; rig.root.rotation.y = face; scene.add(rig.root);
+  if (rig.backRifle) rig.backRifle.visible = false; if (rig.backShotgun) rig.backShotgun.visible = false;
+  if (!S.foot){ rig.legs.forEach((l, i) => { l.hip.rotation.set(1.3, 0, (i ? 1 : -1) * .42); l.knee.rotation.x = -1.45; }); }
+  rider.visible = false; reins.visible = false; walker.root.visible = false;
+  const n = {rig, face, x:wp.x, z:wp.z, y:wp.y}; const side = Math.random() < .5 ? 1 : -1, sp = S.foot ? 0 : Math.abs(S.speed);
+  const dir = new THREE.Vector3(-Math.sin(face) * .5 + Math.cos(face) * side, 0, -Math.cos(face) * .5 - Math.sin(face) * side).normalize();
+  startRagdoll(n, dir, S.foot ? 3 : 3 + sp * .35); if (!S.foot){ n.rag.v.x += -Math.sin(face) * sp * .6; n.rag.v.z += -Math.cos(face) * sp * .6; n.rag.v.y = 2.5 + sp * .08; n.rag.pv = 2 + sp * .2; }
+  DEATH.on = true; DEATH.t = 0; DEATH.n = n; DEATH.a = Math.atan2(camera.position.x - wp.x, camera.position.z - wp.z);
+  const c = $('c'); c.style.transition = 'filter 1.6s ease'; c.style.filter = 'grayscale(1) contrast(1.15) brightness(.8) blur(.4px)';
+  tone(120, 40, 1.6, 'sawtooth', .07); tone(60, 30, 2.2, 'sine', .12, .1);
+  setTimeout(() => { if (!DEATH.on) return; const w = $('wasted'); w.classList.add('show'); tone(90, 60, 1.2, 'triangle', .1); noise(.9, 400, .08); }, 1300); }
+function deathUpdate(dt, T){ if (!DEATH.on) return; DEATH.t += dt; const n = DEATH.n; updateRagdoll(n, dt);
+  // the riderless horse slows and stops
+  if (!S.foot) S.speed *= Math.pow(.35, dt); }
+function deathCam(T){ if (!DEATH.on) return; const p = DEATH.n.rig.root.position; DEATH.a += .0025; const d = 4.2 + Math.min(3, DEATH.t * .6), x = p.x + Math.sin(DEATH.a) * d, z = p.z + Math.cos(DEATH.a) * d;
+  camera.position.set(x, Math.max(H(x, z) + 1, p.y + 1.6 + DEATH.t * .35), z); camera.lookAt(p.x, p.y + .4, p.z); }
+function deathEnd(){ if (!DEATH.on) return; DEATH.on = false; DEATH.snap = true; if (DEATH.n) scene.remove(DEATH.n.rig.root); DEATH.n = null; rider.visible = true; reins.visible = true;
+  const c = $('c'); c.style.transition = 'filter .8s ease'; c.style.filter = ''; $('wasted').classList.remove('show'); }
+
+// ---------- photo mode ----------
+const PHOTO = {on:false, yaw:0, pitch:.15, dist:5, fx:0, fy:0, fz:0, roll:0, fov:55, filter:'normal', hideMe:false, drag:null, time:null};
+const PFILT = {normal:['Normal', ''], sicak:['Sıcak', 'sepia(.25) saturate(1.25) brightness(1.04)'], canli:['Canlı', 'saturate(1.5) contrast(1.08)'], sb:['Siyah-Beyaz', 'grayscale(1) contrast(1.2)'], sepya:['Eski Fotoğraf', 'sepia(.85) contrast(1.05) brightness(.95)'], sinema:['Sinema', 'contrast(1.18) saturate(.85) brightness(.95)'], ruya:['Rüya', 'saturate(1.2) brightness(1.08) contrast(.9) blur(.6px)']};
+function photoOpen(){ if (PHOTO.on || !S.run || P.dead || DEATH.on) return; if (document.pointerLockElement) document.exitPointerLock();
+  PHOTO.on = true; PHOTO.yaw = S.yaw; PHOTO.pitch = Math.max(-.3, S.pitch); PHOTO.dist = S.foot ? 4.5 : 7; PHOTO.fx = S.x; PHOTO.fy = S.y + (S.foot ? 1.2 : 2); PHOTO.fz = S.z; PHOTO.roll = 0; PHOTO.fov = camera.fov; PHOTO.time = CYCLE ? DAYT : null;
+  document.body.classList.add('photo'); renderPhotoPanel(); toast('📷 Fotoğraf modu: sürükle = döndür, tekerlek = yaklaş, WASD/QE = kamerayı kaydır'); }
+function photoClose(){ if (!PHOTO.on) return; PHOTO.on = false; document.body.classList.remove('photo'); $('c').style.filter = ''; $('letterbox').style.display = 'none'; walker.root.visible = S.foot; rider.visible = true; camera.fov = SET.fov; camera.up.set(0, 1, 0); camera.updateProjectionMatrix(); }
+function renderPhotoPanel(){ const p = $('photoPanel');
+  p.innerHTML = `<div class="prow"><b>Filtre</b><div class="pseg">${Object.entries(PFILT).map(([k, v]) => `<button data-f="${k}" aria-pressed="${PHOTO.filter === k}">${v[0]}</button>`).join('')}</div></div>
+  <div class="prow"><b>Yakınlaştır</b><input type="range" id="phFov" min="15" max="100" step="1" value="${Math.round(PHOTO.fov)}"><b>Uzaklık</b><input type="range" id="phDist" min="1.5" max="30" step=".1" value="${PHOTO.dist}"></div>
+  <div class="prow"><b>Eğim</b><input type="range" id="phRoll" min="-30" max="30" step="1" value="${Math.round(PHOTO.roll * 57.3)}">${CYCLE ? `<b>Saat</b><input type="range" id="phTime" min="0" max="1" step=".005" value="${DAYT}">` : ''}</div>
+  <div class="prow"><button id="phMe">${PHOTO.hideMe ? 'Karakteri göster' : 'Karakteri gizle'}</button><button id="phShot" class="big">📸 Çek</button><button id="phExit">Çık (Esc)</button></div>`;
+  p.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { PHOTO.filter = b.dataset.f; renderPhotoPanel(); });
+  $('phFov').oninput = e => PHOTO.fov = +e.target.value; $('phDist').oninput = e => PHOTO.dist = +e.target.value; $('phRoll').oninput = e => PHOTO.roll = e.target.value / 57.3;
+  if ($('phTime')) $('phTime').oninput = e => setDayTime(+e.target.value);
+  $('phMe').onclick = () => { PHOTO.hideMe = !PHOTO.hideMe; renderPhotoPanel(); }; $('phShot').onclick = photoShot; $('phExit').onclick = photoClose; }
+function photoUpdate(dt, T){ const sp = dt * 6, cy = Math.cos(PHOTO.yaw), sy = Math.sin(PHOTO.yaw); let mx = 0, mz = 0;
+  if (keys.KeyW) mz -= 1; if (keys.KeyS) mz += 1; if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1;
+  PHOTO.fx += (mx * cy + mz * sy) * sp; PHOTO.fz += (-mx * sy + mz * cy) * sp; if (keys.KeyE) PHOTO.fy += sp; if (keys.KeyQ) PHOTO.fy -= sp;
+  const ox = PHOTO.fx - S.x, oz = PHOTO.fz - S.z, od = Math.hypot(ox, oz); if (od > 60){ PHOTO.fx = S.x + ox / od * 60; PHOTO.fz = S.z + oz / od * 60; }
+  PHOTO.fy = Math.max(H(PHOTO.fx, PHOTO.fz) + .3, Math.min(S.y + 60, PHOTO.fy));
+  const d = PHOTO.dist, x = PHOTO.fx + sy * Math.cos(PHOTO.pitch) * d, z = PHOTO.fz + cy * Math.cos(PHOTO.pitch) * d; let y = PHOTO.fy + Math.sin(PHOTO.pitch) * d; y = Math.max(y, (S.inside ? 0 : H(x, z)) + .25);
+  camera.position.set(x, y, z); camera.up.set(Math.sin(PHOTO.roll) * Math.cos(PHOTO.yaw), Math.cos(PHOTO.roll), -Math.sin(PHOTO.roll) * Math.sin(PHOTO.yaw)); camera.lookAt(PHOTO.fx, PHOTO.fy, PHOTO.fz);
+  if (Math.abs(camera.fov - PHOTO.fov) > .05){ camera.fov = PHOTO.fov; camera.updateProjectionMatrix(); }
+  walker.root.visible = S.foot && !PHOTO.hideMe; rider.visible = !PHOTO.hideMe;
+  $('c').style.filter = PFILT[PHOTO.filter][1]; $('letterbox').style.display = PHOTO.filter === 'sinema' ? 'block' : 'none';
+  // the world keeps breathing gently (clouds, grass, birds) while time stands still for the player
+  updateDayCycle(0); updateGrass(T); updateCalm(dt, T);
+  renderer.render(scene, camera); }
+function photoShot(){ renderer.render(scene, camera); const src = $('c'), w = src.width, h = src.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d');
+  const f = PFILT[PHOTO.filter][1]; if (f && 'filter' in c) c.filter = f; c.drawImage(src, 0, 0); c.filter = 'none';
+  const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .45, w / 2, h / 2, Math.max(w, h) * .75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,20,5,.28)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  if (PHOTO.filter === 'sinema'){ c.fillStyle = '#000'; c.fillRect(0, 0, w, h * .11); c.fillRect(0, h * .89, w, h * .11); }
+  c.font = `${Math.round(h * .022)}px Georgia, serif`; c.fillStyle = 'rgba(255,240,215,.75)'; c.textAlign = 'right'; c.fillText('Vahşi Batı: Dörtnala', w - h * .03, h - h * .03);
+  const url = cv.toDataURL('image/jpeg', .92), a = document.createElement('a'), d = new Date(); a.href = url; a.download = 'dortnala-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '-' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2) + ('0' + d.getSeconds()).slice(-2) + '.jpg';
+  document.body.appendChild(a); a.click(); a.remove();
+  const fl = $('photoFlash'); fl.style.transition = 'none'; fl.style.opacity = 1; requestAnimationFrame(() => { fl.style.transition = 'opacity .6s'; fl.style.opacity = 0; }); tone(2400, 1800, .05, 'square', .04); noise(.12, 3000, .05, .05);
+  const th = $('photoThumb'); th.src = url; th.classList.add('show'); clearTimeout(th._t); th._t = setTimeout(() => th.classList.remove('show'), 2600); toast('📸 Fotoğraf kaydedildi (İndirilenler)'); }
+addEventListener('keydown', e => { if (e.code === 'KeyO' && !DLG.open && document.activeElement.tagName !== 'INPUT'){ PHOTO.on ? photoClose() : photoOpen(); e.stopImmediatePropagation(); return; } if (PHOTO.on){ if (e.code === 'Escape') photoClose(); else if (e.code === 'Space'){ e.preventDefault(); photoShot(); } keys[e.code] = true; e.stopImmediatePropagation(); } }, true);
+addEventListener('keyup', e => { if (PHOTO.on) keys[e.code] = false; }, true);
+canvas.addEventListener('pointerdown', e => { if (!PHOTO.on) return; PHOTO.drag = {id:e.pointerId, x:e.clientX, y:e.clientY}; e.stopImmediatePropagation(); }, true);
+addEventListener('pointermove', e => { if (!PHOTO.on || !PHOTO.drag || e.pointerId !== PHOTO.drag.id) return; PHOTO.yaw -= (e.clientX - PHOTO.drag.x) * .006; PHOTO.pitch = Math.max(-1.2, Math.min(1.45, PHOTO.pitch + (e.clientY - PHOTO.drag.y) * .005)); PHOTO.drag.x = e.clientX; PHOTO.drag.y = e.clientY; e.stopImmediatePropagation(); }, true);
+addEventListener('pointerup', e => { if (PHOTO.drag && e.pointerId === PHOTO.drag.id) PHOTO.drag = null; }, true);
+addEventListener('wheel', e => { if (!PHOTO.on) return; PHOTO.dist = Math.max(1.5, Math.min(30, PHOTO.dist * (e.deltaY > 0 ? 1.1 : .9))); const s = $('phDist'); if (s) s.value = PHOTO.dist; e.stopImmediatePropagation(); }, {capture:true, passive:true});
+
 // ---------- levels & save game ----------
 const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
 function lvlOf(xp){ let l = 1, need = 100; while (xp >= need){ xp -= need; l++; need = 100 + (l - 1) * 60; } return {l, cur:xp, need}; }
@@ -2788,7 +2880,7 @@ $('buildBtn').addEventListener('pointerdown', e => { e.preventDefault(); openBui
 ['pointerdown'].forEach(ev => $('downBtn').addEventListener(ev, e => { e.preventDefault(); flyDown = true; })); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('downBtn').addEventListener(ev, () => flyDown = false));
 ['pointerdown'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = false));
 $('wclose').onclick = closeWeaponMenu; $('bclose').onclick = closeBuild; $('bundo').onclick = () => { undoPlace(); }; $('creative').onclick = startCreative;
-$('campBtn').addEventListener('pointerdown', e => { e.preventDefault(); openCamp(); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
+$('campBtn').addEventListener('pointerdown', e => { e.preventDefault(); openCamp(); }); $('photoBtn').addEventListener('pointerdown', e => { e.preventDefault(); photoOpen(); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
 $('mpOpen').onclick = () => { $('mpName').value = MP.name || CH.name; $('start').classList.add('hidden'); $('mpPanel').classList.remove('hidden'); mpStatus(MP.on ? 'Odadasın: ' + MP.code : ''); };
 $('mpBack').onclick = () => { $('mpPanel').classList.add('hidden'); if (!S.run) $('start').classList.remove('hidden'); };
 $('mpHostBtn').onclick = mpHost; $('mpJoinBtn').onclick = () => mpJoin(); $('mpPlay').onclick = mpStartPlaying; $('mpLeaveBtn').onclick = () => { mpLeave(); mpStatus('Odadan çıktın'); $('mpHostBox').classList.add('hidden'); };
@@ -2812,17 +2904,18 @@ let last = performance.now(), stepAcc = 0;
 const fwd = new THREE.Vector3(), tmpV = new THREE.Vector3();
 function loop(now){
   requestAnimationFrame(loop);
-  const dt = Math.min(.033, (now - last) / 1000); last = now; const T = now / 1000;
+  let dt = Math.min(.033, (now - last) / 1000); last = now; const T = now / 1000; if (DEATH.on && DEATH.t < .6) dt *= .33;
   const pl = S.run && !P.dead; if (pl !== document.body.classList.contains('playing')) document.body.classList.toggle('playing', pl);
   const tk = !!(S.talk || DLG.open); if (tk !== document.body.classList.contains('talking')) document.body.classList.toggle('talking', tk);
   if (TOUCH){ const ab = $('aimBtn'); if (ab.classList.contains('on') !== !!W.aim) ab.classList.toggle('on', !!W.aim); }
+  if (PHOTO.on){ photoUpdate(dt, T); return; }
   if (SETOPEN || WMOPEN || BUILDOPEN || CAMPOPEN){ renderer.render(scene, camera); return; }
   if (W.trigger && WEAPONS[W.cur].auto && S.run) fire();
   if (S.run && S.mission) S.t += dt;
 
   // input
   let thr = 0, steer = 0, gallop = false;
-  if (S.run && !S.talk){
+  if (S.run && !S.talk && !P.dead){
     if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1;
     if (keys.KeyA || keys.ArrowLeft) steer += 1; if (keys.KeyD || keys.ArrowRight) steer -= 1;
     thr += -joy.y; steer += -joy.x; gallop = keys.ShiftLeft || keys.ShiftRight || gallopTouch;
@@ -2894,7 +2987,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); updateCalm(dt, T); updateFlare(); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); updateCalm(dt, T); updateFlare(); deathUpdate(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -2920,7 +3013,7 @@ function loop(now){
   const tx = S.x + Math.sin(S.yaw) * Math.cos(S.pitch) * dist, tz = S.z + Math.cos(S.yaw) * Math.cos(S.pitch) * dist;
   let ty = cy + Math.sin(S.pitch) * dist; ty = Math.max(ty, (S.inside ? 0 : H(tx, tz)) + (S.inside ? .6 : 1.2));
   let ctx = tx, ctz = tz; if (S.inside){ const sh = S.inside, ox = sh.ix; ctx = Math.max(ox - sh.hw + .3, Math.min(ox + sh.hw - .3, tx)); ctz = Math.max(IZ - sh.hd + .3, Math.min(IZ + sh.hd - .2, tz)); ty = Math.min(ty, sh.ht - .4); }
-  const f = Math.min(1, dt * 6);
+  const f = DEATH.snap ? 1 : Math.min(1, dt * 6); DEATH.snap = false;
   camera.position.x += (ctx - camera.position.x) * f; camera.position.z += (ctz - camera.position.z) * f; camera.position.y += (ty - camera.position.y) * f;
   const sh = W.aim ? (S.foot ? .7 : .9) : .35, rx = Math.cos(S.yaw) * sh, rz = -Math.sin(S.yaw) * sh;
   camera.position.x += rx * f * 0; 
@@ -2931,6 +3024,7 @@ function loop(now){
   const tf = W.aim ? SET.fov * (WEAPONS[W.cur].zoom || .7) : (innerWidth < innerHeight ? SET.fov + 15 : SET.fov); if (Math.abs(camera.fov - tf) > .1){ camera.fov += (tf - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
   sun.position.set(S.x + SUNDIR.x * 80, S.y + SUNDIR.y * 80 + 20, S.z + SUNDIR.z * 80); sun.target.position.set(S.x, S.y, S.z);
   updateAimPose(T);
+  if (DEATH.on) deathCam(T);
   renderer.render(scene, camera);
   camShot.copy(camera.position); camera.position.copy(cpos);
 }
