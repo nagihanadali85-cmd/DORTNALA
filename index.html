@@ -723,13 +723,23 @@ function steepleChurch(x, z, rot, wallC){ const g = new THREE.Group(), wm = M(wa
   add(g, CYL, M(0xb8a040, {metalness:.7}), 0, 11.5, -7.65, .5, .8, .5); add(g, BOX, M(0xd8cfb8), 0, 20, -6, .15, 1.6, .15); add(g, BOX, M(0xd8cfb8), 0, 20.3, -6, .9, .15, .15);
   add(g, BOX, doorM, 0, 1.6, -7.05, 1.8, 3.2, .1); for (const s of [-1, 1]) add(g, BOX, M(0x5a7aa0, {roughness:.3}), s * 4.02, 3.5, 0, .06, 2.4, 1.2);
   const c0 = colliders.length; g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g); col(x, z, 5); col(x - Math.sin(rot) * 5, z - Math.cos(rot) * 5, 4); col(x + Math.sin(rot) * 5, z + Math.cos(rot) * 5, 4); makeDestructible(g, x, z, 7, 420, c0); }
+function mosque(x, z, rot, wallC){ const g = new THREE.Group(), wm = M(wallC), dm = M(0x6a8a9a, {roughness:.5, metalness:.3}), gold = M(0xd9b24a, {metalness:.8, roughness:.3}), stone = M(0xb8ae98);
+  add(g, BOX, stone, 0, .25, 0, 11, .5, 13); add(g, BOX, wm, 0, 3.2, .5, 10, 5.4, 10);
+  add(g, CYL, wm, 0, 6.3, .5, 3.6, 1.2, 3.6); const dg = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2); add(g, dg, dm, 0, 6.9, .5, 3.7, 3.4, 3.7);
+  add(g, CYL, gold, 0, 10.6, .5, .08, .9, .08); add(g, new THREE.TorusGeometry(.35, .07, 6, 16, Math.PI * 1.4), gold, 0, 11.3, .5, 1).rotation.z = 2.4;
+  for (const [cx, cz] of [[-3.6, -3.2], [3.6, -3.2], [-3.6, 4.2], [3.6, 4.2]]){ add(g, CYL, wm, cx, 6.3, cz, .9, .8, .9); add(g, dg, dm, cx, 6.7, cz, .95, .9, .95); add(g, CYL, gold, cx, 7.8, cz, .04, .5, .04); }
+  add(g, BOX, wm, 0, 2.2, -5.2, 10, 3.6, 2.6); for (let k = -2; k <= 2; k++) add(g, CYL, stone, k * 2.2, 1.9, -6.4, .18, 3.2, .18);
+  add(g, BOX, M(0x3a2a1a), 0, 1.7, -4.45, 1.8, 3, .1); add(g, new THREE.CylinderGeometry(.9, .9, .1, 16, 1, false, 0, Math.PI), M(0x3a2a1a), 0, 3.2, -4.45, 1).rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  for (const s of [-1, 1]) for (const wz of [-1.5, 1.5, 4]){ add(g, BOX, M(0x5a8aa8, {roughness:.25}), s * 5.02, 3.4, wz, .06, 1.8, .9); add(g, SPH, M(0x5a8aa8, {roughness:.25}), s * 5.02, 4.3, wz, .06, .45, .45); }
+  const mn = new THREE.Group(); mn.position.set(5.6, 0, -5.6); g.add(mn); add(mn, BOX, stone, 0, .6, 0, 1.6, 1.2, 1.6); add(mn, CYL, wm, 0, 7.5, 0, .55, 13, .55); add(mn, CYL, stone, 0, 10.5, 0, .85, .25, .85); add(mn, CYL, stone, 0, 11.1, 0, .82, .9, .82, false);
+  add(mn, CYL, wm, 0, 13.5, 0, .45, 3.8, .45); add(mn, CYL, stone, 0, 14.6, 0, .7, .2, .7); add(mn, new THREE.ConeGeometry(.5, 3.2, 12), dm, 0, 17, 0, 1); add(mn, CYL, gold, 0, 18.8, 0, .05, .6, .05); add(mn, new THREE.TorusGeometry(.22, .05, 6, 14, Math.PI * 1.4), gold, 0, 19.3, 0, 1).rotation.z = 2.4;
+  const c0 = colliders.length; g.position.set(x, H(x, z), z); g.rotation.y = rot; scene.add(g); col(x, z, 5.5); col(x - Math.sin(rot) * 5, z - Math.cos(rot) * 5, 4.5); col(x + Math.sin(rot) * 4.5, z + Math.cos(rot) * 4.5, 4.5); makeDestructible(g, x, z, 7, 420, c0); }
 function well(x, z){ for (let k = 0; k < 10; k++){ const a = k / 10 * 6.28; add(scene, BOX, M(0x8a8478, {flatShading:true}), x + Math.cos(a) * 1.1, H(x, z) + .45, z + Math.sin(a) * 1.1, .7, .9, .5).rotation.y = -a; }
   for (const s of [-1, 1]) add(scene, CYL, darkWood, x + s * 1.1, H(x, z) + 1.4, z, .1, 2.8, .1); const rf = add(scene, new THREE.ConeGeometry(1.8, 1.2, 4), M(0x4a3020), x, H(x, z) + 3.2, z, 1); rf.rotation.y = Math.PI / 4; col(x, z, 1.4); }
-if (VSTYLE === 'western'){ steepleChurch(-48, -36, Math.PI / 2, 0xe8e0cc); well(10, 0); }
-else if (VSTYLE === 'adobe'){ const g = new THREE.Group(), wm = M(0xdcae80); add(g, BOX, wm, 0, 3.5, 0, 9, 7, 14); add(g, BOX, wm, 0, 9, -6.5, 7, 4, 1.2); for (const s of [-1, 1]) add(g, BOX, wm, s * 2.4, 10.5, -6.5, 1.6, 3, 1.2);
-  add(g, CYL, M(0xb8a040, {metalness:.7}), 0, 10, -6.5, .55, .9, .55); add(g, BOX, doorM, 0, 1.8, -7.05, 2, 3.6, .1); g.position.set(-48, H(-48, -36), -36); g.rotation.y = Math.PI / 2; scene.add(g); col(-48, -36, 7);
+if (VSTYLE === 'western'){ mosque(-48, -36, Math.PI / 2, 0xf2ece0); well(10, 0); }
+else if (VSTYLE === 'adobe'){ mosque(-48, -36, Math.PI / 2, 0xdcae80);
   for (let k = 0; k < 10; k++){ const x = rnd(-30, 30), z = (k % 2 ? 1 : -1) * rnd(15.5, 16.5); add(scene, SPH, M(0xb8764a), x, H(x, z) + .4, z, .4, .5, .4); } well(10, 0); }
-else if (VSTYLE === 'log'){ steepleChurch(-48, -36, Math.PI / 2, 0x6a4528); for (let k = 0; k < 6; k++){ const x = -40 + k * 14, z = (k % 2 ? 1 : -1) * 30; add(scene, BOX, M(0x6a4428), x, H(x, z) + .5, z, 2.2, 1, 1); col(x, z, 1.2); } }
+else if (VSTYLE === 'log'){ mosque(-48, -36, Math.PI / 2, 0xe8dcc8); for (let k = 0; k < 6; k++){ const x = -40 + k * 14, z = (k % 2 ? 1 : -1) * 30; add(scene, BOX, M(0x6a4428), x, H(x, z) + .5, z, 2.2, 1, 1); col(x, z, 1.2); } }
 else if (VSTYLE === 'stilt'){ for (let x = -44; x <= 44; x += 1.1) add(scene, BOX, M(0x5a4028), x, H(x, 0) + .12, 0, .9, .1, 4.2, false); for (let k = 0; k < 3; k++){ const x = -20 + k * 22, z = 40; const b = add(scene, BOX, M(0x5a4028), x, H(x, z) + .3, z, 1.2, .4, 4); b.rotation.y = rnd(0, 3); } }
 else if (VSTYLE === 'timber'){ well(10, 0); const g = new THREE.Group(); add(g, BOX, M(0x5a3a22), 0, 2.5, 0, 12, .3, 8); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(g, CYL, darkWood, a * 5.6, 1.2, b * 3.6, .15, 2.6, .15);
   const saw = add(g, CYL, M(0xaaaaaa, {metalness:.8, roughness:.3}), 0, 1.6, 0, 1.3, .05, 1.3); saw.rotation.x = Math.PI / 2; for (let k = 0; k < 6; k++) add(g, CYL, M(0x8a6a40), -4, .35 + (k % 3) * .6, -3 + Math.floor(k / 3) * .7, .3, 6, .3).rotation.z = Math.PI / 2;
@@ -2555,7 +2565,7 @@ function buildGrass(){ const dens = {col:.18, kanyon:.18, sahil:.35, orman:.7, b
     P.push(lx - px, 0, lz - pz, lx + px, 0, lz + pz, tx, h, tz); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); { const nr = g.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, nr.getX(i) * .3, 1, nr.getZ(i) * .3); nr.needsUpdate = true; }
   const base0 = new THREE.Color({col:0xb89a5a, kanyon:0xb08a52, sahil:0xa8a462, orman:0x5a7a34, bataklik:0x6a7a3a, cayir:0x7a9a40}[KIND]);
-  const mat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:1, side:THREE.DoubleSide});
+  const mat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:1, side:THREE.DoubleSide, emissive:base0.clone().multiplyScalar(.18)});
   mat.onBeforeCompile = sh => { sh.uniforms.uT = {value:0}; GRASS.sh = sh; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     { vec4 ip = instanceMatrix[3]; float k = position.y * position.y * 2.2; float w = sin(uT * 1.7 + ip.x * .21 + ip.z * .17) * .6 + sin(uT * 3.1 + ip.x * .7) * .25 + .35;
       transformed.x += w * k * .32; transformed.z += w * k * .14; }`); };
@@ -2573,6 +2583,67 @@ function updateGrass(T, force){ if (!GRASS.mesh) return; if (GRASS.sh) GRASS.sh.
     let s = o[2]; if (near(x, z, 14) || inWater(x, z) || (KIND === 'sahil' && x > coastX(z) - 70)) s = 0;
     _gp.set(x, H(x, z) - .02, z); _gq.setFromAxisAngle(_gy, o[3]); _gs.set(s, s * (.8 + o[2] * .3), s); _gm.compose(_gp, _gq, _gs); im.setMatrixAt(i, _gm); }
   if (changed) im.instanceMatrix.needsUpdate = true; }
+
+// ---------- calm atmosphere: soft warm light, drifting clouds, birds, butterflies, fireflies, floating pollen, gentle sounds ----------
+const CALM = {clouds:[], birds:[], flies:null, fly:[], pollen:null, bf:[], wind:null, chirp:4, crick:0};
+const _warm = new THREE.Color(0xffd9a8), _cool = new THREE.Color(0xbcd4ff);
+function cloudTex(){ const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d');
+  for (let k = 0; k < 16; k++){ const x = 40 + Math.random() * 176, y = 50 + Math.random() * 40 - Math.abs(x - 128) * .15, r = 22 + Math.random() * 30; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.6, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t; }
+function dotTex(){ const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(cv); }
+function buildCalm(){
+  // clouds
+  const tx = [cloudTex(), cloudTex(), cloudTex()], nC = KIND === 'bataklik' ? 26 : 18;
+  for (let i = 0; i < nC; i++){ const m = new THREE.SpriteMaterial({map:tx[i % 3], transparent:true, depthWrite:false, fog:false, opacity:.85}); const sp = new THREE.Sprite(m); const w = rnd(160, 320); sp.scale.set(w, w * .45, 1);
+    const a = rnd(0, 6.28), r = rnd(350, 1100); sp.position.set(Math.cos(a) * r, rnd(190, 330), Math.sin(a) * r); sp.renderOrder = -1; scene.add(sp); CALM.clouds.push(sp); }
+  // birds: little V shapes with flapping wings, circling lazily
+  const bm = new THREE.MeshBasicMaterial({color:0x2a2420, side:THREE.DoubleSide, fog:true}); const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.25, 0, 0, .25, 1.1, .05, .05], 3));
+  for (let f = 0; f < 3; f++){ const cx = rnd(-120, 120), cz = rnd(-120, 120), r = rnd(30, 70), h = rnd(35, 70), sp = rnd(.06, .12) * (f % 2 ? 1 : -1);
+    for (let i = 0; i < 4; i++){ const g = new THREE.Group(); const L = new THREE.Mesh(wg, bm), R = new THREE.Mesh(wg, bm); R.scale.x = -1; g.add(L, R); g.scale.setScalar(.9); scene.add(g); CALM.birds.push({g, L, R, cx, cz, r: r + i * 2.5, h: h + rnd(-2, 2), sp, a: rnd(0, 6.28) - i * .05, ph: rnd(0, 6)}); } }
+  // fireflies (night) and floating pollen motes (day)
+  const dt = dotTex(), nF = TOUCH ? 40 : 90;
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nF * 3), 3)); CALM.flies = new THREE.Points(g, new THREE.PointsMaterial({map:dt, color:0xd8ff6a, size:.35, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:0})); CALM.flies.frustumCulled = false; scene.add(CALM.flies);
+    for (let i = 0; i < nF; i++) CALM.fly.push([rnd(-30, 30), rnd(.4, 2.6), rnd(-30, 30), rnd(0, 6.28), rnd(.5, 1.4)]); }
+  if (!TOUCH){ const n = 260, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); CALM.pollen = new THREE.Points(g, new THREE.PointsMaterial({map:dt, color:0xfff0c8, size:.09, transparent:true, depthWrite:false, opacity:.55})); CALM.pollen.frustumCulled = false; CALM.pollenD = []; for (let i = 0; i < n; i++) CALM.pollenD.push([rnd(-14, 14), rnd(.2, 5), rnd(-14, 14), rnd(0, 6.28)]); scene.add(CALM.pollen); }
+  // butterflies in green places
+  if (KIND !== 'kar' && KIND !== 'tuz'){ const cols = [0xf0c040, 0xffffff, 0xe87a30, 0x8ab8f0]; for (let i = 0; i < (TOUCH ? 5 : 12); i++){ const m = new THREE.MeshBasicMaterial({color:pick(cols), side:THREE.DoubleSide}); const g = new THREE.Group(), pg = new THREE.PlaneGeometry(.14, .11); pg.translate(.07, 0, 0); const L = new THREE.Mesh(pg, m), R = new THREE.Mesh(pg, m); R.scale.x = -1; g.add(L, R); scene.add(g); CALM.bf.push({g, L, R, ox:rnd(-18, 18), oz:rnd(-18, 18), ph:rnd(0, 6)}); } }
+  // soft vignette
+  const v = document.createElement('div'); v.id = 'calmVig'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(60,30,10,.22) 100%);'; document.body.appendChild(v);
+  softLight(); }
+function softLight(){ // gentler, warmer light: brighter sky fill, softer sun, warm tint
+  hemi.intensity *= 1.18; sun.intensity *= .86; sun.color.lerp(_warm, .12); renderer.toneMappingExposure *= 1.03; }
+function calmNight(){ const e = CYCLE ? Math.sin((DAYT - .25) * Math.PI * 2) : (NIGHT ? -1 : 1); return Math.min(1, Math.max(0, (.1 - e) / .3)); }
+function updateCalm(dt, T){ if (!CALM.flies) return; const night = calmNight(), inside = !!S.inside;
+  if (CYCLE){ hemi.intensity *= 1.18; sun.intensity *= .86; sun.color.lerp(_warm, .12); }
+  // clouds drift with the wind and wrap around
+  for (const c of CALM.clouds){ c.position.x += dt * 2.2; if (c.position.x - S.x > 1100) c.position.x -= 2200; if (c.position.x - S.x < -1100) c.position.x += 2200;
+    c.material.color.setRGB(1 - night * .75, 1 - night * .72, 1 - night * .6); c.material.opacity = .85 - night * .35; c.visible = !inside; }
+  // birds by day
+  for (const b of CALM.birds){ b.g.visible = night < .6 && !inside; if (!b.g.visible) continue; b.a += b.sp * dt; const x = S.x * .3 + b.cx + Math.cos(b.a) * b.r, z = S.z * .3 + b.cz + Math.sin(b.a) * b.r;
+    b.g.position.set(x, H(x, z) + b.h + Math.sin(T * .4 + b.ph) * 3, z); b.g.rotation.y = -b.a - (b.sp > 0 ? 0 : Math.PI); b.g.rotation.z = (b.sp > 0 ? 1 : -1) * .25;
+    const fl = (Math.sin(T * 9 + b.ph) > -.2 && (T + b.ph) % 4 < 2.2) ? Math.sin(T * 9 + b.ph) * .7 : .12; b.L.rotation.z = fl; b.R.rotation.z = -fl; }
+  // fireflies at night
+  const fa = CALM.flies.geometry.attributes.position; CALM.flies.material.opacity = night * .95; CALM.flies.visible = night > .05 && !inside;
+  if (CALM.flies.visible) CALM.fly.forEach((f, i) => { f[3] += dt * f[4]; let x = f[0] + Math.sin(f[3]) * 1.5, z = f[2] + Math.cos(f[3] * .8) * 1.5; const wx = S.x + ((x - S.x + 30) % 60 + 60) % 60 - 30, wz = S.z + ((z - S.z + 30) % 60 + 60) % 60 - 30;
+    fa.setXYZ(i, wx, H(wx, wz) + f[1] + Math.sin(f[3] * 1.7) * .3, wz); }); fa.needsUpdate = true;
+  CALM.flies.material.size = .3 + Math.sin(T * 3) * .05;
+  // pollen drifting in the sunlight
+  if (CALM.pollen){ CALM.pollen.visible = night < .5 && !inside; const pa = CALM.pollen.geometry.attributes.position;
+    if (CALM.pollen.visible) CALM.pollenD.forEach((p, i) => { p[3] += dt * .3; p[0] += dt * (.25 + Math.sin(p[3]) * .15); p[1] += Math.sin(p[3] * 1.3) * dt * .08; const x = S.x + ((p[0] + 14) % 28 + 28) % 28 - 14, z = S.z + ((p[2] + 14) % 28 + 28) % 28 - 14; pa.setXYZ(i, x, S.y + p[1], z); });
+    pa.needsUpdate = true; }
+  // butterflies
+  for (const b of CALM.bf){ b.g.visible = night < .4 && !inside; if (!b.g.visible) continue; b.ph += dt; const x = Math.floor(S.x / 40) * 40 + b.ox + Math.sin(b.ph * .5) * 3, z = Math.floor(S.z / 40) * 40 + b.oz + Math.cos(b.ph * .37) * 3;
+    b.g.position.set(x, H(x, z) + .6 + Math.sin(b.ph * 2.3) * .3, z); b.g.rotation.y = b.ph * .5; const fl = Math.sin(b.ph * 22) * 1.1; b.L.rotation.y = fl; b.R.rotation.y = -fl; }
+  calmSound(dt, night, inside); }
+// gentle ambient sound: soft wind, birdsong by day, crickets at night
+function calmSound(dt, night, inside){ const a = actx; if (!a || muted || a.state !== 'running') return;
+  if (!CALM.wind){ const len = a.sampleRate * 4, b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < len; i++){ l = l * .985 + (Math.random() * 2 - 1) * .015; d[i] = l * 3.5; }
+    const src = a.createBufferSource(); src.buffer = b; src.loop = true; const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; const g = a.createGain(); g.gain.value = 0; src.connect(f).connect(g).connect(out(a)); src.start(); CALM.wind = {g, f}; }
+  const t = a.currentTime, gust = .5 + .5 * Math.sin(t * .23) * Math.sin(t * .11 + 1); CALM.wind.g.gain.setTargetAtTime(inside ? 0 : .05 + gust * .05, t, .5); CALM.wind.f.frequency.setTargetAtTime(380 + gust * 300, t, .5);
+  if (inside) return;
+  CALM.chirp -= dt; if (night < .4 && CALM.chirp <= 0){ CALM.chirp = rnd(2.5, 7); const base = rnd(2600, 4200), n = 2 + Math.floor(Math.random() * 4), d0 = rnd(0, .1);
+    for (let k = 0; k < n; k++){ const f0 = base * rnd(.9, 1.15); tone(f0, f0 * rnd(1.15, 1.4), rnd(.05, .09), 'sine', .018, d0 + k * rnd(.09, .14)); } }
+  CALM.crick -= dt; if (night > .5 && CALM.crick <= 0){ CALM.crick = rnd(.6, 1.4); for (let k = 0; k < 3; k++) tone(4700, 4600, .035, 'sine', .012, k * .06); } }
 
 // ---------- levels & save game ----------
 const SV = {xp:0, houses:{}, horse:'doru', horses:['doru'], outfit:null, camp:{}, wagon:false, res:{}};
@@ -2804,7 +2875,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); updateSave(dt); updateRes(dt); updateCamp(dt, T); updateWagon(dt); updateGrass(T); updateCalm(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
@@ -2886,6 +2957,7 @@ function finish(){
 }
 mergeStatic([horse, mill, terrain, walker.root, ...keepers, ...tumble, ...bushes, ...npcs.map(n => n.rig.root), ...DYN, ...FIRES.map(f => f.fl), ...DEST.map(d => d.g)]);
 try { applyRealism(); } catch(e){ console.warn('realism', e); }
+try { buildCalm(); } catch(e){ console.warn('calm', e); }
 setStage(0); beam.visible = ring.visible = false;
 requestAnimationFrame(loop);
 }
