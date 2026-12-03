@@ -100,6 +100,9 @@ body.nohud .hud,body.nohud .right,body.nohud #compass,body.nohud .bottom{display
 @media (max-width:520px){.srow{grid-template-columns:110px 1fr 44px}#setBtn{right:120px}}
 /* ---- phone layout ---- */
 
+#hitMark{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:900 34px/1 system-ui;color:#fff;text-shadow:0 0 4px #c00;opacity:0;pointer-events:none;z-index:7}
+#hitMark.on{animation:hm .35s ease-out}
+@keyframes hm{0%{opacity:1;transform:translate(-50%,-50%) scale(1.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
 #bossBar{position:fixed;left:50%;top:62px;transform:translateX(-50%);width:min(460px,80vw);text-align:center;color:#f3e2c0;font:700 15px Georgia,serif;text-shadow:0 2px 3px #000;z-index:6;pointer-events:none;opacity:0;transition:opacity .4s}
 #bossBar.show{opacity:1}
 #bossBar .bb{margin-top:4px;height:12px;background:rgba(0,0,0,.55);border:2px solid #e8c04a;border-radius:6px;overflow:hidden}
@@ -201,6 +204,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 <body>
 <canvas id="c"></canvas>
 <div id="bossBar"><b>ŞİŞKO CEMİL — Haydut Reisi</b><div class="bb"><i id="bossFill"></i></div></div>
+<div id="hitMark">✕</div>
 <div id="wasted"><div class="band"><span>ÖLDÜN</span></div></div>
 <div id="letterbox"></div><div id="photoFlash"></div><img id="photoThumb" alt="">
 <div id="photoPanel"></div>
@@ -299,6 +303,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
     <div id="mpHostBox" class="hidden"><p>Oda kodu:</p><div id="mpCodeBig">-----</div><div class="row"><button id="mpCopy" class="ghost">Davet linkini kopyala</button><button id="mpPlay">Oyuna başla</button></div></div></div>
   <div class="mpBox"><b>Odaya katıl</b><p>Arkadaşının verdiği kodu yaz.</p><input id="mpJoinCode" maxlength="8" placeholder="ÖRN: K7RQ2" autocomplete="off"><button id="mpJoinBtn">Katıl</button></div></div>
   <p id="mpStatus" class="mpStatus"></p>
+  <div class="row"><button id="pvpBtn" class="ghost">PvP: AÇIK ⚔️</button></div><p class="snote">PvP açıkken oyuncular birbirini vurabilir (ölünce vurana +$25). Sadece ev sahibi değiştirebilir. Camide herkes güvende.</p>
   <p class="snote">Herkes aynı haritada oynar (ev sahibinin haritası). Ev sahibi oyundan çıkarsa oda kapanır.</p>
   <div class="row"><button id="mpLeaveBtn" class="ghost">Odadan çık</button><button id="mpBack" class="ghost">Geri</button></div></div></div>
 <div class="panel hidden" id="campPanel"><div class="card"><p style="letter-spacing:.2em;font-weight:700">— KAMPIN —</p><h1>Kamp kur</h1>
@@ -1273,9 +1278,9 @@ function hurtPlayer(d){
   updateHealthHud();
 }
 function die(){
-  P.dead = true; if (PHOTO.on) photoClose(); $('hurt').style.opacity = .45; screenSplat(); try { deathStart(); } catch(e){ console.warn(e); }
+  P.dead = true; try { pvpDied(); } catch(e){} if (PHOTO.on) photoClose(); $('hurt').style.opacity = .45; screenSplat(); try { deathStart(); } catch(e){ console.warn(e); }
   if (CM.active) setTimeout(() => endCombat(false), 1200);
-  setTimeout(() => { deathEnd(); if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = manorOwned() ? MANOR.exitAt.exit : SV.houses[KIND] ? {x:36, z:12} : campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
+  setTimeout(() => { deathEnd(); if (S.inside) S.inside = null; if (DLG.open) closeDialog(); if (S.foot){ S.foot = false; rider.visible = true; reins.visible = true; walker.root.visible = false; showWeapon(); } { const cs = manorOwned() ? MANOR.exitAt.exit : SV.houses[KIND] ? {x:36, z:12} : campSpawn(); if (cs){ S.x = cs.x; S.z = cs.z; HS.x = cs.x + 3; HS.z = cs.z; } else { S.x = -8; S.z = 4; } } S.speed = 0; S.head = Math.PI / 2; S.yaw = S.head; P.hp = P.maxHp; P.dead = false; P.spawnT = performance.now() / 1000; P.food = Math.max(P.food, 60); hungerWarn = 2; P.wantedT = 0; P.bounty = 0; W.stock = Object.assign({}, STOCK0); W.ammo = WEAPONS.map(w => w.mag);
     for (const n of npcs) if (n.type === 'deputy') n.hostile = false; $('hurt').style.opacity = 0; toast('Kasaba doktoru seni yamadı'); updateHealthHud(); updateWeaponHud(); }, 6500);
 }
 function crime(){ if (CREATIVE) return; P.bounty += 25; P.wantedT = 60; for (const n of npcs) if (n.type === 'deputy' && n.state !== 'dead') n.hostile = true; toast('Aranıyorsun! Ödül: $' + P.bounty); updateHealthHud(); }
@@ -1363,8 +1368,10 @@ function fire(){
       for (const [hy, r, isHead, zn] of [[1.75, .2, true, 'head'], [1.2, .38, false, 'torso'], [.6, .28, false, 'legs']]){
         tmpS.set(n.x, n.y + hy + n.rig.body.position.y, n.z); const t = rayHitSphere(ray, tmpS, r);
         if (t !== null && t > minT && t < bt){ bt = t; best = n; head = isHead; zone = zn; } } }
+    const ph = pvpScan(ray, minT, bt); if (ph){ bt = ph.t; best = null; }
     let ba = null, bah = false; for (const a of animals){ if (a.dead || Math.abs(a.x - S.x) > 160 || Math.abs(a.z - S.z) > 160) continue; for (const [hx, hy, hz, r, hd] of animalHits(a)){ tmpS.set(hx, hy, hz); const t = rayHitSphere(ray, tmpS, r); if (t !== null && t > minT && t < bt){ bt = t; best = null; ba = a; bah = hd; } } }
     ray.at(Math.min(bt, w.range + minT), hitP);
+    if (ph && !ba){ if (k < 3) tracer(mz, hitP); if (k === 0) mpShot(mz, hitP); pvpHit(ph, w, d, hitP.clone()); continue; }
     if (ba){ damageAnimal(ba, (bah ? w.head : w.dmg) * CH.dmg, d, hitP.clone()); if (k < 3) tracer(mz, hitP); continue; }
     if (k < 3) tracer(mz, hitP); if (k === 0) mpShot(mz, hitP);
     if (best) damageNPC(best, (head ? w.head : w.dmg) * CH.dmg, d, hitP.clone(), head, zone, w.key);
@@ -2387,13 +2394,14 @@ function makeRemote(id, name, charId, outfit, breed){
   MP.players.set(id, p); mpRoster(); return p; }
 function removeRemote(id){ const p = MP.players.get(id); if (!p) return; scene.remove(p.hz); if (p.wagon) scene.remove(p.wagon.g); scene.remove(p.walker.root); scene.remove(p.tag); MP.players.delete(id); mpRoster(); }
 function mpRoster(){ const el = $('mpTag'); if (!el) return; if (!MP.on){ el.classList.add('hidden'); return; } el.classList.remove('hidden');
-  el.textContent = '👥 Oda ' + MP.code + ' · ' + (MP.players.size + 1) + ' oyuncu'; }
+  el.textContent = '👥 Oda ' + MP.code + ' · ' + (MP.players.size + 1) + ' oyuncu · ' + (MP.pvp ? '⚔️ PvP' : '🕊️ barış'); }
 function mpSendAll(msg, except){ const s = JSON.stringify(msg); if (MP.host){ for (const [id, c] of MP.conns) if (id !== except && c.open) c.send(s); } else if (MP.hostConn && MP.hostConn.open) MP.hostConn.send(s); }
-function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? S.inside.id : '', se:P.seat ? SAL.seats.indexOf(P.seat) : -1, dr:P.sip > 0 ? 1 : 0, o:SV.outfit ? JSON.stringify(SV.outfit) : '', hb:SV.horse, wg:WAGON.on ? 1 : 0, tm:MP.host ? +DAYT.toFixed(4) : undefined}; }
+function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? S.inside.id : '', se:P.seat ? SAL.seats.indexOf(P.seat) : -1, dr:P.sip > 0 ? 1 : 0, dead:P.dead ? 1 : 0, o:SV.outfit ? JSON.stringify(SV.outfit) : '', hb:SV.horse, wg:WAGON.on ? 1 : 0, tm:MP.host ? +DAYT.toFixed(4) : undefined}; }
 function mpHandle(msg, fromId){
   if (msg.t === 'hello' && MP.host){ const c = MP.conns.get(fromId); if (!c) return;
-    c.send(JSON.stringify({t:'welcome', id:fromId, map:KIND, players:[{id:MP.myId, n:MP.name, c:CH.id}, ...[...MP.players.values()].filter(p => p.id !== fromId).map(p => ({id:p.id, n:p.name, c:p.charId}))]}));
+    c.send(JSON.stringify({t:'welcome', id:fromId, map:KIND, pvp:MP.pvp, players:[{id:MP.myId, n:MP.name, c:CH.id}, ...[...MP.players.values()].filter(p => p.id !== fromId).map(p => ({id:p.id, n:p.name, c:p.charId}))]}));
     if (!MP.players.has(fromId)) makeRemote(fromId, msg.n, msg.c); mpSendAll({t:'join', id:fromId, n:msg.n, c:msg.c}, fromId); chatLine('🟢 ' + msg.n + ' odaya katıldı'); return; }
+  if (msg.t === 'welcome' && msg.pvp !== undefined) pvpSet(!!msg.pvp);
   if (msg.t === 'welcome'){ if (msg.map !== KIND){ try { sessionStorage.setItem('mp_join', MP.code); sessionStorage.setItem('mp_name', MP.name); } catch(e){} mpStatus('Ev sahibinin haritası yükleniyor…'); location.hash = msg.map; location.reload(); return; }
     MP.myId = msg.id; for (const p of msg.players) if (!MP.players.has(p.id)) makeRemote(p.id, p.n, p.c); mpStatus('Bağlandın!'); chatLine('🟢 Odaya katıldın: ' + MP.code); mpStartPlaying(); return; }
   if (msg.t === 'join'){ if (msg.id !== MP.myId && !MP.players.has(msg.id)){ makeRemote(msg.id, msg.n, msg.c); chatLine('🟢 ' + msg.n + ' odaya katıldı'); } return; }
@@ -2403,7 +2411,10 @@ function mpHandle(msg, fromId){
     if (!p.st){ p.x = msg.x; p.y = msg.y; p.z = msg.z; p.h = msg.h; p.hx = msg.hx; p.hz2 = msg.hz; p.hh = msg.hh; } p.st = msg; p.last = performance.now(); }
   else if (msg.t === 'shot'){ const a = new THREE.Vector3(...msg.a), b = new THREE.Vector3(...msg.b); tracer(a, b); const w = WEAPONS[msg.w]; const d = Math.hypot(a.x - S.x, a.z - S.z); if (d < 120){ if (d < 50) (gunSfx[w && w.sfx] || gunSfx.revolver)(); else gunSfx.far(); }
     if (msg.hit === 'npc'){ /* visual only */ } }
-  else if (msg.t === 'boom'){ explode(new THREE.Vector3(...msg.p), true); }
+  else if (msg.t === 'boom'){ const bp = new THREE.Vector3(...msg.p); explode(bp, true); const dp = Math.hypot(bp.x - S.x, bp.z - S.z); if (dp < 7 && MP.pvp) pvpHurt({id:msg.id, n:(MP.players.get(msg.id) || {}).name || '?', d:Math.round(60 * (1 - dp / 8) * .7), h:0}); }
+  else if (msg.t === 'hit'){ if (msg.to === MP.myId) pvpHurt(msg); }
+  else if (msg.t === 'kill'){ pvpKillMsg(msg); }
+  else if (msg.t === 'pvp'){ pvpSet(!!msg.on); chatLine(msg.on ? '⚔️ Ev sahibi PvP\'yi açtı: oyuncular birbirini vurabilir' : '🕊️ Ev sahibi PvP\'yi kapattı'); }
   else if (msg.t === 'chat'){ chatLine('💬 ' + msg.n + ': ' + msg.m); }
   else if (msg.t === 'treat' && msg.to === MP.myId){ chatLine('🍺 ' + msg.n + ' sana bira ısmarladı!'); if (P.seat && SAL.waiter.state === 'idle'){ SAL.waiter.seat = P.seat; order(MENU[0], true); } else { P.inv['Bira'] = (P.inv['Bira'] || 0); toast(msg.n + ' sana bira ısmarladı! Masaya otur, garson getirsin.'); } }
 }
@@ -2431,6 +2442,24 @@ function mpJoin(code){
 }
 function mpLeave(silent){ if (MP.peer){ try { MP.peer.destroy(); } catch(e){} } MP.peer = null; MP.conns.clear(); MP.hostConn = null; for (const id of [...MP.players.keys()]) removeRemote(id); MP.on = false; MP.host = false; mpRoster(); if (!silent) toast('Odadan çıktın'); }
 function mpStartPlaying(){ $('mpPanel').classList.add('hidden'); if (!S.run) begin(false); $('mission').textContent = 'Çok oyunculu · Oda ' + MP.code; }
+
+// ---------- PvP: players can shoot each other in multiplayer ----------
+MP.pvp = true; P.spawnT = 0; P.lastHitBy = null; P.lastHitT = -99;
+const PVPZ = [[1.75, .22, true], [1.2, .4, false], [.6, .3, false]];
+function pvpScan(ray, minT, bt){ if (!MP.on || !MP.pvp) return null; const myIn = S.inside ? S.inside.id : ''; let hit = null;
+  for (const p of MP.players.values()){ const st = p.st; if (!st || (st.in || '') !== myIn || st.dead) continue; const up = st.f ? 0 : 1.15;
+    for (const [hy, r, isHead] of PVPZ){ tmpS.set(p.x, p.y + hy + up, p.z); const t = rayHitSphere(ray, tmpS, r); if (t !== null && t > minT && t < bt){ bt = t; hit = {p, head:isHead, t}; } } }
+  return hit; }
+function pvpHit(h, w, dir, point){ const dmg = Math.round((h.head ? w.head : w.dmg) * CH.dmg * .6);
+  mpSendAll({t:'hit', to:h.p.id, id:MP.myId, n:MP.name, d:dmg, h:h.head ? 1 : 0, w:W.cur}); bleed(point, dir, h.head ? 14 : 7, h.head);
+  const hm = $('hitMark'); hm.classList.remove('on'); void hm.offsetWidth; hm.classList.add('on'); tone(h.head ? 1400 : 1000, h.head ? 1200 : 800, .06, 'square', .04); if (h.head) toast('Kafadan! 🎯'); }
+function pvpHurt(msg){ if (!MP.pvp || P.dead || CREATIVE) return; const now = performance.now() / 1000;
+  if (now - P.spawnT < 4){ return; } if (S.inside === CAMI){ return; }
+  P.lastHitBy = {id:msg.id, n:msg.n}; P.lastHitT = now; hurtPlayer(msg.d); if (msg.h && !P.dead) toast(msg.n + ' seni kafadan vurdu!'); }
+function pvpDied(){ if (!MP.on) return; const now = performance.now() / 1000; const k = P.lastHitBy && now - P.lastHitT < 8 ? P.lastHitBy : null;
+  mpSendAll({t:'kill', id:MP.myId, n:MP.name, k:k ? k.id : '', kn:k ? k.n : ''}); chatLine(k ? '💀 ' + k.n + ' seni vurdu' : '💀 Öldün'); P.lastHitBy = null; }
+function pvpKillMsg(msg){ if (msg.k){ chatLine('💀 ' + msg.kn + ' → ' + msg.n); if (msg.k === MP.myId){ P.money += 25; gainXP(15); updateHealthHud(); toast('🎯 ' + msg.n + ' adlı oyuncuyu vurdun! +$25'); } } else chatLine('💀 ' + msg.n + ' öldü'); }
+function pvpSet(on){ MP.pvp = on; const b = $('pvpBtn'); if (b) b.textContent = 'PvP: ' + (on ? 'AÇIK ⚔️' : 'KAPALI 🕊️'); mpRoster(); }
 function mpShot(a, b){ if (MP.on) mpSendAll({t:'shot', id:MP.myId, a:[+a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2)], b:[+b.x.toFixed(2), +b.y.toFixed(2), +b.z.toFixed(2)], w:W.cur}); }
 function mpBoom(p){ if (MP.on) mpSendAll({t:'boom', id:MP.myId, p:[+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)]}); }
 function chatLine(t){ const box = $('chatLog'); const d = document.createElement('div'); d.textContent = t; box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.classList.add('fade'), 9000); setTimeout(() => d.remove(), 11000); }
@@ -3082,7 +3111,8 @@ $('buildBtn').addEventListener('pointerdown', e => { e.preventDefault(); openBui
 ['pointerdown'].forEach(ev => $('downBtn').addEventListener(ev, e => { e.preventDefault(); flyDown = true; })); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('downBtn').addEventListener(ev, () => flyDown = false));
 ['pointerdown'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = false));
 $('wclose').onclick = closeWeaponMenu; $('bclose').onclick = closeBuild; $('bundo').onclick = () => { undoPlace(); }; $('creative').onclick = startCreative;
-$('campBtn').addEventListener('pointerdown', e => { e.preventDefault(); openCamp(); }); $('photoBtn').addEventListener('pointerdown', e => { e.preventDefault(); photoOpen(); }); $('drinkBtn').addEventListener('pointerdown', e => { e.preventDefault(); drinkSip(); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
+$('campBtn').addEventListener('pointerdown', e => { e.preventDefault(); openCamp(); }); $('pvpBtn').onclick = () => { if (MP.on && !MP.host){ toast('PvP ayarını sadece ev sahibi değiştirebilir'); return; } pvpSet(!MP.pvp); if (MP.on) mpSendAll({t:'pvp', on:MP.pvp}); toast(MP.pvp ? '⚔️ PvP açık' : '🕊️ PvP kapalı'); };
+$('photoBtn').addEventListener('pointerdown', e => { e.preventDefault(); photoOpen(); }); $('drinkBtn').addEventListener('pointerdown', e => { e.preventDefault(); drinkSip(); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
 $('mpOpen').onclick = () => { $('mpName').value = MP.name || CH.name; $('start').classList.add('hidden'); $('mpPanel').classList.remove('hidden'); mpStatus(MP.on ? 'Odadasın: ' + MP.code : ''); };
 $('mpBack').onclick = () => { $('mpPanel').classList.add('hidden'); if (!S.run) $('start').classList.remove('hidden'); };
 $('mpHostBtn').onclick = mpHost; $('mpJoinBtn').onclick = () => mpJoin(); $('mpPlay').onclick = mpStartPlaying; $('mpLeaveBtn').onclick = () => { mpLeave(); mpStatus('Odadan çıktın'); $('mpHostBox').classList.add('hidden'); };
