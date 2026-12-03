@@ -173,7 +173,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 <div class="hud">
   <div class="tag">Süre: <b id="time">0:00</b></div>
   <div class="tag" id="mission">Posta torbasını al</div>
-  <div class="tag" id="bestTag">Rekor: <b id="best">—</b></div>
+  <div class="tag" id="clockTag">☀️ 07:00</div><div class="tag" id="bestTag">Rekor: <b id="best">—</b></div>
 </div>
 <div id="compass"><svg id="arrow" viewBox="-30 -30 60 60" aria-hidden="true"><g id="arrowG"><path d="M0 -26 L16 10 L0 2 L-16 10 Z" fill="#a8321e" stroke="#2a1a10" stroke-width="3" stroke-linejoin="round"/></g></svg><div id="dist">0 m</div></div>
 <div class="bottom"><div class="tag" id="gait">Duruyor</div><div class="bar" title="Atın nefesi"><i id="stam"></i></div></div>
@@ -248,7 +248,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
     <div class="srow"><b>Ekran bilgileri</b><div class="seg" id="sHud"></div></div>
     <div class="srow"><b>Kan</b><div class="seg" id="sGore"></div></div>
     <div class="srow"><b>Günün saati</b><div class="seg" id="sTime"></div></div>
-    <p class="snote">Günün saatini değiştirince oyun yeniden yüklenir. Bilgisayarda P tuşu ayarları açar ve kapatır.</p>
+    <p class="snote">Döngü: sabah, öğle, akşam ve gece kendiliğinden değişir (bir gün 16 dakika). Günün saatini değiştirince oyun yeniden yüklenir. Bilgisayarda P tuşu ayarları açar ve kapatır.</p>
     <button id="setClose">Kapat</button>
   </div>
 </div>
@@ -328,10 +328,14 @@ let GORE = true; try { GORE = localStorage.getItem('dortnala_gore') !== '0'; } c
 const LITE = TOUCH || SET.q === 'dusuk', LF = LITE ? (IOS ? .3 : .4) : 1, GS = TOUCH ? .25 : SET.q === 'dusuk' ? .5 : 1;
 const MAPKEY = MAPS[(location.hash || '').slice(1)] ? location.hash.slice(1) : 'col';
 const KIND = MAPKEY;
+if (!SET.saat) SET.saat = 'dongu';
+const CYCLE = SET.saat === 'dongu';
+function todGun(m){ const fc = new THREE.Color(m.fog[0]).lerp(new THREE.Color(0xcfdbe6), .5).getHex();
+  return Object.assign(m, {fog:[fc, m.fog[1] * 1.2, m.fog[2] * 1.25], sky:[0x3f6fb8, 0x8fb6de, 0xdfe6ea], glow:[1, .95, .85], hemi:[0xffffff, m.hemi[1], .8], sun:[0xfff2dc, 1.45], exp:.9}); }
+function todGece(m){ return Object.assign(m, {fog:[0x0e0c16, 40, 300], sky:[0x03040a, 0x121a30, 0x1c1a2a], glow:KIND === 'col' ? [1, .25, .2] : [.6, .65, .8], hemi:[0x4a5a7a, 0x080808, .24], sun:[KIND === 'col' ? 0xff8a7a : 0x9ab0ff, .45], night:true, exp:.8}); }
 const MAP = Object.assign({}, MAPS[MAPKEY]);
-if (SET.time === 'gun'){ const fc = new THREE.Color(MAP.fog[0]).lerp(new THREE.Color(0xcfdbe6), .5).getHex();
-  Object.assign(MAP, {fog:[fc, MAP.fog[1] * 1.2, MAP.fog[2] * 1.25], sky:[0x3f6fb8, 0x8fb6de, 0xdfe6ea], glow:[1, .95, .85], hemi:[0xffffff, MAP.hemi[1], .8], sun:[0xfff2dc, 1.45], exp:.9}); }
-else if (SET.time === 'gece') Object.assign(MAP, {fog:[0x0e0c16, 40, 300], sky:[0x03040a, 0x121a30, 0x1c1a2a], glow:KIND === 'col' ? [1, .25, .2] : [.6, .65, .8], hemi:[0x4a5a7a, 0x080808, .24], sun:[KIND === 'col' ? 0xff8a7a : 0x9ab0ff, .45], night:true, exp:.8});
+if (SET.saat === 'gun') todGun(MAP); else if (SET.saat === 'gece') todGece(MAP);
+const TODP = CYCLE ? [todGece(Object.assign({}, MAPS[MAPKEY])), Object.assign({}, MAPS[MAPKEY]), todGun(Object.assign({}, MAPS[MAPKEY]))].map(m => ({fog:new THREE.Color(m.fog[0]), near:m.fog[1] * 1.3, far:m.fog[2] * 1.7, top:new THREE.Color(m.sky[0]), mid:new THREE.Color(m.sky[1]), low:new THREE.Color(m.sky[2]), glow:new THREE.Vector3(...m.glow), hs:new THREE.Color(m.hemi[0]), hg:new THREE.Color(m.hemi[1]), hi:m.hemi[2], sc:new THREE.Color(m.sun[0]), si:m.sun[1], exp:m.exp})) : null;
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:!LITE, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? (TOUCH ? 1.5 : 2) : SET.q === 'orta' ? (TOUCH ? 1.15 : 1.25) : (TOUCH ? 1 : .8)));
@@ -350,7 +354,7 @@ const skyMat = new THREE.ShaderMaterial({side:THREE.BackSide, depthWrite:false, 
   vertexShader:'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader:'uniform vec3 glow; uniform vec3 top; uniform vec3 mid; uniform vec3 low; uniform vec3 sunDir; varying vec3 vP; void main(){ float h = vP.y; vec3 c = mix(low, mid, smoothstep(-.02,.12,h)); c = mix(c, top, smoothstep(.12,.6,h)); float s = max(dot(vP, sunDir), 0.0); c += glow*pow(s,40.0)*1.2 + glow*pow(s,6.0)*.25; gl_FragColor = vec4(c,1.0); }'});
 scene.add(new THREE.Mesh(skyGeo, skyMat));
-scene.add(new THREE.HemisphereLight(MAP.hemi[0], MAP.hemi[1], MAP.hemi[2]));
+const hemi = new THREE.HemisphereLight(MAP.hemi[0], MAP.hemi[1], MAP.hemi[2]); scene.add(hemi);
 const sun = new THREE.DirectionalLight(MAP.sun[0], MAP.sun[1]);
 sun.castShadow = SET.q !== 'dusuk'; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048); if (TOUCH && SET.q !== 'yuksek') sun.castShadow = false;
 Object.assign(sun.shadow.camera, {left:-30, right:30, top:30, bottom:-30, near:1, far:200});
@@ -531,13 +535,14 @@ if (KIND === 'kar'){ const ice = add(scene, new THREE.CircleGeometry(LAKE.r + 12
     g.position.set(x, H(x, z), z); g.rotation.y = r; scene.add(g); col(x, z, 3.6); } }
 // map atmosphere
 let snow = null;
-if (MAP.night){
+let starsObj = null, moonObj = null;
+if (MAP.night || CYCLE){
   const sg = new THREE.BufferGeometry(), sp = [];
   for (let i = 0; i < 1500; i++){ const a = rnd(0, 6.28), e = rnd(.05, 1.4), r = 850; sp.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
   sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
-  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({color:0xffffff, size:2, sizeAttenuation:false, fog:false})));
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 16), new THREE.MeshBasicMaterial({color:KIND === 'col' ? 0xd8342a : 0xe8e6d8, fog:false})); moon.position.set(.55 * 800, .32 * 800, -.83 * 800); scene.add(moon);
-  for (const [x, z] of [[-22, 0], [0, 0], [22, 0], [38, 8], [-14, -9]]){ const l = new THREE.PointLight(0xff9a40, 1.1, 22); l.position.set(x, H(x, z) + 4, z); scene.add(l); }
+  starsObj = new THREE.Points(sg, new THREE.PointsMaterial({color:0xffffff, size:2, sizeAttenuation:false, fog:false, transparent:true, opacity:1})); scene.add(starsObj);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 16), new THREE.MeshBasicMaterial({color:KIND === 'col' ? 0xd8342a : 0xe8e6d8, fog:false})); moon.position.set(.55 * 800, .32 * 800, -.83 * 800); scene.add(moon); moonObj = moon;
+  if (MAP.night) for (const [x, z] of [[-22, 0], [0, 0], [22, 0], [38, 8], [-14, -9]]){ const l = new THREE.PointLight(0xff9a40, 1.1, 22); l.position.set(x, H(x, z) + 4, z); scene.add(l); }
 }
 if (MAP.snow){
   const SN = 2500, g = new THREE.BufferGeometry(), p = new Float32Array(SN * 3);
@@ -582,7 +587,7 @@ function signTex(text, bg, fg){ const cv = document.createElement('canvas'); cv.
   c.fillStyle = bg; c.fillRect(0, 0, 512, 128); c.strokeStyle = fg; c.lineWidth = 8; c.strokeRect(8, 8, 496, 112);
   c.fillStyle = fg; c.font = '64px Rye, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 256, 68);
   const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return t; }
-const woodA = M(0x8a5a35), woodB = M(0x6e4528), woodC = M(0xa8784a), roofM = M(0x4a3020), winM = MAP.night ? M(0xffa040, {emissive:0xff8a2a, emissiveIntensity:1.4}) : M(0x2a1a10, {roughness:.4});
+const woodA = M(0x8a5a35), woodB = M(0x6e4528), woodC = M(0xa8784a), roofM = M(0x4a3020), winM = MAP.night ? M(0xffa040, {emissive:0xff8a2a, emissiveIntensity:1.4}) : M(0x2a1a10, {roughness:.4, emissive:0xff8a2a, emissiveIntensity:0});
 function building(x, z, w, d, h, rot, sign, colr){ const c0 = colliders.length;
   const g = new THREE.Group(); const m = colr || woodA;
   add(g, BOX, m, 0, h / 2, 0, w, h, d);
@@ -689,7 +694,7 @@ for (let i = 0; i < 4; i++){
 }
 villageHouse(36, -22, 10, 10, 5.5, Math.PI, VSTYLE === 'western' ? 'TERZİ' : null, 9); villageHouse(36, 22, 10, 10, 5, 0, null, 11);
 // street furniture
-const lampM = M(0xffd890, MAP.night ? {emissive:0xffb050, emissiveIntensity:1.6} : {});
+const lampM = M(0xffd890, {emissive:0xffb050, emissiveIntensity:MAP.night ? 1.6 : 0});
 for (let x = -38; x <= 42; x += 13) for (const s of [-1, 1]){ const z = s * 14.5; add(scene, CYL, darkWood, x, H(x, z) + 1.7, z, .08, 3.4, .08); add(scene, BOX, darkWood, x, H(x, z) + 3.4, z - s * .35, .08, .08, .8); add(scene, BOX, lampM, x, H(x, z) + 3.15, z - s * .7, .28, .38, .28); }
 for (let k = 0; k < 14; k++){ const s = k % 2 ? 1 : -1, x = rnd(-36, 40), z = s * rnd(15.5, 16.5); if (Math.random() < .5){ add(scene, CYL, M(0x6a4428), x, H(x, z) + .5, z, .38, 1, .38); col(x, z, .5, true); } else { add(scene, BOX, M(0x8a6a40), x, H(x, z) + .4, z, .8, .8, .8); col(x, z, .6, true); } }
 for (const [x, s] of [[-20, -1], [14, 1], [26, -1]]){ const z = s * 12.5; for (const dx of [-1.4, 1.4]) add(scene, CYL, darkWood, x + dx, H(x, z) + .55, z, .08, 1.1, .08); add(scene, BOX, darkWood, x, H(x, z) + 1.05, z, 3, .1, .1); }
@@ -1764,7 +1769,7 @@ const SPECIES = {
 };
 const FAUNA = {col:{tavsan:14, cakal:8, geyik:5}, kar:{geyik:12, kurt:9, ayi:3, tavsan:10}, bataklik:{timsah:8, domuz:8, tavsan:8, geyik:4},
   kanyon:{cakal:8, tavsan:12, geyik:6, bizon:5}, orman:{geyik:16, ayi:5, kurt:9, tavsan:12, domuz:8}, sahil:{geyik:10, tavsan:12, domuz:8, kurt:4}, tuz:{cakal:10, tavsan:10, kurt:6}, cayir:{bizon:30, geyik:10, tavsan:12, kurt:6}};
-const NIGHT = SET.time === 'gece';
+let NIGHT = SET.saat === 'gece';
 function makeAnimal(sp){
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const m = M(sp.col), dark = M(new THREE.Color(sp.col).multiplyScalar(.55).getHex()), blk = M(0x111111, {roughness:.4}), ivory = M(0xe8e0c8);
@@ -2249,7 +2254,7 @@ function removeRemote(id){ const p = MP.players.get(id); if (!p) return; scene.r
 function mpRoster(){ const el = $('mpTag'); if (!el) return; if (!MP.on){ el.classList.add('hidden'); return; } el.classList.remove('hidden');
   el.textContent = '👥 Oda ' + MP.code + ' · ' + (MP.players.size + 1) + ' oyuncu'; }
 function mpSendAll(msg, except){ const s = JSON.stringify(msg); if (MP.host){ for (const [id, c] of MP.conns) if (id !== except && c.open) c.send(s); } else if (MP.hostConn && MP.hostConn.open) MP.hostConn.send(s); }
-function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? S.inside.id : '', se:P.seat ? SAL.seats.indexOf(P.seat) : -1, dr:P.sip > 0 ? 1 : 0}; }
+function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? S.inside.id : '', se:P.seat ? SAL.seats.indexOf(P.seat) : -1, dr:P.sip > 0 ? 1 : 0, tm:MP.host ? +DAYT.toFixed(4) : undefined}; }
 function mpHandle(msg, fromId){
   if (msg.t === 'hello' && MP.host){ const c = MP.conns.get(fromId); if (!c) return;
     c.send(JSON.stringify({t:'welcome', id:fromId, map:KIND, players:[{id:MP.myId, n:MP.name, c:CH.id}, ...[...MP.players.values()].filter(p => p.id !== fromId).map(p => ({id:p.id, n:p.name, c:p.charId}))]}));
@@ -2259,7 +2264,7 @@ function mpHandle(msg, fromId){
   if (msg.t === 'join'){ if (msg.id !== MP.myId && !MP.players.has(msg.id)){ makeRemote(msg.id, msg.n, msg.c); chatLine('🟢 ' + msg.n + ' odaya katıldı'); } return; }
   if (msg.t === 'leave'){ const p = MP.players.get(msg.id); if (p) chatLine('🔴 ' + p.name + ' ayrıldı'); removeRemote(msg.id); return; }
   if (msg.id === MP.myId) return;
-  if (msg.t === 'st'){ let p = MP.players.get(msg.id); if (!p) p = makeRemote(msg.id, msg.n, msg.c); if (p.charId !== msg.c){ removeRemote(msg.id); p = makeRemote(msg.id, msg.n, msg.c); }
+  if (msg.t === 'st'){ if (!MP.host && msg.tm !== undefined && msg.id === RP_PREFIX + MP.code) DAYT = msg.tm; let p = MP.players.get(msg.id); if (!p) p = makeRemote(msg.id, msg.n, msg.c); if (p.charId !== msg.c){ removeRemote(msg.id); p = makeRemote(msg.id, msg.n, msg.c); }
     if (!p.st){ p.x = msg.x; p.y = msg.y; p.z = msg.z; p.h = msg.h; p.hx = msg.hx; p.hz2 = msg.hz; p.hh = msg.hh; } p.st = msg; p.last = performance.now(); }
   else if (msg.t === 'shot'){ const a = new THREE.Vector3(...msg.a), b = new THREE.Vector3(...msg.b); tracer(a, b); const w = WEAPONS[msg.w]; const d = Math.hypot(a.x - S.x, a.z - S.z); if (d < 120){ if (d < 50) (gunSfx[w && w.sfx] || gunSfx.revolver)(); else gunSfx.far(); }
     if (msg.hit === 'npc'){ /* visual only */ } }
@@ -2316,6 +2321,28 @@ function updateMP(dt, T){
     p.tag.visible = !hide; p.tag.position.set(p.x, p.y + (s.f ? (s.se >= 0 ? 1.9 : 2.3) : 3.5), p.z); }
 }
 
+// ---------- day / night cycle ----------
+let DAYT = .29; const DAYLEN = 960, _tc = new THREE.Color(), _mdir = new THREE.Vector3();
+const sstep = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+function clockText(){ const m = Math.floor(DAYT * 1440); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+function setDayTime(t){ DAYT = ((t % 1) + 1) % 1; }
+function updateDayCycle(dt){
+  if (!CYCLE) return;
+  if (S.run && !(MP.on && !MP.host)) DAYT = (DAYT + dt / DAYLEN) % 1;
+  const az = (DAYT - .25) * Math.PI * 2, e = Math.sin(az);
+  let A, B, k; if (e > .15){ A = TODP[1]; B = TODP[2]; k = sstep((e - .15) / .45); } else if (e > -.2){ A = TODP[0]; B = TODP[1]; k = sstep((e + .2) / .35); } else { A = TODP[0]; B = TODP[0]; k = 0; }
+  scene.fog.color.copy(A.fog).lerp(B.fog, k); scene.fog.near = A.near + (B.near - A.near) * k; scene.fog.far = A.far + (B.far - A.far) * k;
+  const u = skyMat.uniforms; u.top.value.copy(A.top).lerp(B.top, k); u.mid.value.copy(A.mid).lerp(B.mid, k); u.low.value.copy(A.low).lerp(B.low, k); u.glow.value.copy(A.glow).lerp(B.glow, k);
+  hemi.color.copy(A.hs).lerp(B.hs, k); hemi.groundColor.copy(A.hg).lerp(B.hg, k); hemi.intensity = A.hi + (B.hi - A.hi) * k;
+  sun.color.copy(A.sc).lerp(B.sc, k); sun.intensity = A.si + (B.si - A.si) * k; renderer.toneMappingExposure = A.exp + (B.exp - A.exp) * k;
+  const night = sstep((.1 - e) / .3);
+  if (e > -.05) SUNDIR.set(Math.cos(az), Math.max(.06, Math.sin(az) * .95), -.45).normalize(); else SUNDIR.set(-Math.cos(az), Math.max(.15, -Math.sin(az) * .9), -.45).normalize();
+  u.sunDir.value.copy(SUNDIR);
+  if (moonObj){ _mdir.set(-Math.cos(az), -Math.sin(az) * .9 + .05, -.45).normalize(); moonObj.position.copy(_mdir).multiplyScalar(800); moonObj.visible = night > .05; }
+  if (starsObj){ starsObj.material.opacity = night; starsObj.visible = night > .02; }
+  NIGHT = night > .5; winM.emissiveIntensity = night * 1.4; lampM.emissiveIntensity = night * 1.6;
+  const ct = $('clockTag'); if (ct) ct.textContent = (night > .5 ? '🌙 ' : '☀️ ') + clockText();
+}
 // ---------- settings ----------
 let SETOPEN = false;
 function applyQuality(){ renderer.setPixelRatio(Math.min(devicePixelRatio, SET.q === 'yuksek' ? (TOUCH ? 1.5 : 2) : SET.q === 'orta' ? (TOUCH ? 1.15 : 1.25) : (TOUCH ? 1 : .8))); const sh = SET.q !== 'dusuk';
@@ -2328,7 +2355,7 @@ function renderSettings(){
   seg('sQ', [['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']], SET.q, v => { SET.q = v; saveSet(); applyQuality(); renderSettings(); });
   seg('sHud', [[1, 'Göster'], [0, 'Gizle']], SET.hud ? 1 : 0, v => { SET.hud = v === '1'; saveSet(); document.body.classList.toggle('nohud', !SET.hud); renderSettings(); });
   seg('sGore', [[1, 'Kanlı'], [0, 'Kansız']], GORE ? 1 : 0, v => { GORE = v === '1'; try { localStorage.setItem('dortnala_gore', GORE ? '1' : '0'); } catch(e){} renderPickers(); renderSettings(); });
-  seg('sTime', [['gun', 'Öğle'], ['aksam', 'Akşam'], ['gece', 'Gece']], SET.time, v => { if (v === SET.time) return; SET.time = v; saveSet(); location.reload(); });
+  seg('sTime', [['dongu', 'Döngü'], ['gun', 'Öğle'], ['aksam', 'Akşam'], ['gece', 'Gece']], SET.saat, v => { if (v === SET.saat) return; SET.saat = v; saveSet(); location.reload(); });
 }
 $('sSens').oninput = e => { SET.sens = +e.target.value; saveSet(); renderSettings(); };
 $('sFov').oninput = e => { SET.fov = +e.target.value; saveSet(); resize(); renderSettings(); };
@@ -2512,7 +2539,7 @@ function loop(now){
   tumble.forEach((t, i) => { t.position.x += dt * (3 + i * .3); t.position.z += dt * Math.sin(T * .3 + i) * 1.2; if (t.position.x > 500) t.position.x = -500; t.position.y = H(t.position.x, t.position.z) + .7 + Math.abs(Math.sin(T * 3 + i)) * .5; t.rotation.z -= dt * 4; });
   beam.material.opacity = .22 + Math.sin(T * 3) * .06; ring.scale.setScalar(1 + Math.sin(T * 3) * .05);
 
-  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); if (CREATIVE && W.reloading > 0) W.reloading = .001;
+  updateNPCs(dt, T); updateFx(dt); updateAnimals(dt, T); updateHunger(dt, T); updateEatPlaces(dt, T); updateProjectiles(dt, T); updateDestruction(dt); updateMP(dt, T); updateSaloon(dt, T); updateDayCycle(dt); if (CREATIVE && W.reloading > 0) W.reloading = .001;
   // rider aiming pose
   const aiming = W.aim || (T - W.lastShot < 1.2);
   W.recoil = Math.max(0, (W.recoil || 0) - dt * 6);
