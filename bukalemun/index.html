@@ -113,6 +113,7 @@ input[type=range]{width:100%}
 <div id="hud" class="hidden">
   <div id="top"><span id="phase"></span><span id="timer">60</span></div>
   <div id="found"></div>
+  <div id="camo" class="hidden" style="position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(30,20,60,.7);padding:4px 12px;border-radius:14px;font-weight:800;font-size:14px;white-space:nowrap">🦎 Kamuflaj <span id="camoV">–</span><b style="display:inline-block;width:110px;height:9px;border-radius:5px;background:rgba(0,0,0,.5);margin-left:8px;vertical-align:middle;overflow:hidden"><i id="camoB" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4a6a,#ffd84a,#47d7c4)"></i></b></div>
   <div id="eyes"></div>
   <div id="vig"></div>
   <div id="msg"></div>
@@ -121,10 +122,11 @@ input[type=range]{width:100%}
   <div id="pipLbl" class="hidden">👁️ Uzaktan görünüşün</div>
   <div id="hint"></div>
 </div>
-<button id="menuBtn" class="hidden">☰</button>
+<button id="menuBtn" class="hidden">☰</button><button id="musBtn" style="position:fixed;top:10px;right:62px;z-index:8;padding:6px 10px">🔊</button>
 
 <div id="paint" class="hidden">
-  <div class="t"><button id="tBrush" class="on">🖌️ Fırça</button><button id="tFill">🪣 Kova</button><button id="tPick">💧 Damla</button></div>
+  <div class="t"><button id="tBrush" class="on">🖌️ Fırça</button><button id="tSpray">💨 Sprey</button><button id="tFill">🪣 Kova</button><button id="tPick">💧 Damla</button><button id="tProj">🖼️ Desen <b id="projN">3</b></button><button id="tUndo">↶ Geri</button></div>
+  <div class="row" style="margin:6px 0 0"><button id="tMirror" style="font-size:12px;padding:6px 10px">🪞 Simetri</button></div>
   <div id="cur"><input type="color" id="col" value="#c0392b"><div style="flex:1"><div class="h" style="margin:0">Fırça boyu</div><input type="range" id="bsz" min="3" max="40" value="12"></div></div>
   <div id="sw"></div>
   <div class="h">Son renkler</div>
@@ -289,6 +291,7 @@ function bean(){ const P = [[0, -.31], [.12, -.3], [.2, -.26], [.245, -.17], [.2
 let GEO = null; const geos = () => GEO || (GEO = {torso:bean(), head:new THREE.SphereGeometry(.25, 22, 16), arm:capsule(.072, .17), leg:capsule(.088, .1)});
 function paintPart(name, geo, size){ const c = cnv(size, size, g => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, size, size); }), tex = new THREE.CanvasTexture(c);
   const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({map:tex})); m.userData = {part:name, canvas:c, ctx:c.getContext('2d'), tex, size}; return m; }
+const BLOBG = new THREE.CircleGeometry(.36, 20), BLOBM = new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.22, depthWrite:false});
 function makeChar(kind, color){ const root = new THREE.Group(), body = new THREE.Group(); root.add(body); const parts = [], seeker = kind === 'seeker', G = geos();
   const mk = (n, geo, size) => { let m; if (seeker){ m = new THREE.Mesh(geo, colMat(color)); m.userData = {part:n}; } else m = paintPart(n, geo, size); parts.push(m); return m; };
   const torsoP = new THREE.Group(); body.add(torsoP); const torso = mk('torso', G.torso, 256); torso.position.y = .3; torsoP.add(torso);
@@ -299,7 +302,8 @@ function makeChar(kind, color){ const root = new THREE.Group(), body = new THREE
   const legs = [-1, 1].map(s => { const th = new THREE.Group(); th.position.set(s * .11, .02, 0); body.add(th); const t = mk(s < 0 ? 'thighL' : 'thighR', G.leg, 128); t.position.y = -.135; th.add(t);
     const sh = new THREE.Group(); sh.position.y = -.27; th.add(sh); const s2 = mk(s < 0 ? 'shinL' : 'shinR', G.leg, 128); s2.position.y = -.135; sh.add(s2); return {th, sh}; });
   parts.forEach(p => { p.castShadow = false; p.receiveShadow = false; }); body.position.y = .54; scene.add(root);
-  const ch = {root, body, torsoP, arms, legs, parts, kind, x:0, z:0, face:0, pose:'stand', walk:0, moving:0};
+  const blob = new THREE.Mesh(BLOBG, BLOBM); blob.rotation.x = -Math.PI / 2; blob.renderOrder = 1; scene.add(blob);
+  const ch = {root, body, torsoP, arms, legs, parts, kind, blob, head, x:0, z:0, face:0, pose:'stand', walk:0, moving:0, ph:Math.random() * 6};
   parts.forEach(p => p.userData.ch = ch); return ch; }
 const POSES = {stand:{n:'🧍 Dik'}, crouch:{n:'🧎 Çömel'}, sit:{n:'🪑 Otur'}, lie:{n:'🛌 Uzan'}, star:{n:'⭐ Yıldız'}, bend:{n:'🙇 Eğil'}};
 function applyPose(ch, dt){ const P = ch.pose, w = Math.min(1, dt * 10), L = (o, k, v) => { o[k] += (v - o[k]) * w; };
@@ -312,8 +316,9 @@ function applyPose(ch, dt){ const P = ch.pose, w = Math.min(1, dt * 10), L = (o,
   else if (P === 'bend'){ torsoX = -1.45; aX = [-1.45, -1.45]; tX = [0, 0]; sX = [0, 0]; }
   L(ch.body.position, 'y', hipY); L(ch.body.rotation, 'x', bodyRX); L(ch.torsoP.rotation, 'x', torsoX);
   ch.arms.forEach((a, i) => { L(a.rotation, 'x', aX[i]); L(a.rotation, 'z', aZ[i]); }); ch.legs.forEach((l, i) => { L(l.th.rotation, 'x', tX[i]); L(l.th.rotation, 'z', tZ[i]); L(l.sh.rotation, 'x', sX[i]); });
-  ch.root.position.set(ch.x, ch.y || 0, ch.z); ch.root.rotation.y = ch.face; }
-function removeChar(ch){ scene.remove(ch.root); ch.parts.forEach(p => { if (p.userData.tex) p.userData.tex.dispose(); p.material.dispose(); }); }
+  ch.root.position.set(ch.x, ch.y || 0, ch.z); ch.root.rotation.y = ch.face; ch.ph += dt; const br = ch.moving ? 0 : Math.sin(ch.ph * 2.2) * .012; ch.torsoP.scale.set(1 - br * .5, 1 + br, 1 - br * .5);
+  if (ch.kind === 'seeker') ch.head.rotation.y = (ch.look || 0) * .8; ch.blob.position.set(ch.x, (ch.y || 0) + .015, ch.z); ch.blob.scale.setScalar(P === 'lie' ? 1.9 : P === 'star' ? 1.4 : 1); ch.blob.visible = ch.root.visible; }
+function removeChar(ch){ scene.remove(ch.root); if (ch.blob) scene.remove(ch.blob); ch.parts.forEach(p => { if (p.userData.tex) p.userData.tex.dispose(); p.material.dispose(); }); }
 function resetPaint(ch){ ch.parts.forEach(p => { const u = p.userData; if (!u.ctx) return; u.ctx.fillStyle = '#f4f4f4'; u.ctx.fillRect(0, 0, u.canvas.width, u.canvas.height); u.tex.needsUpdate = true; }); }
 
 // ================= sound =================
@@ -323,17 +328,23 @@ function tone(f1, f2, d, type, v, delay, pan){ const a = ac(); if (!a) return; c
 const SFX = {splat:() => tone(300 + Math.random() * 200, 120, .08, 'triangle', .05), tick:() => tone(900, 900, .05, 'square', .04), ding:() => { tone(880, 880, .2, 'triangle', .1); tone(1320, 1320, .3, 'triangle', .08, .1); }, buzz:() => tone(160, 90, .5, 'sawtooth', .1),
   win:() => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .35, 'triangle', .09, i * .14)), lose:() => [392, 330, 262, 196].forEach((f, i) => tone(f, f, .4, 'sawtooth', .06, i * .18)), squeak:(v, pan) => { tone(1500, 2200, .12, 'sine', .12 * v, 0, pan); tone(1700, 2500, .12, 'sine', .12 * v, .18, pan); }, alert:() => tone(600, 1200, .18, 'square', .06), pick:() => tone(1200, 1600, .06, 'sine', .06)};
 
+// gentle background music: a looping marimba tune, tenser while being hunted
+let MUS = ST.mus !== false, musT = 0, musI = 0; const MEL = [0, 4, 7, 9, 7, 4, 2, 4, 0, 2, 4, 7, 9, 12, 9, 7], BASS = [0, 0, 5, 5, 7, 7, 5, 5];
+function musicTick(dt){ if (!MUS || !AC || PH === 'idle' || PH === 'end') return; musT -= dt; if (musT > 0) return; const tense = PH === 'hunt' && Math.max(0, ...seekers.map(s => s.sus || 0)) > .45; musT = tense ? .17 : .26;
+  const base = tense ? 220 : 262, n = MEL[musI % 16]; if (musI % 2 === 0 || tense) tone(base * Math.pow(2, n / 12), base * Math.pow(2, n / 12) * .99, .22, 'sine', .025); if (musI % 4 === 0) tone(base / 2 * Math.pow(2, BASS[(musI / 4) % 8 | 0] / 12), base / 2 * Math.pow(2, BASS[(musI / 4) % 8 | 0] / 12), .4, 'triangle', .03); musI++; }
+$('musBtn') && ($('musBtn').onclick = () => { MUS = !MUS; ST.mus = MUS; saveSt(); $('musBtn').textContent = MUS ? '🔊' : '🔇'; }); setTimeout(() => $('musBtn').textContent = MUS ? '🔊' : '🔇');
 // ================= game state =================
 let MODE = null, PH = 'idle', TL = 0, player = null, seekers = [], bots = [], found = 0, score = 0, penalty = 0;
 let camYaw = 0, camPitch = .45, camDist = 4.2, fpYaw = 0, fpPitch = 0, tool = 'brush', painting = false, pipOn = !TOUCH;
 const keys = {}, joy = {x:0, y:0, id:null}, look = {id:null, x:0, y:0}, ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
 function msg(t, d){ const m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.opacity = 0, (d || 2) * 1000); }
-function startGame(mode){ ac(); MODE = mode; buildMap(ST.map); [...seekers, ...bots].forEach(removeChar); seekers = []; bots = []; if (player && player.parts) removeChar(player); player = null; found = 0; penalty = 0; score = 0;
+function startGame(mode){ ac(); MODE = mode; buildMap(ST.map); [...seekers, ...bots, ...decoys].forEach(removeChar); seekers = []; bots = []; decoys = []; if (player && player.parts) removeChar(player); player = null; found = 0; $('camo').classList.add('hidden'); penalty = 0; score = 0;
   $('title').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden'); $('menuBtn').classList.remove('hidden'); $('eyes').innerHTML = '';
   if (mode === 'hide'){ player = makeChar('hider'); player.x = PSPAWN[0]; player.z = PSPAWN[1]; player.face = Math.PI; camYaw = 0;
     const n = [2, 3, 4][ST.diff]; for (let i = 0; i < n; i++){ const s = makeChar('seeker', [0xff6a3d, 0x7a5cff, 0xff3d8b, 0x2bb3a0][i]); const sp = SEEKSPAWN[i % SEEKSPAWN.length]; s.x = sp[0]; s.z = sp[1]; s.face = 0; s.sus = 0; s.state = 'wait'; s.look = 0; s.root.visible = false; seekers.push(s);
       const e = document.createElement('div'); e.className = 'eye'; e.innerHTML = '👁️<b><i></i></b>'; $('eyes').appendChild(e); s.el = e; }
-    PH = 'prep'; TL = 60; $('phase').textContent = '🎨 Hazırlan'; $('paint').classList.remove('hidden'); $('cross').classList.add('hidden'); $('pipLbl').classList.toggle('hidden', !pipOn);
+    decoys = []; const nd = [3, 2, 2][ST.diff]; hideBotsInto(decoys, nd, [.22, .14, .08][ST.diff]); decoys.forEach((b, i) => b.name = 'Bot ' + (i + 1)); camoAcc = []; projN = 3; $('projN').textContent = 3; UNDO.length = 0;
+    PH = 'prep'; TL = 60; $('phase').textContent = '🎨 Hazırlan'; $('camo').classList.remove('hidden'); $('paint').classList.remove('hidden'); $('cross').classList.add('hidden'); $('pipLbl').classList.toggle('hidden', !pipOn);
     $('hint').textContent = TOUCH ? 'Sol: yürü · Sağa sürükle: kamera · 🎨 ile boyama modu · karakterine dokun: boya' : 'WASD yürü · Sağ tık sürükle: kamera · Tekerlek: yakınlaş · Karakterine sol tıkla: boya · 1-6 poz · B/F/I araçlar';
     msg('Kendini boya ve saklan! 🎨', 3); }
   else { const n = [4, 5, 6][ST.diff]; hideBots(n); player = {x:PSPAWN[0], z:PSPAWN[1]}; fpYaw = 0; fpPitch = 0; PH = 'seek'; TL = 120; $('phase').textContent = '🔎 Ara'; $('paint').classList.add('hidden'); $('cross').classList.remove('hidden'); $('pipLbl').classList.add('hidden');
@@ -342,8 +353,8 @@ function startGame(mode){ ac(); MODE = mode; buildMap(ST.map); [...seekers, ...b
   updFound(); setTouchBtns(); renderer.shadowMap.needsUpdate = true; }
 function setTouchBtns(){ const sk = MODE === 'seek' || (MODE === 'online' && NET.role === 'seeker'), hd = MODE === 'hide' || (MODE === 'online' && NET.role === 'hider'); document.body.classList.toggle('touch', TOUCH); $('tTag').classList.toggle('show', sk); $('tHint').classList.toggle('show', sk); $('tPaintT').classList.toggle('show', hd); }
 function updFound(){ $('found').textContent = MODE === 'seek' ? bots.map(b => b.found ? '✅' : '❔').join(' ') : ''; }
-function endGame(win, text){ if (PH === 'end') return; PH = 'end'; if (document.pointerLockElement) document.exitPointerLock(); win ? SFX.win() : SFX.lose();
-  const key = MODE + ST.map + ST.diff; let sc = 0; if (MODE === 'hide'){ sc = win ? Math.round(1000 + [0, 300, 700][ST.diff]) : Math.round((90 - TL) * 8); } else { sc = Math.round(found * 200 + (win ? TL * 10 : 0)); } const nb = sc > (BEST[key] || 0); if (nb) BEST[key] = sc; saveSt();
+function endGame(win, text){ if (PH === 'end') return; PH = 'end'; $('pipLbl').classList.add('hidden'); $('pipLbl').classList.add('hidden'); if (document.pointerLockElement) document.exitPointerLock(); win ? SFX.win() : SFX.lose();
+  const key = MODE + ST.map + ST.diff; let sc = 0; if (MODE === 'hide'){ sc = (win ? Math.round(1000 + [0, 300, 700][ST.diff]) : Math.round((90 - TL) * 8)) + camoScore * 5 + decoys.filter(d => !d.dead).length * 50; } else { sc = Math.round(found * 200 + (win ? TL * 10 : 0)); } const nb = sc > (BEST[key] || 0); if (nb) BEST[key] = sc; saveSt();
   setTimeout(() => { $('endT').textContent = win ? '🏆 KAZANDIN!' : '😵 KAYBETTİN'; $('endT').style.color = win ? '#ffd84a' : '#ff6a8a'; $('endS').innerHTML = text + '<br>Puan: <b>' + sc + '</b>' + (nb ? ' · 🌟 Yeni rekor!' : ''); $('end').classList.remove('hidden'); $('hud').classList.add('hidden'); $('paint').classList.add('hidden'); $('menuBtn').classList.add('hidden'); }, win ? 900 : 1600); }
 
 // ================= hiding bots (you seek) =================
@@ -358,7 +369,8 @@ function camoPaint(ch, err){ ch.root.updateMatrixWorld(true); const nm = new THR
       const x = uv.getX(i) * S, y = (1 - uv.getY(i)) * S, r = S * rnd(.07, .12); for (const dx of [-S, 0, S]){ g.beginPath(); g.arc(x + dx, y, r, 0, 7); g.fill(); } }
     u.tex.needsUpdate = true; } }
 function jitter(c, e){ return _c2.setRGB(clamp(c.r + rnd(-e, e), 0, 1), clamp(c.g + rnd(-e, e), 0, 1), clamp(c.b + rnd(-e, e), 0, 1)); }
-function hideBots(n){ const err = [.2, .11, .05][ST.diff], cand = [];
+function hideBots(n){ hideBotsInto(bots, n, [.2, .11, .05][ST.diff]); }
+function hideBotsInto(arr, n, err){ const cand = []; const bots = arr;
   // spots touching furniture or walls, plus some on top of low furniture
   for (const [x, z] of SPOTS){ const near = collides(x, z, .9); if (near && Math.hypot(x - PSPAWN[0], z - PSPAWN[1]) > 4) cand.push({x, z}); }
   for (const b of BOXES) if (b.h < 1.25 && b.h > .4 && (b.x1 - b.x0) > .9 && (b.z1 - b.z0) > .9) cand.push({x:(b.x0 + b.x1) / 2, z:(b.z0 + b.z1) / 2, y:b.h});
@@ -367,14 +379,19 @@ function hideBots(n){ const err = [.2, .11, .05][ST.diff], cand = [];
     // face toward the nearest open space
     let best = 0, bd = -1; for (let a = 0; a < 8; a++){ const ang = a / 8 * 6.28, x = c.x - Math.sin(ang) * 2, z = c.z - Math.cos(ang) * 2, free = collides(x, z, .3) ? 0 : 1; if (free > bd){ bd = free; best = ang; } } ch.face = best;
     for (let k = 0; k < 30; k++) applyPose(ch, 1); ch.root.position.set(ch.x, ch.y, ch.z); bots.push(ch); }
-  bots.forEach(b => camoPaint(b, err)); }
+  arr.forEach(b => camoPaint(b, err)); }
 
 // ================= painting the player =================
 const PALETTE = ['#ffffff', '#111111', '#7f8c8d', '#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#16a085', '#2980b9', '#8e44ad', '#ff7ab6', '#8d5524'], recent = [];
 PALETTE.forEach(c => { const d = document.createElement('div'); d.style.background = c; d.onclick = () => setColor(c); $('sw').appendChild(d); });
 function setColor(c){ $('col').value = c; const i = recent.indexOf(c); if (i >= 0) recent.splice(i, 1); recent.unshift(c); recent.length = Math.min(recent.length, 6); $('recent').innerHTML = ''; recent.forEach(r => { const d = document.createElement('div'); d.style.background = r; d.onclick = () => setColor(r); $('recent').appendChild(d); }); }
-function setTool(t){ tool = t; ['tBrush', 'tFill', 'tPick'].forEach((id, i) => $(id).classList.toggle('on', ['brush', 'fill', 'pick'][i] === t)); }
-$('tBrush').onclick = () => setTool('brush'); $('tFill').onclick = () => setTool('fill'); $('tPick').onclick = () => setTool('pick');
+function setTool(t){ tool = t; ['tBrush', 'tFill', 'tPick', 'tSpray', 'tProj'].forEach((id, i) => $(id).classList.toggle('on', ['brush', 'fill', 'pick', 'spray', 'proj'][i] === t)); }
+$('tBrush').onclick = () => setTool('brush'); $('tFill').onclick = () => setTool('fill'); $('tPick').onclick = () => setTool('pick'); $('tSpray').onclick = () => setTool('spray'); $('tProj').onclick = () => { if (projN > 0) setTool('proj'); else msg('Desen hakkın bitti', 1.2); };
+$('tUndo').onclick = () => undo(); $('tMirror').onclick = () => { mirror = !mirror; $('tMirror').classList.toggle('on', mirror); };
+let mirror = false, projN = 3; const UNDO = [];
+function snap(){ if (!player || !player.parts) return; UNDO.push(player.parts.map(p => p.userData.ctx.getImageData(0, 0, p.userData.size, p.userData.size))); if (UNDO.length > 12) UNDO.shift(); }
+function undo(){ const sn = UNDO.pop(); if (!sn || !player || !player.parts) return; player.parts.forEach((p, i) => { p.userData.ctx.putImageData(sn[i], 0, 0); p.userData.tex.needsUpdate = true; if (MODE === 'online') netImg(i, p); }); SFX.pick(); }
+const MIRP = {armL:'armR', armR:'armL', thighL:'thighR', thighR:'thighL', shinL:'shinR', shinR:'shinL'};
 $('reset').onclick = () => { if (player && player.parts){ resetPaint(player); if (MODE === 'online') netPaint({pi:-1}); } };
 $('pipT').onclick = () => { pipOn = !pipOn; $('pipLbl').classList.toggle('hidden', !pipOn); };
 Object.keys(POSES).forEach((k, i) => { const b = document.createElement('button'); b.textContent = POSES[k].n; b.dataset.p = k; b.onclick = () => setPose(k); $('poses').appendChild(b); });
@@ -383,18 +400,26 @@ setPose && setTimeout(() => $('poses').firstChild.classList.add('on'));
 function hitAt(cx, cy, list){ v2.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); ray.far = 80; return ray.intersectObjects(list, false)[0]; }
 function paintAt(cx, cy){ if (!player || !player.parts || PH === 'end') return false;
   if (tool === 'pick'){ const h = hitAt(cx, cy, ENV.concat(player.parts)); if (!h) return false; const c = h.object.userData.canvas ? pixColor(h) : albedo(h); setColor('#' + c.getHexString()); SFX.pick(); setTool(lastPaintTool); return true; }
-  const h = hitAt(cx, cy, player.parts); if (!h) return false; const u = h.object.userData, g = u.ctx, S = u.size, px = h.uv.x * S, py = (1 - h.uv.y) * S;
-  g.fillStyle = $('col').value;
-  if (tool === 'fill'){ g.fillRect(0, 0, S, S); SFX.splat(); }
-  else { const r = +$('bsz').value * S / 160; for (const dx of [-S, 0, S]){ g.beginPath(); g.arc(px + dx, py, r, 0, 7); g.fill(); } }
-  if (MODE === 'online') netPaint({pi:player.parts.indexOf(h.object), f:tool === 'fill' ? 1 : 0, x:px / S, y:py / S, r:+$('bsz').value / 160, c:$('col').value});
-  u.tex.needsUpdate = true; return true; }
+  const h = hitAt(cx, cy, player.parts); if (!h) return false;
+  if (tool === 'proj'){ snap(); projPart(h.object); projN--; $('projN').textContent = projN; SFX.splat(); setTool(lastPaintTool); return true; }
+  const targets = [[h.object, h.uv.x]]; if (mirror){ const n = h.object.userData.part, m = MIRP[n] ? player.parts.find(p => p.userData.part === MIRP[n]) : h.object; if (m) targets.push([m, 1 - h.uv.x]); }
+  for (const [obj, ux] of targets){ const u = obj.userData, g = u.ctx, S = u.size, px = ux * S, py = (1 - h.uv.y) * S, r = +$('bsz').value * S / 160; g.fillStyle = $('col').value;
+    if (tool === 'fill') g.fillRect(0, 0, S, S);
+    else if (tool === 'spray'){ for (let k = 0; k < 14; k++){ const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r * 1.6, x = px + Math.cos(a) * rr, y = py + Math.sin(a) * rr, d = r * rnd(.06, .16); for (const dx of [-S, 0, S]){ g.beginPath(); g.arc(x + dx, y, d, 0, 7); g.fill(); } } }
+    else for (const dx of [-S, 0, S]){ g.beginPath(); g.arc(px + dx, py, r, 0, 7); g.fill(); }
+    u.tex.needsUpdate = true; if (MODE === 'online'){ if (tool === 'spray') netImg(player.parts.indexOf(obj), obj); else netPaint({pi:player.parts.indexOf(obj), f:tool === 'fill' ? 1 : 0, x:px / S, y:py / S, r:+$('bsz').value / 160, c:$('col').value}); } }
+  if (tool === 'fill') SFX.splat(); return true; }
+// copy the pattern that is behind this body part, as seen from the camera
+function projPart(p){ const u = p.userData, S = u.size, g = u.ctx, pos = p.geometry.attributes.position, uv = p.geometry.attributes.uv, wp = new THREE.Vector3(), cp = camera.position.clone(); p.updateMatrixWorld(true);
+  const step = Math.max(1, Math.floor(pos.count / 160)); for (let i = 0; i < pos.count; i += step){ wp.fromBufferAttribute(pos, i).applyMatrix4(p.matrixWorld); const c = sampleBehind(cp, wp); g.fillStyle = '#' + c.getHexString(); const x = uv.getX(i) * S, y = (1 - uv.getY(i)) * S, r = S * .085; for (const dx of [-S, 0, S]){ g.beginPath(); g.arc(x + dx, y, r, 0, 7); g.fill(); } }
+  u.tex.needsUpdate = true; if (MODE === 'online') netImg(player.parts.indexOf(p), p); msg('🖼️ Desen kopyalandı! (' + projN + ' hak kaldı)', 1.5); }
+function netImg(pi, p){ send({t:'img', pi, d:p.userData.canvas.toDataURL('image/jpeg', .7)}); }
 function pixColor(h){ const u = h.object.userData, d = u.ctx.getImageData(Math.floor(h.uv.x * u.canvas.width), Math.floor((1 - h.uv.y) * u.canvas.height), 1, 1).data; return new THREE.Color(d[0] / 255, d[1] / 255, d[2] / 255); }
 let lastPaintTool = 'brush'; const _st = setTool; setTool = t => { if (t !== 'pick') lastPaintTool = t; _st(t); };
 setColor('#c0392b');
 
 // ================= input =================
-addEventListener('keydown', e => { keys[e.code] = true; if (PH === 'idle' || PH === 'end') return;
+addEventListener('keydown', e => { keys[e.code] = true; if (PH === 'idle' || PH === 'end') return; if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ'){ e.preventDefault(); undo(); return; }
   if (MODE === 'hide'){ const i = '123456'.indexOf(e.key); if (i >= 0) setPose(Object.keys(POSES)[i]); if (e.code === 'KeyB') setTool('brush'); if (e.code === 'KeyF') setTool('fill'); if (e.code === 'KeyI') setTool('pick'); }
   if (MODE === 'seek' && e.code === 'KeyH') hint(); if (MODE === 'online' && NET.role === 'seeker' && e.code === 'KeyH') netHint();
   if (MODE === 'online' && NET.role === 'hider'){ const i = '123456'.indexOf(e.key); if (i >= 0) setPose(Object.keys(POSES)[i]); if (e.code === 'KeyB') setTool('brush'); if (e.code === 'KeyF') setTool('fill'); if (e.code === 'KeyI') setTool('pick'); } if (e.code === 'Escape' && PH !== 'end'){ /* pointer lock released by browser */ } });
@@ -404,7 +429,7 @@ C.addEventListener('contextmenu', e => e.preventDefault());
 C.addEventListener('pointerdown', e => { ac(); if (PH === 'idle' || PH === 'end' || e.pointerType === 'touch') return;
   if (MODE === 'seek' || (MODE === 'online' && NET.role === 'seeker')){ if (!document.pointerLockElement){ C.requestPointerLock(); return; } if (e.button === 0) (MODE === 'online' ? netTag : tagAt)(innerWidth / 2, innerHeight / 2); return; }
   if (e.button === 2 || e.button === 1){ drag = {x:e.clientX, y:e.clientY}; return; }
-  if (e.button === 0){ if (paintAt(e.clientX, e.clientY)){ painting = tool === 'brush'; if (tool !== 'brush') SFX.splat(); } else drag = {x:e.clientX, y:e.clientY, l:true}; } });
+  if (e.button === 0){ if (tool !== 'pick' && hitAt(e.clientX, e.clientY, player && player.parts ? player.parts : [])) snap(); if (paintAt(e.clientX, e.clientY)){ painting = tool === 'brush'; if (tool !== 'brush') SFX.splat(); } else drag = {x:e.clientX, y:e.clientY, l:true}; } });
 addEventListener('pointermove', e => { if (e.pointerType === 'touch') return;
   if ((MODE === 'seek' || MODE === 'online') && document.pointerLockElement){ fpYaw -= e.movementX * .0025; fpPitch = clamp(fpPitch - e.movementY * .0025, -1.3, 1.3); return; }
   if (painting){ paintAt(e.clientX, e.clientY); return; }
@@ -414,7 +439,7 @@ addEventListener('wheel', e => { camDist = clamp(camDist * (e.deltaY > 0 ? 1.1 :
 // touch
 let tPaint = false; $('tPaintT').onclick = () => { tPaint = !tPaint; $('tPaintT').classList.toggle('on', tPaint); $('tPaintT').textContent = tPaint ? '🖐️' : '🎨'; msg(tPaint ? 'Boyama modu: karakterine dokun' : 'Hareket modu', 1.2); };
 $('joy').addEventListener('touchstart', e => { e.preventDefault(); ac(); joy.id = e.changedTouches[0].identifier; }, {passive:false});
-C.addEventListener('touchstart', e => { ac(); if (PH === 'idle' || PH === 'end') return; for (const t of e.changedTouches){ if (MODE === 'hide' && (tPaint || tool === 'pick') && paintAt(t.clientX, t.clientY)){ painting = t.identifier; continue; } if (look.id === null){ look.id = t.identifier; look.x = t.clientX; look.y = t.clientY; look.sx = t.clientX; look.sy = t.clientY; look.t = performance.now(); } } }, {passive:true});
+C.addEventListener('touchstart', e => { ac(); if (PH === 'idle' || PH === 'end') return; for (const t of e.changedTouches){ if ((MODE === 'hide' || (MODE === 'online' && NET.role === 'hider')) && (tPaint || tool === 'pick') && (tool === 'pick' || !hitAt(t.clientX, t.clientY, player && player.parts ? player.parts : []) || (snap(), true)) && paintAt(t.clientX, t.clientY)){ painting = t.identifier; continue; } if (look.id === null){ look.id = t.identifier; look.x = t.clientX; look.y = t.clientY; look.sx = t.clientX; look.sy = t.clientY; look.t = performance.now(); } } }, {passive:true});
 addEventListener('touchmove', e => { for (const t of e.changedTouches){ if (t.identifier === joy.id){ const r = $('joy').getBoundingClientRect(); let x = (t.clientX - r.left - 65) / 50, y = (t.clientY - r.top - 65) / 50; const l = Math.hypot(x, y); if (l > 1){ x /= l; y /= l; } joy.x = x; joy.y = y; $('knob').style.transform = `translate(${x * 40}px,${y * 40}px)`; }
   else if (t.identifier === painting && painting !== false){ paintAt(t.clientX, t.clientY); }
   else if (t.identifier === look.id){ const dx = t.clientX - look.x, dy = t.clientY - look.y; look.x = t.clientX; look.y = t.clientY; if (MODE === 'seek' || (MODE === 'online' && NET.role === 'seeker')){ fpYaw -= dx * .005; fpPitch = clamp(fpPitch - dy * .005, -1.3, 1.3); } else { camYaw -= dx * .007; camPitch = clamp(camPitch + dy * .006, -.15, 1.35); } } } }, {passive:true});
@@ -431,34 +456,50 @@ function hint(){ if (PH !== 'seek' || MODE !== 'seek') return; const left = bots
 
 // ================= seekers' eyes (you hide) =================
 const RT = new THREE.WebGLRenderTarget(40, 40), bufA = new Uint8Array(40 * 40 * 4), bufB = new Uint8Array(40 * 40 * 4), scam = new THREE.PerspectiveCamera(20, 1, .1, 80);
-function visibility(s){ // how much the hider stands out from what is behind it, as this seeker sees it
-  const eye = new THREE.Vector3(s.x, 1.5, s.z), pc = new THREE.Vector3(player.x, player.pose === 'lie' || player.pose === 'sit' ? .25 : player.pose === 'crouch' ? .55 : .85, player.z), d = eye.distanceTo(pc);
-  if (d > 28) return 0; const dir = pc.clone().sub(eye).normalize(), fwd = new THREE.Vector3(-Math.sin(s.face + s.look), 0, -Math.cos(s.face + s.look)); if (fwd.dot(new THREE.Vector3(dir.x, 0, dir.z).normalize()) < Math.cos(1.0)) return 0;
+function visibility(s, tg, any){ // how much the hider stands out from what is behind it, as this seeker sees it
+  tg = tg || player; const yb = tg.y || 0, eye = new THREE.Vector3(s.x, s.eyeY || 1.5, s.z), pc = new THREE.Vector3(tg.x, yb + (tg.pose === 'lie' || tg.pose === 'sit' ? .25 : tg.pose === 'crouch' ? .55 : .85), tg.z), d = eye.distanceTo(pc);
+  if (d > 28) return 0; const dir = pc.clone().sub(eye).normalize(), fwd = new THREE.Vector3(-Math.sin(s.face + (s.look || 0)), 0, -Math.cos(s.face + (s.look || 0))); if (!any && fwd.dot(new THREE.Vector3(dir.x, 0, dir.z).normalize()) < Math.cos(1.0)) return 0;
   ray.set(eye, dir); ray.far = d; const block = ray.intersectObjects(ENV, false)[0]; if (block && block.distance < d - .5){ // check the head too
     const hp = pc.clone(); hp.y += .5; const d2 = eye.distanceTo(hp); ray.set(eye, hp.clone().sub(eye).normalize()); ray.far = d2; const b2 = ray.intersectObjects(ENV, false)[0]; if (b2 && b2.distance < d2 - .4) return 0; }
   scam.position.copy(eye); scam.fov = clamp(2 * Math.atan(1.1 / d) * 57.3, 4, 60); scam.updateProjectionMatrix(); scam.lookAt(pc);
-  seekers.forEach(o => o.root.visible = false); renderer.setRenderTarget(RT); renderer.render(scene, scam); renderer.readRenderTargetPixels(RT, 0, 0, 40, 40, bufA);
-  player.root.visible = false; renderer.render(scene, scam); renderer.readRenderTargetPixels(RT, 0, 0, 40, 40, bufB); player.root.visible = true; renderer.setRenderTarget(null); seekers.forEach(o => o.root.visible = true);
+  const sv = seekers.map(o => o.root.visible), all = [player, ...seekers, ...decoys].filter(c => c && c.blob); all.forEach(c => c.blob.visible = false); seekers.forEach(o => o.root.visible = false); renderer.setRenderTarget(RT); renderer.render(scene, scam); renderer.readRenderTargetPixels(RT, 0, 0, 40, 40, bufA);
+  const tv = tg.root.visible; tg.root.visible = false; renderer.render(scene, scam); renderer.readRenderTargetPixels(RT, 0, 0, 40, 40, bufB); tg.root.visible = tv; renderer.setRenderTarget(null); seekers.forEach((o, i) => o.root.visible = sv[i]); all.forEach(c => c.blob.visible = c.root.visible);
   let sum = 0, n = 0; for (let i = 0; i < bufA.length; i += 4){ const df = Math.abs(bufA[i] - bufB[i]) + Math.abs(bufA[i + 1] - bufB[i + 1]) + Math.abs(bufA[i + 2] - bufB[i + 2]); if (df > 6){ n++; sum += Math.max(0, df - 28); } }
   const cover = n / 1600; return {v:sum / (1600 * 255 * 3) * 4, cover, d}; }
 let visI = 0;
-function seekerAI(s, dt, T){ if (s.state === 'wait') return;
-  const spd = s.state === 'chase' ? 3.6 : s.state === 'check' ? 1.6 : 2.2; s.look = Math.sin(T * 1.3 + s.x) * (s.state === 'patrol' ? .7 : .15);
-  let tx = s.tx, tz = s.tz; if (s.state === 'patrol' && (tx === undefined || Math.hypot(tx - s.x, tz - s.z) < .6 || s.stuck > 1.2)){ const sp = pick(SPOTS); s.tx = sp[0]; s.tz = sp[1]; s.stuck = 0; tx = s.tx; tz = s.tz; }
-  if (s.state === 'check' || s.state === 'chase'){ tx = player.x; tz = player.z; }
+let decoys = [];
+const tgtAlive = () => [player, ...decoys.filter(d => !d.dead)];
+const susOf = (s, t) => (s.S && s.S.get(t)) || 0;
+function seekerAI(s, dt, T){ if (s.state === 'wait') return; s.S = s.S || new Map();
+  const spd = s.state === 'chase' ? 3.6 : s.state === 'check' ? 1.6 : s.state === 'inspect' ? 1.4 : 2.2; s.look = Math.sin(T * 1.3 + s.x) * (s.state === 'patrol' ? .7 : s.state === 'inspect' ? 1.1 : .15);
+  let tx = s.tx, tz = s.tz;
+  if (s.state === 'patrol' && (tx === undefined || Math.hypot(tx - s.x, tz - s.z) < .6 || s.stuck > 1.2)){ // favour spots next to furniture: that is where people hide
+    let sp; for (let k = 0; k < 8; k++){ sp = pick(SPOTS); if (Math.random() < .3 || collides(sp[0], sp[1], 1.2)) break; } s.tx = sp[0]; s.tz = sp[1]; s.stuck = 0; tx = s.tx; tz = s.tz; if (Math.random() < .35){ s.state = 'inspect'; s.it = rnd(1.5, 3); } }
+  if (s.state === 'inspect'){ s.it -= dt; if (Math.hypot(tx - s.x, tz - s.z) < .7 && s.it <= 0){ s.state = 'patrol'; s.tx = undefined; } }
+  if (s.state === 'check' || s.state === 'chase'){ const t = s.tgt; if (!t || t.dead){ s.state = 'patrol'; s.tx = undefined; return; } tx = t.x; tz = t.z; }
   const dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz);
-  if (d > .3 && !(s.state === 'check' && d < 2.2)){ const nx = s.x + dx / d * spd * dt, nz = s.z + dz / d * spd * dt; if (!slide(s, nx, nz, .3)){ s.stuck = (s.stuck || 0) + dt; s.x += rnd(-.3, .3) * dt; } s.face += angD(Math.atan2(-dx, -dz), s.face) * Math.min(1, dt * 6); s.moving = 1; s.walk += dt * 9; }
-  else { s.moving = 0; if (s.state !== 'patrol') s.face += angD(Math.atan2(-(player.x - s.x), -(player.z - s.z)), s.face) * Math.min(1, dt * 5); }
-  if (s.state === 'chase' && Math.hypot(player.x - s.x, player.z - s.z) < 1.4){ s.moving = 0; msg('😱 Yakalandın!', 3); endGame(false, 'Arayıcı seni ' + Math.round(90 - TL) + '. saniyede buldu.'); }
-  if (s.state === 'check' && s.sus < .2){ s.state = 'patrol'; s.tx = undefined; }
-  if (s.state === 'check' && s.sus > 1){ s.state = 'chase'; SFX.alert(); msg('❗ Fark edildin!', 1.2); }
-  if (s.state === 'patrol' && s.sus > .45){ s.state = 'check'; SFX.alert(); } }
+  if (d > .3 && !(s.state === 'check' && d < 2.2) && !(s.state === 'inspect' && d < .7)){ const nx = s.x + dx / d * spd * dt, nz = s.z + dz / d * spd * dt; if (!slide(s, nx, nz, .3)){ s.stuck = (s.stuck || 0) + dt; s.x += rnd(-.3, .3) * dt; } s.face += angD(Math.atan2(-dx, -dz), s.face) * Math.min(1, dt * 6); s.moving = 1; s.walk += dt * 9; }
+  else { s.moving = 0; if (s.tgt && (s.state === 'check' || s.state === 'chase')) s.face += angD(Math.atan2(-(s.tgt.x - s.x), -(s.tgt.z - s.z)), s.face) * Math.min(1, dt * 5); else s.face += dt * .8; }
+  if (s.state === 'chase' && Math.hypot(s.tgt.x - s.x, s.tgt.z - s.z) < 1.4){ s.moving = 0;
+    if (s.tgt === player){ msg('😱 Yakalandın!', 3); endGame(false, 'Arayıcı seni ' + Math.round(90 - TL) + '. saniyede buldu.<br>Kamuflaj: <b>' + camoScore + '%</b>'); }
+    else { const b = s.tgt; b.dead = true; b.pose = 'star'; b.flash = 1.2; seekers.forEach(o => o.S && o.S.delete(b)); s.state = 'patrol'; s.tgt = null; s.tx = undefined; SFX.ding(); msg('🤖 ' + b.name + ' bulundu! (' + decoys.filter(x => !x.dead).length + ' bot kaldı)', 2); } return; }
+  if (s.state === 'check' && susOf(s, s.tgt) < .2){ s.state = 'patrol'; s.tgt = null; s.tx = undefined; }
+  if (s.state === 'check' && susOf(s, s.tgt) > 1){ s.state = 'chase'; SFX.alert(); if (s.tgt === player) msg('❗ Fark edildin!', 1.2); }
+  if (s.state === 'patrol' || s.state === 'inspect'){ let bt = null, bv = .45; for (const t of tgtAlive()){ const v = susOf(s, t); if (v > bv){ bv = v; bt = t; } } if (bt){ s.state = 'check'; s.tgt = bt; if (bt === player) SFX.alert(); } } }
 const angD = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
-function seekerEyes(dt){ if (PH !== 'hunt') return; // one seeker looks per frame
-  const s = seekers[visI++ % seekers.length]; const r = visibility(s); const k = [2.6, 4, 6][ST.diff], thr = [.08, .06, .045][ST.diff];
-  if (r && r.v !== undefined){ const prox = clamp(1.5 - r.d / 16, .25, 1.5), move = player.moving ? 3.5 + r.cover * 10 : 1, rate = k * Math.max(0, r.v - thr) * prox * move + (player.moving && r.cover > .02 ? .4 : 0); s.sus = Math.min(1.6, s.sus + rate * dt * seekers.length); s.seen = 1; }
-  else { s.seen = 0; } for (const o of seekers) if (!o.seen || o !== s) o.sus = Math.max(0, o.sus - dt * (o === s ? seekers.length : 1) * .09); }
-
+let visT = 0;
+function seekerEyes(dt){ if (PH !== 'hunt') return; // one seeker looks at one hider per frame
+  const H = tgtAlive(), n = seekers.length * H.length, s = seekers[visI % seekers.length], t = H[Math.floor(visI / seekers.length) % H.length]; visI++; s.S = s.S || new Map();
+  const r = visibility(s, t), k = [2.6, 4, 6][ST.diff], thr = [.08, .06, .045][ST.diff];
+  if (r && r.v !== undefined){ const prox = clamp(1.5 - r.d / 16, .25, 1.5), mv = t.moving ? 3.5 + r.cover * 10 : 1, rate = k * Math.max(0, r.v - thr) * prox * mv + (t.moving && r.cover > .02 ? .4 : 0); s.S.set(t, Math.min(1.6, susOf(s, t) + rate * dt * n)); }
+  for (const o of seekers){ if (!o.S) continue; for (const [tt, v] of o.S) if (!(o === s && tt === t && r)) o.S.set(tt, Math.max(0, v - dt * .09)); }
+  for (const o of seekers) o.sus = susOf(o, player); }
+// live camouflage score while preparing: average of how you look from a few spots around you
+let camoAcc = [], camoK = 0;
+function camoMeter(){ if (!player || !player.parts) return; const a = camoK++ * 1.3, x = clamp(player.x + Math.sin(a) * 7, -ROOM.w / 2 + .6, ROOM.w / 2 - .6), z = clamp(player.z + Math.cos(a) * 7, -ROOM.d / 2 + .6, ROOM.d / 2 - .6);
+  const r = visibility({x, z, face:Math.atan2(-(player.x - x), -(player.z - z)), look:0}, player, true); camoAcc.push(r && r.v !== undefined ? r.v : null); if (camoAcc.length > 6) camoAcc.shift();
+  const vs = camoAcc.filter(v => v !== null); if (!vs.length){ $('camoV').textContent = 'gizli 🙈'; $('camoB').style.width = '100%'; return; } const v = vs.reduce((a, b) => a + b, 0) / vs.length, sc = Math.round(clamp(100 - (v - .02) * 520, 0, 100)); camoScore = sc; $('camoV').textContent = sc + '%'; $('camoB').style.width = sc + '%'; }
+let camoScore = 0;
 // ================= main loop =================
 let last = performance.now(), T = 0, tickT = 0;
 function step(dt){ T += dt; if (MODE === 'online' && PH !== 'idle'){ onlineStep(dt); return; } if (PH === 'idle' || PH === 'end'){ if (player && player.parts) applyPose(player, dt); seekers.forEach(s => applyPose(s, dt)); bots.forEach(b => applyPose(b, dt)); return; }
@@ -467,9 +508,11 @@ function step(dt){ T += dt; if (MODE === 'online' && PH !== 'idle'){ onlineStep(
   if (MODE === 'hide'){ const yaw = camYaw, mx = ix * Math.cos(yaw) + iz * Math.sin(yaw), mz = -ix * Math.sin(yaw) + iz * Math.cos(yaw), run = keys.ShiftLeft ? 1.6 : 1, sp = (player.pose === 'stand' || player.pose === 'star' ? 3.2 : 1.4) * run;
     player.moving = l > .1 ? 1 : 0; if (player.moving){ slide(player, player.x + mx * sp * dt, player.z + mz * sp * dt, .3); player.face += angD(Math.atan2(-mx, -mz), player.face) * Math.min(1, dt * 10); player.walk += dt * 9 * run; }
     applyPose(player, dt); seekers.forEach(s => { seekerAI(s, dt, T); applyPose(s, dt); }); seekerEyes(dt);
+    decoys.forEach(b => { if (b.flash > 0){ b.flash -= dt; b.y = (b.yBase === undefined ? (b.yBase = b.y || 0) : b.yBase) + Math.abs(Math.sin(b.flash * 10)) * .4; if (b.flash <= 0) b.root.visible = false; } applyPose(b, dt); });
+    if (PH === 'prep'){ visT -= dt; if (visT <= 0){ visT = TOUCH ? 1.2 : .6; camoMeter(); } }
     if (PH === 'prep'){ if (TL <= 3 && Math.ceil(TL) !== $('count')._n){ $('count')._n = Math.ceil(TL); $('count').textContent = Math.max(1, Math.ceil(TL)); }
-      if (TL <= 0){ PH = 'hunt'; TL = 90; $('count').textContent = ''; $('count')._n = 0; $('phase').textContent = '👀 Arayıcılar geliyor'; seekers.forEach(s => { s.state = 'patrol'; s.root.visible = true; }); msg('Arayıcılar geldi! Kıpırdama… 🤫', 2.5); SFX.alert(); } }
-    else if (PH === 'hunt' && TL <= 0) endGame(true, 'Arayıcılar seni bulamadı! Mükemmel kamuflaj 🦎');
+      if (TL <= 0){ PH = 'hunt'; TL = 90; $('count').textContent = ''; $('count')._n = 0; $('phase').textContent = '👀 Arayıcılar geliyor'; seekers.forEach(s => { s.state = 'patrol'; s.root.visible = true; }); $('camo').classList.add('hidden'); msg('Kamuflajın: ' + camoScore + '% · Kıpırdama… 🤫', 2.8); SFX.alert(); } }
+    else if (PH === 'hunt' && TL <= 0) endGame(true, 'Arayıcılar seni bulamadı! 🦎<br>Kamuflaj: <b>' + camoScore + '%</b> · Bulunan bot: ' + decoys.filter(d => d.dead).length + '/' + decoys.length);
     // eyes over seekers
     let maxS = 0; for (const s of seekers){ maxS = Math.max(maxS, s.sus); const p = new THREE.Vector3(s.x, 2.1, s.z).project(camera); const vis = p.z < 1 && PH === 'hunt'; s.el.style.display = vis ? '' : 'none'; if (vis){ s.el.style.left = (p.x * .5 + .5) * innerWidth + 'px'; s.el.style.top = (-p.y * .5 + .5) * innerHeight + 'px'; s.el.firstChild.textContent = s.state === 'chase' ? '❗' : s.state === 'check' ? '❓' : '👁️'; s.el.querySelector('i').style.width = Math.min(100, s.sus * 100) + '%'; } }
     $('vig').style.boxShadow = `inset 0 0 160px 40px rgba(255,40,80,${Math.min(.6, maxS * .5)})`; }
@@ -485,11 +528,11 @@ function render(){ updCamera(); renderer.shadowMap.needsUpdate = true; renderer.
   if (MODE === 'hide' && pipOn && player && PH !== 'end'){ // what a far-away seeker would see
     const a = Math.atan2(player.x, player.z) , dd = 9; let px = player.x - Math.sin(a) * dd, pz = player.z - Math.cos(a) * dd; px = clamp(px, -ROOM.w / 2 + .5, ROOM.w / 2 - .5); pz = clamp(pz, -ROOM.d / 2 + .5, ROOM.d / 2 - .5);
     pipCam.position.set(px, 1.5, pz); pipCam.lookAt(player.x, .7, player.z); seekers.forEach(o => o.root.visible = false); renderer.setScissorTest(true); renderer.setScissor(17, 17, 220, 160); renderer.setViewport(17, 17, 220, 160); renderer.render(scene, pipCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); seekers.forEach(o => o.root.visible = PH === 'hunt'); } }
-function loop(now){ requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); render(); }
+function loop(now){ requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); musicTick(dt); render(); }
 window.__B = {forceTag:() => { const t = Object.values(NET.players).find(p => p.role === 'hider' && p.alive); send({t:'tag', id:t.id}); }, get NET(){ return NET; }, beginOnline, applyNet, netTag, dbg:() => { let a = 0, b2 = 0; for (let i = 0; i < bufA.length; i++){ a += bufA[i]; b2 += bufB[i]; } return [a, b2]; }, startGame, step:(s) => { for (let t = 0; t < s; t += .05) step(.05); }, get seekers(){ return seekers; }, get bots(){ return bots; }, get player(){ return player; }, visibility, camoPaint, setPose, paintAt, ST, setTL:v => TL = v, get PH(){ return PH; }, tagAt};
 
 // ================= menus =================
-function toTitle(){ PH = 'idle'; MODE = null; $('blind').classList.add('hidden'); $('lobby').classList.add('hidden'); [...seekers, ...bots].forEach(removeChar); seekers = []; bots = []; if (player && player.parts) removeChar(player); player = null; $('hud').classList.add('hidden'); $('paint').classList.add('hidden'); $('end').classList.add('hidden'); $('menuBtn').classList.add('hidden'); $('title').classList.remove('hidden'); setTouchBtns(); showBest(); buildMap(ST.map); }
+function toTitle(){ decoys.forEach(removeChar); decoys = []; $('camo').classList.add('hidden'); PH = 'idle'; MODE = null; $('blind').classList.add('hidden'); $('lobby').classList.add('hidden'); [...seekers, ...bots].forEach(removeChar); seekers = []; bots = []; if (player && player.parts) removeChar(player); player = null; $('hud').classList.add('hidden'); $('paint').classList.add('hidden'); $('end').classList.add('hidden'); $('menuBtn').classList.add('hidden'); $('title').classList.remove('hidden'); setTouchBtns(); showBest(); buildMap(ST.map); }
 MAPS.forEach((m, i) => { const b = document.createElement('button'); b.textContent = m.name; b.dataset.m = i; b.onclick = () => { ST.map = i; saveSt(); updMenu(); buildMap(i); }; $('maps').appendChild(b); });
 $('diffs').querySelectorAll('button').forEach(b => b.onclick = () => { ST.diff = +b.dataset.d; saveSt(); updMenu(); });
 $('devPc').onclick = () => { TOUCH = false; updMenu(); }; $('devMob').onclick = () => { TOUCH = true; updMenu(); };
@@ -519,7 +562,7 @@ function send(d){ if (NET.host) hostRecv(NET.id, d); else if (NET.hc && NET.hc.o
 function lobbyState(){ return {t:'lobby', players:NET.players, map:NET.map, seek:NET.seekPick, code:NET.code}; }
 function hostRecv(from, d){ const P = NET.players;
   if (d.t === 'hello'){ const used = Object.values(P).map(p => p.col); let col = 0; while (used.includes(col)) col++; P[from] = {id:from, name:String(d.name).slice(0, 14), col}; bcast(lobbyState()); showRoom(); return; }
-  if (d.t === 'st' || d.t === 'pt' || d.t === 'sq'){ d.id = from; if (from !== NET.id) applyNet(d); bcast(d, from); return; }
+  if (d.t === 'st' || d.t === 'pt' || d.t === 'sq' || d.t === 'img'){ d.id = from; if (from !== NET.id) applyNet(d); bcast(d, from); return; }
   if (d.t === 'tag'){ const v = P[d.id]; if (!v || !v.alive || PH !== 'hunt') return; v.alive = false; const m = {t:'tagged', id:d.id, by:from}; bcast(m); applyNet(m); checkOnlineEnd(); return; } }
 function clientRecv(d){ if (d.t === 'full'){ $('lbMsg').textContent = 'Oyun başlamış, biraz sonra tekrar dene.'; return; }
   if (d.t === 'lobby'){ NET.players = d.players; NET.map = d.map; NET.seekPick = d.seek; NET.code = d.code; if (MODE !== 'online' || PH === 'end' || PH === 'idle') showRoom(); return; }
@@ -551,6 +594,7 @@ function applyOp(ch, op){ if (!ch || !ch.parts) return; if (op.pi < 0){ resetPai
 function applyNet(d){ const p = NET.players[d.id];
   if (d.t === 'st' && p){ p.tx = d.x; p.tz = d.z; p.tf = d.f; p.ty = d.y || 0; if (p.ch){ p.ch.pose = d.p; p.ch.moving = d.m; } }
   else if (d.t === 'pt' && p) applyOp(p.ch, d);
+  else if (d.t === 'img' && p && p.ch && p.ch.parts[d.pi]){ const img = new Image(), m = p.ch.parts[d.pi]; img.onload = () => { m.userData.ctx.drawImage(img, 0, 0, m.userData.size, m.userData.size); m.userData.tex.needsUpdate = true; }; img.src = d.d; }
   else if (d.t === 'sq' && p && NET.role === 'seeker'){ const dx = p.tx - player.x, dz = p.tz - player.z, dd = Math.hypot(dx, dz); SFX.squeak(clamp(1.4 - dd / 20, .2, 1), -Math.sin(Math.atan2(-dx, -dz) - fpYaw)); }
   else if (d.t === 'tagged'){ const v = NET.players[d.id]; if (v){ v.alive = false; if (v.ch){ v.ch.pose = 'star'; v.ch.flash = 1.4; } } SFX.ding(); const by = NET.players[d.by]; msg(d.id === NET.id ? '😵 Yakalandın! Artık izliyorsun.' : '🎯 ' + (v ? v.name : '?') + ' yakalandı!', 2); updOnlineFound(); }
   else if (d.t === 'clock'){ if (PH !== d.ph && d.ph === 'hunt') huntStart(); PH = d.ph; TL = d.tl; }
