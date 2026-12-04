@@ -332,7 +332,15 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 <script src="peerjs.min.js"></script>
 <script src="three.min.js"></script>
 <div id="chooser">
-  <div class="card">
+  <div class="card" id="gamePick">
+    <p style="letter-spacing:.2em;font-weight:700">— OYUN SEÇ —</p>
+    <h1>Hangi oyunu oynamak istersin?</h1>
+    <div class="chooseRow">
+      <button id="pickDortnala" class="choice"><span class="ic">🤠</span>Vahşi Batı: Dörtnala<small>Kovboylar, atlar, haydutlar, salon ve kasaba</small></button>
+      <button id="pickWarsalt" class="choice"><span class="ic">⚔️</span>WARSALT<small>Ortaçağ savaşları · kılıç, kalkan, ok ve ordular</small></button>
+    </div>
+  </div>
+  <div class="card" id="dnModePick" style="display:none">
     <p style="letter-spacing:.2em;font-weight:700">— TELGRAF —</p>
     <h1>Vahşi Batı: Dörtnala</h1>
     <p>Nerede oynayacaksın?</p>
@@ -349,7 +357,9 @@ if (window.__GO !== 'pc' && window.__GO !== 'mobil'){ window.__GO = null;
   const touchy = matchMedia('(hover:none) and (pointer:coarse)').matches || navigator.maxTouchPoints > 1;
   document.getElementById(touchy ? 'goMobil' : 'goPc').classList.add('rec');
   const go = m => { const u = new URL(location.href); u.searchParams.set('mod', m); location.href = u.toString(); };
-  document.getElementById('goMobil').onclick = () => go('mobil'); document.getElementById('goPc').onclick = () => go('pc'); }
+  document.getElementById('goMobil').onclick = () => go('mobil'); document.getElementById('goPc').onclick = () => go('pc');
+  document.getElementById('pickWarsalt').onclick = () => { location.href = 'kilic/'; };
+  document.getElementById('pickDortnala').onclick = () => { document.getElementById('gamePick').style.display = 'none'; document.getElementById('dnModePick').style.display = ''; }; }
 </script>
 <script>
 if (window.__GO) {
