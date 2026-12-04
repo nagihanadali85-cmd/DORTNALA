@@ -126,7 +126,8 @@ input[type=range]{width:100%}
 
 <div id="paint" class="hidden">
   <div class="t"><button id="tBrush" class="on">🖌️ Fırça</button><button id="tSpray">💨 Sprey</button><button id="tFill">🪣 Kova</button><button id="tPick">💧 Damla</button><button id="tProj">🖼️ Desen <b id="projN">3</b></button><button id="tUndo">↶ Geri</button></div>
-  <div class="row" style="margin:6px 0 0"><button id="tMirror" style="font-size:12px;padding:6px 10px">🪞 Simetri</button></div>
+  <div class="row" style="margin:6px 0 0;gap:6px"><button id="tMirror" style="font-size:12px;padding:6px 10px">🪞 Simetri</button><button id="tStamp" style="font-size:12px;padding:6px 10px">🔳 Desen fırçası</button></div>
+  <div id="stampOpts" class="hidden"><div class="h">Desen · 2. renk</div><div style="display:flex;gap:6px;align-items:center"><input type="color" id="col2" value="#ffffff" style="width:40px;height:30px;border:0;background:none;padding:0"><div id="pats" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;flex:1"></div></div></div>
   <div id="cur"><input type="color" id="col" value="#c0392b"><div style="flex:1"><div class="h" style="margin:0">Fırça boyu</div><input type="range" id="bsz" min="3" max="40" value="12"></div></div>
   <div id="sw"></div>
   <div class="h">Son renkler</div>
@@ -136,8 +137,9 @@ input[type=range]{width:100%}
   <div class="row" style="margin:8px 0 0"><button id="reset" style="font-size:12px;padding:6px 10px">🧽 Temizle</button><button id="pipT" style="font-size:12px;padding:6px 10px">👁️ Önizleme</button></div>
 </div>
 
+<div id="emo" class="hidden" style="position:fixed;left:50%;transform:translateX(-50%);bottom:44px;z-index:7;display:flex;gap:6px"></div>
 <div id="joy"><div id="knob"></div></div>
-<button class="tbtn" id="tTag">👆</button><button class="tbtn" id="tHint">🔔</button><button class="tbtn" id="tPaintT">🎨</button>
+<button class="tbtn" id="tTag">👆</button><button class="tbtn" id="tRadar" style="right:130px;bottom:110px;background:#7a8bff;color:#fff">📡</button><button class="tbtn" id="tHint">🔔</button><button class="tbtn" id="tPaintT">🎨</button>
 
 <script src="../three.min.js"></script>
 <script src="../peerjs.min.js"></script>
@@ -260,6 +262,33 @@ const MAPS = [
     for (let i = 0; i < 5; i++) box(1.1, 1.1, 1.1, -10 + i * 1.3, 0, 8.8, texMat(TX('fruit' + (i % 3), 128, 128, PAT.noise(pick(['#f4a261', '#e9c46a', '#e76f51']), ['#d62828', '#f77f00', '#fcbf49', '#8ac926'], 120, 8)), 1, 1));
     box(2.2, 1.6, 2.2, 11, 0, -7.5, texMat(TX('pyr', 128, 128, PAT.checker('#ffbe0b', '#3a86ff', 4)), 1, 1)); cyl(.7, 1, 11, 0, -3, texMat(TX('bin', 128, 128, PAT.dots('#06d6a0', '#073b4c', 5, 6)), 1, 1));
     PSPAWN = [0, 2.5]; SEEKSPAWN = [[-12, 9.2], [12, 9.2], [0, 9.4], [12, -9]]; }},
+  {name:'🎡 Lunapark', build(){ scene.background = new THREE.Color(0xffc6e0); scene.fog = new THREE.Fog(0xffc6e0, 30, 75);
+    const asph = texMat(TX('asph', 256, 256, PAT.noise('#5a5a66', ['#4a4a56', '#6a6a76', '#545460'], 500, 3)), 9, 7), fenceL = texMat(TX('lpf', 256, 64, PAT.stripes(['#ff4a6a', '#ffffff', '#3d9bff', '#ffffff', '#ffd84a', '#ffffff'], true)), 6, 1);
+    room(28, 22, asph, [fenceL], 2);
+    box(26, .02, 1, 0, 0, 0, texMat(TX('lpline', 128, 32, PAT.stripes(['#ffd84a', '#5a5a66'], true)), 13, 1), {noCol:true, noShadow:true});
+    const canopy = texMat(TX('canopy', 256, 128, PAT.stripes(['#ff4a6a', '#fff6e0', '#ff4a6a', '#fff6e0', '#3d9bff', '#fff6e0'], true)), 2, 1);
+    cyl(3.4, .5, -6, 0, -3, texMat(TX('carb', 256, 64, PAT.stripes(['#ffd84a', '#ff7ab6'], true)), 8, 1)); cyl(.35, 3.4, -6, .5, -3, colMat(0xf0e0a0), false);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(3.8, 1.8, 18), canopy); cone.position.set(-6, 4.8, -3); cone.castShadow = true; world.add(cone); ENV.push(cone);
+    for (let i = 0; i < 6; i++){ const a = i / 6 * 6.28, hx = -6 + Math.cos(a) * 2.3, hz = -3 + Math.sin(a) * 2.3; box(.6, 1, 1.2, hx, .5, hz, texMat(TX('horse' + (i % 3), 64, 64, PAT.dots(['#ffffff', '#ffb4a2', '#b8e0ff'][i % 3], '#8a5a34', 3, 5)), 1, 1)); cyl(.06, 3, hx, .5, hz, colMat(0xffd84a), false); }
+    box(3, 2.6, 2.4, 8, 0, -7.5, texMat(TX('booth', 256, 256, PAT.stripes(['#ff4a6a', '#ffffff'], true)), 2, 1)); box(3.6, .4, 3, 8, 2.6, -7.5, colMat(0xffd84a));
+    box(2.6, 1.1, 1.4, 9, 0, 5, texMat(TX('cotton', 128, 128, PAT.noise('#ffd6ec', ['#ffb4dc', '#fff0f8', '#ff9ad0'], 160, 10)), 1, 1)); 
+    const bal = ['#ff4a6a', '#ffd84a', '#47d7c4', '#7a8bff', '#ff7ab6', '#8ad03a']; for (let i = 0; i < 7; i++){ const m = new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), colMat(new THREE.Color(bal[i % 6]))); m.position.set(11 + Math.cos(i) * .7, 2.6 + (i % 3) * .5, 5 + Math.sin(i * 2) * .6); world.add(m); ENV.push(m); }
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(5, .25, 8, 36), colMat(0x7a5cff)); wheel.position.set(0, 6, -11.4); world.add(wheel); ENV.push(wheel); for (let i = 0; i < 8; i++){ const a = i / 8 * 6.28; const cab = new THREE.Mesh(new THREE.BoxGeometry(1, 1, .8), colMat(new THREE.Color(bal[i % 6]))); cab.position.set(Math.cos(a) * 5, 6 + Math.sin(a) * 5, -11.2); world.add(cab); ENV.push(cab); }
+    box(1.4, 1.4, 1.4, -1, 0, 6, texMat(TX('gift', 128, 128, PAT.checker('#47d7c4', '#ffffff', 4)), 1, 1)); box(1.2, 1, 1.2, 2.5, 0, 7.5, texMat(TX('gift2', 128, 128, PAT.dots('#ff7ab6', '#ffffff', 4, 6)), 1, 1)); cyl(.6, .9, -11, 0, 7, texMat(TX('barrel', 128, 128, PAT.stripes(['#ff4a6a', '#ffd84a'], false)), 1, 1));
+    box(4, .9, 1, -10, 0, -8.5, texMat(TX('bench2', 128, 64, PAT.planks('#3d9bff', '#2b7ad0')), 2, 1));
+    PSPAWN = [0, 3]; SEEKSPAWN = [[-13, 10], [13, 10], [0, 10.4], [13, -10]]; }},
+  {name:'🏫 Sınıf', build(){ scene.background = new THREE.Color(0xf6efe2); scene.fog = null;
+    const floor = texMat(TX('clsF', 256, 256, PAT.planks('#c89a62', '#b88a52')), 6, 5), wallC = texMat(TX('clsW', 128, 128, PAT.stripes(['#f6e7c8', '#f6e7c8', '#efdcb6'], false)), 6, 2), wallD = colMat(0xb8d8e8);
+    room(22, 16, floor, [wallC, wallD, wallC, wallD], 3.6);
+    box(8, 2.2, .1, 0, 1, -7.95, colMat(0x2f5a3a), {noCol:true}); box(8.3, .15, .3, 0, .95, -7.85, colMat(0x9a6a3a), {noCol:true});
+    const desk = texMat(TX('desk', 128, 128, PAT.planks('#d8b080', '#c8a070')), 1, 1), chair = colMat(0x3d6ab0);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++){ const x = -6 + c * 4, z = -2.5 + r * 3.2; box(1.8, .8, 1, x, 0, z, desk); box(.8, .5, .8, x, 0, z + 1, chair); box(.8, .6, .1, x, .5, z + 1.38, chair, {noCol:true}); }
+    box(3, 1, 1.4, -6.5, 0, -5.8, texMat(TX('tdesk', 128, 128, PAT.planks('#8a5a34', '#7a4a2a')), 1, 1));
+    box(.8, 3, 5, -10.6, 0, 3, texMat(TX('books', 256, 256, PAT.books()), 1, 1)); box(4, 1.2, .8, 7, 0, -7.6, texMat(TX('cub', 128, 64, PAT.checker('#ffd84a', '#3d9bff', 4)), 2, 1));
+    box(2, 2.6, .1, 10.9, .6, -2, texMat(TX('pst1', 192, 256, PAT.art()), 1, 1), {noCol:true}).rotation.y = Math.PI / 2; box(2.4, 1.6, .1, 4, 1, 7.95, texMat(TX('pst2', 256, 192, PAT.dots('#ffb4a2', '#3d5a80', 5, 9)), 1, 1), {noCol:true});
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(.45, 16, 12), texMat(TX('globe', 128, 64, PAT.noise('#3d8ad0', ['#5aa83a', '#3f9a3a', '#e0d090'], 40, 9)), 1, 1)); globe.position.set(-6.5, 1.5, -5.8); world.add(globe); ENV.push(globe);
+    box(1.3, 1.1, 1.3, 9, 0, 6, texMat(TX('bin2', 64, 64, PAT.stripes(['#8ad03a', '#5aa83a'], true)), 2, 1)); box(2.2, .8, 1.2, 8.5, 0, 2, texMat(TX('rugc', 128, 128, PAT.checker('#ff7ab6', '#ffffff', 4)), 1, 1));
+    PSPAWN = [0, 6]; SEEKSPAWN = [[-10, 7.2], [10, 7.2], [0, 7.4], [10, -7]]; }},
   {name:'🧱 Blok Dünya', build(){ scene.background = new THREE.Color(0x8ec5ff); scene.fog = new THREE.Fog(0x8ec5ff, 30, 70); const B = blocks();
     const W = 26, D = 20; ROOM = {w:W, d:D}; box(W + 2, 1, D + 2, 0, -1, 0, blockMats(W + 2, 1, D + 2, B.grass, B.gside, B.dirt), {noCol:true});
     const wallH = 3; box(W + 2, wallH, 1, 0, 0, -D / 2 - .5, blockMats(W + 2, wallH, 1, B.stone, B.cobble)); box(W + 2, wallH, 1, 0, 0, D / 2 + .5, blockMats(W + 2, wallH, 1, B.stone, B.cobble)); box(1, wallH, D, -W / 2 - .5, 0, 0, blockMats(1, wallH, D, B.stone, B.cobble)); box(1, wallH, D, W / 2 + .5, 0, 0, blockMats(1, wallH, D, B.stone, B.cobble));
@@ -338,7 +367,7 @@ let MODE = null, PH = 'idle', TL = 0, player = null, seekers = [], bots = [], fo
 let camYaw = 0, camPitch = .45, camDist = 4.2, fpYaw = 0, fpPitch = 0, tool = 'brush', painting = false, pipOn = !TOUCH;
 const keys = {}, joy = {x:0, y:0, id:null}, look = {id:null, x:0, y:0}, ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
 function msg(t, d){ const m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.opacity = 0, (d || 2) * 1000); }
-function startGame(mode){ ac(); MODE = mode; buildMap(ST.map); [...seekers, ...bots, ...decoys].forEach(removeChar); seekers = []; bots = []; decoys = []; if (player && player.parts) removeChar(player); player = null; found = 0; $('camo').classList.add('hidden'); penalty = 0; score = 0;
+function startGame(mode){ ac(); $('emo').classList.add('hidden'); MODE = mode; buildMap(ST.map); [...seekers, ...bots, ...decoys].forEach(removeChar); seekers = []; bots = []; decoys = []; if (player && player.parts) removeChar(player); player = null; found = 0; $('camo').classList.add('hidden'); penalty = 0; score = 0;
   $('title').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden'); $('menuBtn').classList.remove('hidden'); $('eyes').innerHTML = '';
   if (mode === 'hide'){ player = makeChar('hider'); player.x = PSPAWN[0]; player.z = PSPAWN[1]; player.face = Math.PI; camYaw = 0;
     const n = [2, 3, 4][ST.diff]; for (let i = 0; i < n; i++){ const s = makeChar('seeker', [0xff6a3d, 0x7a5cff, 0xff3d8b, 0x2bb3a0][i]); const sp = SEEKSPAWN[i % SEEKSPAWN.length]; s.x = sp[0]; s.z = sp[1]; s.face = 0; s.sus = 0; s.state = 'wait'; s.look = 0; s.root.visible = false; seekers.push(s);
@@ -348,14 +377,14 @@ function startGame(mode){ ac(); MODE = mode; buildMap(ST.map); [...seekers, ...b
     $('hint').textContent = TOUCH ? 'Sol: yürü · Sağa sürükle: kamera · 🎨 ile boyama modu · karakterine dokun: boya' : 'WASD yürü · Sağ tık sürükle: kamera · Tekerlek: yakınlaş · Karakterine sol tıkla: boya · 1-6 poz · B/F/I araçlar';
     msg('Kendini boya ve saklan! 🎨', 3); }
   else { const n = [4, 5, 6][ST.diff]; hideBots(n); player = {x:PSPAWN[0], z:PSPAWN[1]}; fpYaw = 0; fpPitch = 0; PH = 'seek'; TL = 120; $('phase').textContent = '🔎 Ara'; $('paint').classList.add('hidden'); $('cross').classList.remove('hidden'); $('pipLbl').classList.add('hidden');
-    $('hint').textContent = TOUCH ? 'Sol: yürü · Sağa sürükle: bak · 👆 nişangâhtakini yakala · 🔔 ipucu (-10 sn)' : 'Tıkla: fareyi kilitle · WASD yürü · Sol tık: yakala · H: ipucu (-10 sn) · Yanlış tıklama -4 sn';
+    radarCD = 10; $('hint').textContent = TOUCH ? 'Sol: yürü · Sağa sürükle: bak · 👆 yakala · 🔔 ipucu · 📡 radar · yakındaki botlar bazen kıpırdar!' : 'Tıkla: fareyi kilitle · WASD · Sol tık: yakala · H: ipucu (-10 sn) · R: radar (30 sn) · Yakındaki botlar bazen kıpırdar!';
     msg(n + ' bot saklandı. Bul onları! 🔎', 3); }
   updFound(); setTouchBtns(); renderer.shadowMap.needsUpdate = true; }
-function setTouchBtns(){ const sk = MODE === 'seek' || (MODE === 'online' && NET.role === 'seeker'), hd = MODE === 'hide' || (MODE === 'online' && NET.role === 'hider'); document.body.classList.toggle('touch', TOUCH); $('tTag').classList.toggle('show', sk); $('tHint').classList.toggle('show', sk); $('tPaintT').classList.toggle('show', hd); }
+function setTouchBtns(){ const sk = MODE === 'seek' || (MODE === 'online' && NET.role === 'seeker'); $('tRadar').classList.toggle('show', !!sk); const _x = 0, hd = MODE === 'hide' || (MODE === 'online' && NET.role === 'hider'); document.body.classList.toggle('touch', TOUCH); $('tTag').classList.toggle('show', sk); $('tHint').classList.toggle('show', sk); $('tPaintT').classList.toggle('show', hd); }
 function updFound(){ $('found').textContent = MODE === 'seek' ? bots.map(b => b.found ? '✅' : '❔').join(' ') : ''; }
 function endGame(win, text){ if (PH === 'end') return; PH = 'end'; $('pipLbl').classList.add('hidden'); $('pipLbl').classList.add('hidden'); if (document.pointerLockElement) document.exitPointerLock(); win ? SFX.win() : SFX.lose();
-  const key = MODE + ST.map + ST.diff; let sc = 0; if (MODE === 'hide'){ sc = (win ? Math.round(1000 + [0, 300, 700][ST.diff]) : Math.round((90 - TL) * 8)) + camoScore * 5 + decoys.filter(d => !d.dead).length * 50; } else { sc = Math.round(found * 200 + (win ? TL * 10 : 0)); } const nb = sc > (BEST[key] || 0); if (nb) BEST[key] = sc; saveSt();
-  setTimeout(() => { $('endT').textContent = win ? '🏆 KAZANDIN!' : '😵 KAYBETTİN'; $('endT').style.color = win ? '#ffd84a' : '#ff6a8a'; $('endS').innerHTML = text + '<br>Puan: <b>' + sc + '</b>' + (nb ? ' · 🌟 Yeni rekor!' : ''); $('end').classList.remove('hidden'); $('hud').classList.add('hidden'); $('paint').classList.add('hidden'); $('menuBtn').classList.add('hidden'); }, win ? 900 : 1600); }
+  const key = MODE + ST.map + ST.diff; let sc = 0; if (MODE === 'hide'){ sc = (win ? Math.round(1000 + [0, 300, 700][ST.diff]) : Math.round((90 - TL) * 8)) + camoScore * 5 + decoys.filter(d => !d.dead).length * 50; } else { sc = Math.round(found * 200 + (win ? TL * 10 : 0)); } const stars = !win ? 0 : MODE === 'hide' ? (camoScore >= 70 ? 3 : camoScore >= 45 ? 2 : 1) : (TL > 60 ? 3 : TL > 25 ? 2 : 1); if (stars > (BEST['st' + key] || 0)) BEST['st' + key] = stars; const nb = sc > (BEST[key] || 0); if (nb) BEST[key] = sc; saveSt();
+  setTimeout(() => { $('endT').textContent = win ? '🏆 KAZANDIN!' : '😵 KAYBETTİN'; $('endT').style.color = win ? '#ffd84a' : '#ff6a8a'; $('endS').innerHTML = text + '<br><span style="font-size:40px;letter-spacing:6px">' + '⭐'.repeat(stars) + '<span style="opacity:.25">' + '⭐'.repeat(3 - stars) + '</span></span><br>Puan: <b>' + sc + '</b>' + (nb ? ' · 🌟 Yeni rekor!' : ''); $('end').classList.remove('hidden'); $('hud').classList.add('hidden'); $('paint').classList.add('hidden'); $('menuBtn').classList.add('hidden'); }, win ? 900 : 1600); }
 
 // ================= hiding bots (you seek) =================
 const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -385,12 +414,17 @@ function hideBotsInto(arr, n, err){ const cand = []; const bots = arr;
 const PALETTE = ['#ffffff', '#111111', '#7f8c8d', '#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#16a085', '#2980b9', '#8e44ad', '#ff7ab6', '#8d5524'], recent = [];
 PALETTE.forEach(c => { const d = document.createElement('div'); d.style.background = c; d.onclick = () => setColor(c); $('sw').appendChild(d); });
 function setColor(c){ $('col').value = c; const i = recent.indexOf(c); if (i >= 0) recent.splice(i, 1); recent.unshift(c); recent.length = Math.min(recent.length, 6); $('recent').innerHTML = ''; recent.forEach(r => { const d = document.createElement('div'); d.style.background = r; d.onclick = () => setColor(r); $('recent').appendChild(d); }); }
-function setTool(t){ tool = t; ['tBrush', 'tFill', 'tPick', 'tSpray', 'tProj'].forEach((id, i) => $(id).classList.toggle('on', ['brush', 'fill', 'pick', 'spray', 'proj'][i] === t)); }
+function setTool(t){ tool = t; ['tBrush', 'tFill', 'tPick', 'tSpray', 'tProj', 'tStamp'].forEach((id, i) => $(id).classList.toggle('on', ['brush', 'fill', 'pick', 'spray', 'proj', 'stamp'][i] === t)); $('stampOpts').classList.toggle('hidden', t !== 'stamp'); }
 $('tBrush').onclick = () => setTool('brush'); $('tFill').onclick = () => setTool('fill'); $('tPick').onclick = () => setTool('pick'); $('tSpray').onclick = () => setTool('spray'); $('tProj').onclick = () => { if (projN > 0) setTool('proj'); else msg('Desen hakkın bitti', 1.2); };
 $('tUndo').onclick = () => undo(); $('tMirror').onclick = () => { mirror = !mirror; $('tMirror').classList.toggle('on', mirror); };
 let mirror = false, projN = 3; const UNDO = [];
 function snap(){ if (!player || !player.parts) return; UNDO.push(player.parts.map(p => p.userData.ctx.getImageData(0, 0, p.userData.size, p.userData.size))); if (UNDO.length > 12) UNDO.shift(); }
 function undo(){ const sn = UNDO.pop(); if (!sn || !player || !player.parts) return; player.parts.forEach((p, i) => { p.userData.ctx.putImageData(sn[i], 0, 0); p.userData.tex.needsUpdate = true; if (MODE === 'online') netImg(i, p); }); SFX.pick(); }
+let stampK = 'stripeV'; const PATS = {stripeV:'┃┃', stripeH:'☰', checker:'▦', dots:'⁘', bricks:'▤'};
+Object.keys(PATS).forEach(k => { const b = document.createElement('button'); b.textContent = PATS[k]; b.style.cssText = 'padding:4px 0;font-size:14px'; b.dataset.k = k; b.onclick = () => { stampK = k; $('pats').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; $('pats').appendChild(b); }); setTimeout(() => $('pats').firstChild.classList.add('on'));
+$('tStamp').onclick = () => setTool('stamp');
+function stampTile(S){ const t = Math.max(6, Math.round(S / 14)), c = cnv(t * 2, t * 2, g => { const A = $('col').value, B = $('col2').value; g.fillStyle = B; g.fillRect(0, 0, t * 2, t * 2); g.fillStyle = A;
+  if (stampK === 'stripeV'){ g.fillRect(0, 0, t, t * 2); } else if (stampK === 'stripeH'){ g.fillRect(0, 0, t * 2, t); } else if (stampK === 'checker'){ g.fillRect(0, 0, t, t); g.fillRect(t, t, t, t); } else if (stampK === 'dots'){ g.beginPath(); g.arc(t / 2, t / 2, t * .32, 0, 7); g.arc(t * 1.5, t * 1.5, t * .32, 0, 7); g.fill(); } else { g.fillRect(0, 0, t * 2, t * 2); g.fillStyle = B; g.fillRect(0, t - 1, t * 2, 2); g.fillRect(0, t * 2 - 1, t * 2, 2); g.fillRect(t - 1, 0, 2, t); g.fillRect(0, t, 2, t); } }); return c; }
 const MIRP = {armL:'armR', armR:'armL', thighL:'thighR', thighR:'thighL', shinL:'shinR', shinR:'shinL'};
 $('reset').onclick = () => { if (player && player.parts){ resetPaint(player); if (MODE === 'online') netPaint({pi:-1}); } };
 $('pipT').onclick = () => { pipOn = !pipOn; $('pipLbl').classList.toggle('hidden', !pipOn); };
@@ -405,9 +439,10 @@ function paintAt(cx, cy){ if (!player || !player.parts || PH === 'end') return f
   const targets = [[h.object, h.uv.x]]; if (mirror){ const n = h.object.userData.part, m = MIRP[n] ? player.parts.find(p => p.userData.part === MIRP[n]) : h.object; if (m) targets.push([m, 1 - h.uv.x]); }
   for (const [obj, ux] of targets){ const u = obj.userData, g = u.ctx, S = u.size, px = ux * S, py = (1 - h.uv.y) * S, r = +$('bsz').value * S / 160; g.fillStyle = $('col').value;
     if (tool === 'fill') g.fillRect(0, 0, S, S);
+    else if (tool === 'stamp'){ g.save(); g.fillStyle = g.createPattern(stampTile(S), 'repeat'); for (const dx of [-S, 0, S]){ g.beginPath(); g.arc(px + dx, py, r * 1.3, 0, 7); g.fill(); } g.restore(); }
     else if (tool === 'spray'){ for (let k = 0; k < 14; k++){ const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r * 1.6, x = px + Math.cos(a) * rr, y = py + Math.sin(a) * rr, d = r * rnd(.06, .16); for (const dx of [-S, 0, S]){ g.beginPath(); g.arc(x + dx, y, d, 0, 7); g.fill(); } } }
     else for (const dx of [-S, 0, S]){ g.beginPath(); g.arc(px + dx, py, r, 0, 7); g.fill(); }
-    u.tex.needsUpdate = true; if (MODE === 'online'){ if (tool === 'spray') netImg(player.parts.indexOf(obj), obj); else netPaint({pi:player.parts.indexOf(obj), f:tool === 'fill' ? 1 : 0, x:px / S, y:py / S, r:+$('bsz').value / 160, c:$('col').value}); } }
+    u.tex.needsUpdate = true; if (MODE === 'online'){ if (tool === 'spray' || tool === 'stamp') netImg(player.parts.indexOf(obj), obj); else netPaint({pi:player.parts.indexOf(obj), f:tool === 'fill' ? 1 : 0, x:px / S, y:py / S, r:+$('bsz').value / 160, c:$('col').value}); } }
   if (tool === 'fill') SFX.splat(); return true; }
 // copy the pattern that is behind this body part, as seen from the camera
 function projPart(p){ const u = p.userData, S = u.size, g = u.ctx, pos = p.geometry.attributes.position, uv = p.geometry.attributes.uv, wp = new THREE.Vector3(), cp = camera.position.clone(); p.updateMatrixWorld(true);
@@ -421,7 +456,7 @@ setColor('#c0392b');
 // ================= input =================
 addEventListener('keydown', e => { keys[e.code] = true; if (PH === 'idle' || PH === 'end') return; if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ'){ e.preventDefault(); undo(); return; }
   if (MODE === 'hide'){ const i = '123456'.indexOf(e.key); if (i >= 0) setPose(Object.keys(POSES)[i]); if (e.code === 'KeyB') setTool('brush'); if (e.code === 'KeyF') setTool('fill'); if (e.code === 'KeyI') setTool('pick'); }
-  if (MODE === 'seek' && e.code === 'KeyH') hint(); if (MODE === 'online' && NET.role === 'seeker' && e.code === 'KeyH') netHint();
+  if (MODE === 'seek' && e.code === 'KeyH') hint(); if (MODE === 'seek' && e.code === 'KeyR') radar(); if (MODE === 'online' && NET.role === 'seeker' && e.code === 'KeyH') netHint(); if (MODE === 'online' && NET.role === 'seeker' && e.code === 'KeyR') netRadar();
   if (MODE === 'online' && NET.role === 'hider'){ const i = '123456'.indexOf(e.key); if (i >= 0) setPose(Object.keys(POSES)[i]); if (e.code === 'KeyB') setTool('brush'); if (e.code === 'KeyF') setTool('fill'); if (e.code === 'KeyI') setTool('pick'); } if (e.code === 'Escape' && PH !== 'end'){ /* pointer lock released by browser */ } });
 addEventListener('keyup', e => keys[e.code] = false);
 let drag = null; const C = $('c');
@@ -444,10 +479,13 @@ addEventListener('touchmove', e => { for (const t of e.changedTouches){ if (t.id
   else if (t.identifier === painting && painting !== false){ paintAt(t.clientX, t.clientY); }
   else if (t.identifier === look.id){ const dx = t.clientX - look.x, dy = t.clientY - look.y; look.x = t.clientX; look.y = t.clientY; if (MODE === 'seek' || (MODE === 'online' && NET.role === 'seeker')){ fpYaw -= dx * .005; fpPitch = clamp(fpPitch - dy * .005, -1.3, 1.3); } else { camYaw -= dx * .007; camPitch = clamp(camPitch + dy * .006, -.15, 1.35); } } } }, {passive:true});
 addEventListener('touchend', e => { for (const t of e.changedTouches){ if (t.identifier === joy.id){ joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = ''; } if (t.identifier === look.id){ look.id = null; } if (t.identifier === painting) painting = false; } });
+$('tRadar').addEventListener('touchstart', e => { e.preventDefault(); MODE === 'online' ? netRadar() : radar(); }, {passive:false});
 $('tTag').addEventListener('touchstart', e => { e.preventDefault(); (MODE === 'online' ? netTag : tagAt)(innerWidth / 2, innerHeight / 2); }, {passive:false}); $('tHint').addEventListener('touchstart', e => { e.preventDefault(); MODE === 'online' ? netHint() : hint(); }, {passive:false});
 $('menuBtn').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); if (confirm(MODE === 'online' ? 'Odadan çıkılsın mı?' : 'Ana menüye dönülsün mü?')){ if (MODE === 'online') netLeave(); toTitle(); } };
 
 // ================= seeking (you seek) =================
+let stepSnd = 0, radarCD = 0;
+function radar(){ if (PH !== 'seek' || MODE !== 'seek') return; if (radarCD > 0){ msg('📡 Radar ' + Math.ceil(radarCD) + ' sn sonra hazır', 1); return; } radarCD = 30; let n = 0; bots.forEach(b => { if (!b.found && Math.hypot(b.x - player.x, b.z - player.z) < 6){ b.glow = .9; n++; } }); tone(400, 1600, .5, 'sine', .06); msg(n ? '📡 Yakında ' + n + ' bot parladı!' : '📡 6 metre içinde bot yok', 1.6); }
 function tagAt(cx, cy){ if (PH !== 'seek' || MODE !== 'seek') return; const list = ENV.concat(...bots.filter(b => !b.found).map(b => b.parts)); v2.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); ray.far = 7; const h = ray.intersectObjects(list, false)[0];
   if (h && h.object.userData.ch){ const b = h.object.userData.ch; b.found = true; found++; SFX.ding(); msg('🎯 Buldun! (' + found + '/' + bots.length + ')', 1.6); b.flash = 1.2; b.pose = 'star'; b.y = (b.y || 0); updFound(); if (found >= bots.length) endGame(true, 'Bütün botları ' + Math.round(120 - TL) + ' saniyede buldun!'); }
   else { TL -= 4; SFX.buzz(); msg('❌ Yanlış! -4 sn', 1); } }
@@ -517,10 +555,13 @@ function step(dt){ T += dt; if (MODE === 'online' && PH !== 'idle'){ onlineStep(
     let maxS = 0; for (const s of seekers){ maxS = Math.max(maxS, s.sus); const p = new THREE.Vector3(s.x, 2.1, s.z).project(camera); const vis = p.z < 1 && PH === 'hunt'; s.el.style.display = vis ? '' : 'none'; if (vis){ s.el.style.left = (p.x * .5 + .5) * innerWidth + 'px'; s.el.style.top = (-p.y * .5 + .5) * innerHeight + 'px'; s.el.firstChild.textContent = s.state === 'chase' ? '❗' : s.state === 'check' ? '❓' : '👁️'; s.el.querySelector('i').style.width = Math.min(100, s.sus * 100) + '%'; } }
     $('vig').style.boxShadow = `inset 0 0 160px 40px rgba(255,40,80,${Math.min(.6, maxS * .5)})`; }
   else { const mx = ix * Math.cos(fpYaw) + iz * Math.sin(fpYaw), mz = -ix * Math.sin(fpYaw) + iz * Math.cos(fpYaw), sp = keys.ShiftLeft ? 5 : 3.2; slide(player, player.x + mx * sp * dt, player.z + mz * sp * dt, .3);
-    bots.forEach(b => { if (b.flash > 0){ b.flash -= dt; b.y = (b.yBase === undefined ? (b.yBase = b.y || 0) : b.yBase) + Math.abs(Math.sin(b.flash * 10)) * .4; } applyPose(b, dt); });
+    stepSnd -= dt * l * (keys.ShiftLeft ? 1.6 : 1); if (stepSnd < 0){ stepSnd = .42; tone(140 + Math.random() * 40, 80, .06, 'triangle', .025); } radarCD = Math.max(0, radarCD - dt);
+    bots.forEach(b => { if (!b.found){ const d = Math.hypot(b.x - player.x, b.z - player.z); b.tw = (b.tw || rnd(2, 6)) - dt; if (d < 4.5 && b.tw <= 0){ b.tw = rnd(3, 7) + ST.diff * 2; b.twitch = .35; if (Math.random() < .5) tone(900 + Math.random() * 300, 1400, .07, 'sine', .015 * (5 - d)); } if (b.twitch > 0){ b.twitch -= dt; b.root.rotation.z = Math.sin(b.twitch * 40) * .04; } else b.root.rotation.z = 0; }
+      if (b.glow > 0){ b.glow -= dt; b.parts.forEach(pp => pp.material.emissive.setRGB(b.glow * .8, b.glow * .6, 0)); if (b.glow <= 0) b.parts.forEach(pp => pp.material.emissive.setRGB(0, 0, 0)); } }); bots.forEach(b => { if (b.flash > 0){ b.flash -= dt; b.y = (b.yBase === undefined ? (b.yBase = b.y || 0) : b.yBase) + Math.abs(Math.sin(b.flash * 10)) * .4; } applyPose(b, dt); });
     if (TL <= 0) endGame(false, 'Süre doldu! ' + found + '/' + bots.length + ' bot buldun.'); } }
 function updCamera(){ if ((MODE === 'seek' || (MODE === 'online' && NET.role === 'seeker')) && player){ camera.position.set(player.x, 1.5, player.z); camera.rotation.set(fpPitch, fpYaw, 0, 'YXZ'); return; }
   if (!player){ camera.position.set(Math.sin(T * .1) * 14, 8, Math.cos(T * .1) * 12); camera.lookAt(0, 0, 0); return; }
+  if (MODE === 'online' && NET.role === 'hider' && NET.players[NET.id] && NET.players[NET.id].alive === false){ const sk = Object.values(NET.players).find(p => p.role === 'seeker' && p.ch); if (sk){ const c = sk.ch, t = new THREE.Vector3(c.x, 1.3, c.z), o = new THREE.Vector3(Math.sin(c.face) * 3.5, 1.6, Math.cos(c.face) * 3.5); camera.position.copy(t).add(o); camera.lookAt(t); if (!updCamera.sp){ updCamera.sp = 1; msg('👀 Arayıcıyı izliyorsun', 2); } return; } }
   const tgt = new THREE.Vector3(player.x, player.pose === 'lie' || player.pose === 'sit' ? .5 : 1.1, player.z), off = new THREE.Vector3(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch));
   ray.set(tgt, off); ray.far = camDist; const h = ray.intersectObjects(ENV, false)[0]; const dist = h ? Math.max(.6, h.distance - .25) : camDist; camera.position.copy(tgt).addScaledVector(off, dist); camera.lookAt(tgt); }
 const pipCam = new THREE.PerspectiveCamera(40, 220 / 160, .1, 80);
@@ -532,12 +573,14 @@ function loop(now){ requestAnimationFrame(loop); const dt = Math.min(.05, (now -
 window.__B = {forceTag:() => { const t = Object.values(NET.players).find(p => p.role === 'hider' && p.alive); send({t:'tag', id:t.id}); }, get NET(){ return NET; }, beginOnline, applyNet, netTag, dbg:() => { let a = 0, b2 = 0; for (let i = 0; i < bufA.length; i++){ a += bufA[i]; b2 += bufB[i]; } return [a, b2]; }, startGame, step:(s) => { for (let t = 0; t < s; t += .05) step(.05); }, get seekers(){ return seekers; }, get bots(){ return bots; }, get player(){ return player; }, visibility, camoPaint, setPose, paintAt, ST, setTL:v => TL = v, get PH(){ return PH; }, tagAt};
 
 // ================= menus =================
-function toTitle(){ decoys.forEach(removeChar); decoys = []; $('camo').classList.add('hidden'); PH = 'idle'; MODE = null; $('blind').classList.add('hidden'); $('lobby').classList.add('hidden'); [...seekers, ...bots].forEach(removeChar); seekers = []; bots = []; if (player && player.parts) removeChar(player); player = null; $('hud').classList.add('hidden'); $('paint').classList.add('hidden'); $('end').classList.add('hidden'); $('menuBtn').classList.add('hidden'); $('title').classList.remove('hidden'); setTouchBtns(); showBest(); buildMap(ST.map); }
+function toTitle(){ $('emo').classList.add('hidden'); decoys.forEach(removeChar); decoys = []; $('camo').classList.add('hidden'); PH = 'idle'; MODE = null; $('blind').classList.add('hidden'); $('lobby').classList.add('hidden'); [...seekers, ...bots].forEach(removeChar); seekers = []; bots = []; if (player && player.parts) removeChar(player); player = null; $('hud').classList.add('hidden'); $('paint').classList.add('hidden'); $('end').classList.add('hidden'); $('menuBtn').classList.add('hidden'); $('title').classList.remove('hidden'); setTouchBtns(); showBest(); buildMap(ST.map); }
 MAPS.forEach((m, i) => { const b = document.createElement('button'); b.textContent = m.name; b.dataset.m = i; b.onclick = () => { ST.map = i; saveSt(); updMenu(); buildMap(i); }; $('maps').appendChild(b); });
 $('diffs').querySelectorAll('button').forEach(b => b.onclick = () => { ST.diff = +b.dataset.d; saveSt(); updMenu(); });
 $('devPc').onclick = () => { TOUCH = false; updMenu(); }; $('devMob').onclick = () => { TOUCH = true; updMenu(); };
 function updMenu(){ $('maps').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.m === ST.map)); $('diffs').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.d === ST.diff)); $('devPc').classList.toggle('on', !TOUCH); $('devMob').classList.toggle('on', TOUCH); showBest(); }
-function showBest(){ $('best').textContent = '🏅 Rekor · Saklan: ' + (BEST['hide' + ST.map + ST.diff] || 0) + ' · Ara: ' + (BEST['seek' + ST.map + ST.diff] || 0); }
+const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+function showBest(){ $('best').textContent = '🏅 Saklan: ' + starTxt(BEST['sthide' + ST.map + ST.diff] || 0) + ' ' + (BEST['hide' + ST.map + ST.diff] || 0) + ' puan · Ara: ' + starTxt(BEST['stseek' + ST.map + ST.diff] || 0) + ' ' + (BEST['seek' + ST.map + ST.diff] || 0) + ' puan';
+  $('maps').querySelectorAll('button').forEach(b => { const i = +b.dataset.m, n = ['hide', 'seek'].reduce((a, m) => a + [0, 1, 2].reduce((x, d) => x + (BEST['st' + m + i + d] || 0), 0), 0); b.textContent = MAPS[i].name + (n ? ' ⭐' + n : ''); }); }
 // ================= ONLINE (PeerJS: the room creator relays and keeps the clock) =================
 const NET = {peer:null, host:false, conns:new Map(), hc:null, id:null, players:{}, code:'', map:0, seekPick:'rnd', role:null, sendT:0};
 const PCOL = [0xff6a3d, 0x7a5cff, 0xff3d8b, 0x2bb3a0, 0xf0b020, 0x3d9bff, 0x8ad03a, 0xc04ad0];
@@ -562,7 +605,7 @@ function send(d){ if (NET.host) hostRecv(NET.id, d); else if (NET.hc && NET.hc.o
 function lobbyState(){ return {t:'lobby', players:NET.players, map:NET.map, seek:NET.seekPick, code:NET.code}; }
 function hostRecv(from, d){ const P = NET.players;
   if (d.t === 'hello'){ const used = Object.values(P).map(p => p.col); let col = 0; while (used.includes(col)) col++; P[from] = {id:from, name:String(d.name).slice(0, 14), col}; bcast(lobbyState()); showRoom(); return; }
-  if (d.t === 'st' || d.t === 'pt' || d.t === 'sq' || d.t === 'img'){ d.id = from; if (from !== NET.id) applyNet(d); bcast(d, from); return; }
+  if (d.t === 'st' || d.t === 'pt' || d.t === 'sq' || d.t === 'img' || d.t === 'emo'){ d.id = from; if (from !== NET.id) applyNet(d); bcast(d, from); return; }
   if (d.t === 'tag'){ const v = P[d.id]; if (!v || !v.alive || PH !== 'hunt') return; v.alive = false; const m = {t:'tagged', id:d.id, by:from}; bcast(m); applyNet(m); checkOnlineEnd(); return; } }
 function clientRecv(d){ if (d.t === 'full'){ $('lbMsg').textContent = 'Oyun başlamış, biraz sonra tekrar dene.'; return; }
   if (d.t === 'lobby'){ NET.players = d.players; NET.map = d.map; NET.seekPick = d.seek; NET.code = d.code; if (MODE !== 'online' || PH === 'end' || PH === 'idle') showRoom(); return; }
@@ -577,14 +620,14 @@ function showRoom(){ $('lobby').classList.remove('hidden'); $('end').classList.a
 $('lbGo').onclick = () => { const L = Object.keys(NET.players); if (L.length < 2) return; const seeker = NET.seekPick !== 'rnd' && NET.players[NET.seekPick] ? NET.seekPick : pick(L);
   L.forEach(id => { NET.players[id].alive = true; NET.players[id].role = id === seeker ? 'seeker' : 'hider'; }); const d = {t:'start', map:NET.map, players:NET.players, seeker}; bcast(d); beginOnline(d); };
 function clearRemote(){ Object.values(NET.players).forEach(p => { if (p.ch && p.id !== NET.id){ removeChar(p.ch); p.ch = null; } }); }
-function beginOnline(d){ ac(); clearRemote(); [...seekers, ...bots].forEach(removeChar); seekers = []; bots = []; if (player && player.parts) removeChar(player); player = null;
+function beginOnline(d){ ac(); updCamera.sp = 0; clearRemote(); [...seekers, ...bots].forEach(removeChar); seekers = []; bots = []; if (player && player.parts) removeChar(player); player = null;
   NET.players = d.players; MODE = 'online'; NET.role = d.seeker === NET.id ? 'seeker' : 'hider'; buildMap(d.map); const ids = Object.keys(NET.players);
   ids.forEach((id, i) => { const p = NET.players[id]; p.alive = true; const ang = i / ids.length * 6.28, sx = PSPAWN[0] + Math.cos(ang) * 1.5, sz = PSPAWN[1] + Math.sin(ang) * 1.5;
     if (id === NET.id){ if (NET.role === 'hider'){ player = makeChar('hider'); player.x = sx; player.z = sz; player.face = Math.PI; } else { const sp = SEEKSPAWN[0]; player = {x:sp[0], z:sp[1]}; fpYaw = Math.atan2(sp[0], sp[1]); fpPitch = 0; } }
     else { p.ch = p.role === 'seeker' ? makeChar('seeker', PCOL[p.col % 8]) : makeChar('hider'); const sp = p.role === 'seeker' ? SEEKSPAWN[0] : [sx, sz]; p.ch.x = p.tx = sp[0]; p.ch.z = p.tz = sp[1]; p.ch.face = 0; p.tag = mkTag(p); } });
   $('lobby').classList.add('hidden'); $('title').classList.add('hidden'); $('end').classList.add('hidden'); $('hud').classList.remove('hidden'); $('menuBtn').classList.remove('hidden'); $('eyes').innerHTML = ''; Object.values(NET.players).forEach(p => { if (p.tag) $('eyes').appendChild(p.tag); });
-  PH = 'prep'; TL = 60; found = 0; const hd = NET.role === 'hider'; $('paint').classList.toggle('hidden', !hd); $('cross').classList.toggle('hidden', hd); $('pipLbl').classList.add('hidden'); $('blind').classList.toggle('hidden', hd);
-  $('phase').textContent = hd ? '🎨 Boyan ve saklan' : '🙈 Bekle'; $('hint').textContent = hd ? (TOUCH ? '🎨 ile boya · karakterine dokun' : 'WASD yürü · sağ tık: kamera · karakterine tıkla: boya · 1-6 poz') : (TOUCH ? '👆 yakala · 🔔 ipucu' : 'Sol tık: yakala · H: ipucu · yanlış tıklama seni 2 sn sersemletir');
+  $('emo').classList.remove('hidden'); netRadarCD = 15; PH = 'prep'; TL = 60; found = 0; const hd = NET.role === 'hider'; $('paint').classList.toggle('hidden', !hd); $('cross').classList.toggle('hidden', hd); $('pipLbl').classList.add('hidden'); $('blind').classList.toggle('hidden', hd);
+  $('phase').textContent = hd ? '🎨 Boyan ve saklan' : '🙈 Bekle'; $('hint').textContent = hd ? (TOUCH ? '🎨 ile boya · karakterine dokun' : 'WASD yürü · sağ tık: kamera · karakterine tıkla: boya · 1-6 poz') : (TOUCH ? '👆 yakala · 🔔 ipucu · 📡 radar' : 'Sol tık: yakala · H: ipucu · R: radar · yanlış tıklama seni 2 sn sersemletir');
   msg(hd ? 'Sen saklanıyorsun! 🎨' : 'Sen arayıcısın! 🔎', 3); updOnlineFound(); setTouchBtns(); renderer.shadowMap.needsUpdate = true; }
 function mkTag(p){ const e = document.createElement('div'); e.className = 'eye'; e.style.fontSize = '13px'; e.textContent = p.name; return e; }
 function updOnlineFound(){ const H = Object.values(NET.players).filter(p => p.role === 'hider'); $('found').textContent = H.map(p => p.alive ? '🦎' : '💥').join(' '); }
@@ -599,6 +642,7 @@ function applyNet(d){ const p = NET.players[d.id];
   else if (d.t === 'tagged'){ const v = NET.players[d.id]; if (v){ v.alive = false; if (v.ch){ v.ch.pose = 'star'; v.ch.flash = 1.4; } } SFX.ding(); const by = NET.players[d.by]; msg(d.id === NET.id ? '😵 Yakalandın! Artık izliyorsun.' : '🎯 ' + (v ? v.name : '?') + ' yakalandı!', 2); updOnlineFound(); }
   else if (d.t === 'clock'){ if (PH !== d.ph && d.ph === 'hunt') huntStart(); PH = d.ph; TL = d.tl; }
   else if (d.t === 'oend') onlineEnd(d.win);
+  else if (d.t === 'emo' && p && p.tag){ p.tag.textContent = p.name + ' ' + d.e; p.tag.style.fontSize = '22px'; clearTimeout(p.emoT); p.emoT = setTimeout(() => { p.tag.textContent = p.name; p.tag.style.fontSize = '13px'; }, 2500); }
   else if (d.t === 'left' && p){ if (p.ch) removeChar(p.ch); if (p.tag) p.tag.remove(); delete NET.players[d.id]; updOnlineFound(); } }
 function huntStart(){ $('blind').classList.add('hidden'); $('phase').textContent = NET.role === 'seeker' ? '🔎 Ara!' : '👀 Arayıcı geliyor'; msg(NET.role === 'seeker' ? 'Gözlerini aç, bul onları! 🔎' : 'Arayıcı geldi! Kıpırdama… 🤫', 2.5); SFX.alert(); }
 function checkOnlineEnd(){ if (!NET.host || PH === 'end') return; const H = Object.values(NET.players).filter(p => p.role === 'hider'), S = Object.values(NET.players).filter(p => p.role === 'seeker');
@@ -608,14 +652,16 @@ function onlineEnd(win){ if (PH === 'end') return; PH = 'end'; if (document.poin
   const alive = Object.values(NET.players).filter(p => p.role === 'hider' && p.alive).map(p => p.name);
   setTimeout(() => { $('endT').textContent = meWin ? '🏆 KAZANDIN!' : '😵 KAYBETTİN'; $('endT').style.color = meWin ? '#ffd84a' : '#ff6a8a'; $('endS').innerHTML = win === 'seeker' ? '🔎 Arayıcı herkesi buldu!' : '🦎 Saklananlar kazandı!' + (alive.length ? '<br>Bulunamayanlar: <b>' + alive.join(', ').replace(/[<>&]/g, '') + '</b>' : '');
     $('end').classList.remove('hidden'); $('hud').classList.add('hidden'); $('paint').classList.add('hidden'); $('menuBtn').classList.add('hidden'); $('again').textContent = '🔁 Odaya dön'; }, 1200); }
-let stun = 0;
+let stun = 0, netRadarCD = 0;
+['👋', '😂', '🫣', '🤫', '🎉', '😡'].forEach(e => { const b = document.createElement('button'); b.textContent = e; b.style.cssText = 'padding:4px 8px;font-size:20px'; b.onclick = ev => { ev.stopPropagation(); send({t:'emo', e}); msg(e, 1); }; $('emo').appendChild(b); });
+function netRadar(){ if (PH !== 'hunt' || NET.role !== 'seeker') return; if (netRadarCD > 0){ msg('📡 ' + Math.ceil(netRadarCD) + ' sn sonra hazır', 1); return; } netRadarCD = 30; let n = 0; Object.values(NET.players).forEach(p => { if (p.role === 'hider' && p.alive && p.ch && Math.hypot(p.ch.x - player.x, p.ch.z - player.z) < 6){ p.ch.glow = .9; n++; } }); tone(400, 1600, .5, 'sine', .06); msg(n ? '📡 Yakında ' + n + ' kişi parladı!' : '📡 6 metre içinde kimse yok', 1.6); }
 function netTag(cx, cy){ if (PH !== 'hunt' || NET.role !== 'seeker' || stun > 0) return; const H = Object.values(NET.players).filter(p => p.role === 'hider' && p.alive && p.ch); const list = ENV.concat(...H.map(p => p.ch.parts));
   v2.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); ray.far = 7; const h = ray.intersectObjects(list, false)[0];
   if (h && h.object.userData.ch){ const t = H.find(p => p.ch === h.object.userData.ch); if (t) send({t:'tag', id:t.id}); } else { stun = 2; SFX.buzz(); msg('❌ Yanlış! 2 sn sersemledin', 1.2); } }
 let hintCD = 0; function netHint(){ if (PH !== 'hunt' || NET.role !== 'seeker' || hintCD > 0) return; const H = Object.values(NET.players).filter(p => p.role === 'hider' && p.alive); if (!H.length) return; hintCD = 15; const t = pick(H); applyNet({t:'sq', id:t.id}); msg('🔔 Biri ses çıkardı! (15 sn bekleme)', 1.6); }
 let clockT = 0;
 function onlineStep(dt){ if (PH === 'end'){ Object.values(NET.players).forEach(p => { if (p.ch) applyPose(p.ch, dt); }); if (player && player.parts) applyPose(player, dt); return; }
-  stun = Math.max(0, stun - dt); hintCD = Math.max(0, hintCD - dt); TL -= dt; $('timer').textContent = Math.max(0, Math.ceil(TL)); $('blindT').textContent = Math.max(0, Math.ceil(TL));
+  stun = Math.max(0, stun - dt); hintCD = Math.max(0, hintCD - dt); netRadarCD = Math.max(0, netRadarCD - dt); TL -= dt; $('timer').textContent = Math.max(0, Math.ceil(TL)); $('blindT').textContent = Math.max(0, Math.ceil(TL));
   if (NET.host){ clockT -= dt; if (PH === 'prep' && TL <= 0){ PH = 'hunt'; TL = 120 + 30 * Math.max(0, Object.keys(NET.players).length - 2); huntStart(); clockT = 0; } else if (PH === 'hunt' && TL <= 0){ const m = {t:'oend', win:'hiders'}; bcast(m); onlineEnd('hiders'); return; } if (clockT <= 0){ clockT = 1; bcast({t:'clock', ph:PH, tl:TL}); } }
   let ix = joy.x, iz = joy.y; if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; const l = Math.hypot(ix, iz); if (l > 1){ ix /= l; iz /= l; }
   const me = NET.players[NET.id] || {};
@@ -624,7 +670,7 @@ function onlineStep(dt){ if (PH === 'end'){ Object.values(NET.players).forEach(p
   else if (PH === 'hunt' && stun <= 0){ const mx = ix * Math.cos(fpYaw) + iz * Math.sin(fpYaw), mz = -ix * Math.sin(fpYaw) + iz * Math.cos(fpYaw), sp = keys.ShiftLeft ? 5 : 3.4; slide(player, player.x + mx * sp * dt, player.z + mz * sp * dt, .3); player.moving = l > .1 ? 1 : 0; }
   NET.sendT -= dt; if (NET.sendT <= 0){ NET.sendT = 1 / 15; const d = {t:'st', x:+player.x.toFixed(2), z:+player.z.toFixed(2), f:+(NET.role === 'hider' ? player.face : fpYaw).toFixed(2), p:player.pose || 'stand', m:player.moving ? 1 : 0}; if (NET.host) bcast(Object.assign(d, {id:NET.id})); else send(d); }
   for (const p of Object.values(NET.players)){ if (!p.ch || p.id === NET.id) continue; const c = p.ch; if (p.tx !== undefined){ c.x += (p.tx - c.x) * Math.min(1, dt * 10); c.z += (p.tz - c.z) * Math.min(1, dt * 10); c.face += angD(p.tf || 0, c.face) * Math.min(1, dt * 10); }
-    if (c.moving) c.walk += dt * 9; if (c.flash > 0){ c.flash -= dt; c.y = Math.abs(Math.sin(c.flash * 10)) * .4; if (c.flash <= 0){ c.root.visible = false; } }
+    if (c.moving) c.walk += dt * 9; if (c.glow > 0){ c.glow -= dt; c.parts.forEach(pp => pp.material.emissive && pp.material.emissive.setRGB(Math.max(0, c.glow) * .8, Math.max(0, c.glow) * .6, 0)); } if (c.flash > 0){ c.flash -= dt; c.y = Math.abs(Math.sin(c.flash * 10)) * .4; if (c.flash <= 0){ c.root.visible = false; } }
     c.root.visible = c.root.visible && !(p.role === 'seeker' && PH === 'prep' && false); applyPose(c, dt);
     if (p.tag){ const v = new THREE.Vector3(c.x, 2, c.z).project(camera), show = v.z < 1 && (p.role === 'seeker' || NET.role === 'hider' || !p.alive) && c.root.visible; p.tag.style.display = show ? '' : 'none'; if (show){ p.tag.style.left = (v.x * .5 + .5) * innerWidth + 'px'; p.tag.style.top = (-v.y * .5 + .5) * innerHeight + 'px'; } } } }
 $('mHide').onclick = () => startGame('hide'); $('mSeek').onclick = () => startGame('seek'); $('again').onclick = () => { if (MODE === 'online'){ $('again').textContent = '🔁 Tekrar'; PH = 'idle'; clearRemote(); if (player && player.parts) removeChar(player); player = null; MODE = null; $('end').classList.add('hidden'); showRoom(); return; } startGame(MODE); }; $('toTitle').onclick = () => { if (MODE === 'online') netLeave(); $('again').textContent = '🔁 Tekrar'; toTitle(); };
