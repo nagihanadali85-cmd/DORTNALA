@@ -374,6 +374,12 @@ const SET = Object.assign({sens:1, invY:false, fov:60, q:TOUCH ? 'dusuk' : 'yuks
 function saveSet(){ try { localStorage.setItem('dortnala_set', JSON.stringify(SET)); } catch(e){} }
 let GORE = true; try { GORE = localStorage.getItem('dortnala_gore') !== '0'; } catch(e){}
 const LITE = TOUCH || SET.q === 'dusuk', LF = LITE ? (IOS ? .3 : .4) : 1, GS = TOUCH ? .25 : SET.q === 'dusuk' ? .5 : 1;
+// every visit builds a brand-new world (progress stays saved); multiplayer guests reuse the host's seed
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const WSEED = (() => { let v = null; try { v = sessionStorage.getItem('mp_seed'); if (v) sessionStorage.removeItem('mp_seed'); } catch(e){} return v ? +v : Math.floor(Math.random() * 1e9); })();
+const _MR = Math.random; Math.random = mulberry32(WSEED);
+const WO = (() => { const r = mulberry32(WSEED ^ 0x5bd1e995); return {x:(r() - .5) * 6000, z:(r() - .5) * 6000, p1:r() * 6.28, p2:r() * 6.28, p3:r() * 6.28}; })();
+const SAVE0 = (() => { try { return JSON.parse(localStorage.getItem('dortnala_save')) || {}; } catch(e){ return {}; } })();
 const MAPKEY = MAPS[(location.hash || '').slice(1)] ? location.hash.slice(1) : 'col';
 const KIND = MAPKEY;
 if (!SET.saat) SET.saat = 'dongu';
@@ -424,15 +430,16 @@ const PLACES = [
   {key:'station', name:'Demiryolu İstasyonu', x:210, z:-170}
 ];
 const MANOR_AT = {x:-300, z:-50};
+const CAMP0 = (SAVE0.camp && SAVE0.camp[KIND]) || [];
 const HAMLETS = ({kar:[{x:-250, z:-120}, {x:280, z:120}], sahil:[{x:-400, z:150}, {x:120, z:-380}]}[KIND] || [{x:-400, z:150}, {x:330, z:-300}]).map(h => Object.assign({}, h));
 function flatW(x, z){ let w = 1; for (const p of [{x:0, z:0, r:60}, {x:MANOR_AT.x, z:MANOR_AT.z, r:44}, ...PLACES.map(p => ({x:p.x, z:p.z, r:30})), ...HAMLETS.map(p => ({x:p.x, z:p.z, r:34}))]){ const d = Math.hypot(x - p.x, z - p.z); w = Math.min(w, Math.min(1, Math.max(0, (d - p.r) / 40))); } return w; }
-function baseH(x, z){ return Math.sin(x * .011) * 6 + Math.cos(z * .013) * 5 + Math.sin((x + z) * .021) * 3 + Math.sin(x * .05 + z * .03) * .8; }
+function baseH(x, z){ x += WO.x; z += WO.z; return Math.sin(x * .011) * 6 + Math.cos(z * .013) * 5 + Math.sin((x + z) * .021) * 3 + Math.sin(x * .05 + z * .03) * .8; }
 const WATER = MAP.water === undefined ? null : MAP.water;
 const LAKE = {x:110, z:-150, r:62};
 const PEAKS = [[-330, -320, 70, 120], [360, 260, 60, 110], [-400, 330, 55, 100], [420, -380, 65, 120], [40, 440, 50, 90], [-470, -40, 60, 100]];
-const canyonZ = x => -150 + 30 * Math.sin(x * .008);
-const creekZ = x => 270 + 40 * Math.sin(x * .01);
-const coastX = z => 330 + 40 * Math.sin(z * .006);
+const canyonZ = x => -150 + 30 * Math.sin(x * .008 + WO.p1);
+const creekZ = x => 270 + 40 * Math.sin(x * .01 + WO.p2);
+const coastX = z => 330 + 40 * Math.sin(z * .006 + WO.p3);
 const SALT = {x:120, z:120, r:330};
 const BRIDGES = [-20, 260, -330].map(bx => { const zc = canyonZ(bx); return {x:bx, z0:zc - 52, z1:zc + 52}; });
 function rawH(x, z){
@@ -440,11 +447,11 @@ function rawH(x, z){
   if (KIND === 'kar'){ h *= 1.4; const d = Math.hypot(x, z); h += Math.max(0, d - 420) * .24 * (.7 + .3 * Math.sin(Math.atan2(z, x) * 7));
     for (const [px, pz, ph, pr] of PEAKS){ const dd = Math.hypot(x - px, z - pz); h += ph * Math.exp(-(dd * dd) / (pr * pr)); }
     const lw = Math.min(1, Math.max(0, (Math.hypot(x - LAKE.x, z - LAKE.z) - LAKE.r) / 35)); h = h * lw - 2 * (1 - lw); }
-  else if (KIND === 'bataklik') h = Math.sin(x * .03) * Math.cos(z * .027) * 1.6 + Math.sin(x * .011 + z * .007) * 1.3 + Math.sin(x * .07 - z * .05) * .35 + .2;
+  else if (KIND === 'bataklik'){ const X = x + WO.x, Z = z + WO.z; h = Math.sin(X * .03) * Math.cos(Z * .027) * 1.6 + Math.sin(X * .011 + Z * .007) * 1.3 + Math.sin(X * .07 - Z * .05) * .35 + .2; }
   else if (KIND === 'orman'){ h = baseH(x, z) * .7 + 3; const t = Math.min(1, Math.max(0, (Math.abs(z - creekZ(x)) - 4) / 10)), q = t * t * (3 - 2 * t); h = h * q - 1.6 * (1 - q); }
   else if (KIND === 'sahil'){ h = baseH(x, z) * .35 + 6; const c = coastX(z), t = Math.min(1, Math.max(0, (c + 20 - x) / 80)), q = t * t * (3 - 2 * t); h = h * q + (-9) * (1 - q); }
   else if (KIND === 'tuz'){ const d = Math.hypot(x - SALT.x, z - SALT.z), t = Math.min(1, Math.max(0, (d - SALT.r) / 160)); h = (Math.sin(x * .05) * Math.cos(z * .04) * .15 + .6) * (1 - t) + (baseH(x, z) * 1.6 + 8 + t * 30) * t; }
-  else if (KIND === 'cayir') h = Math.sin(x * .006) * 5 + Math.cos(z * .007) * 4 + Math.sin((x - z) * .013) * 1.5 + 2;
+  else if (KIND === 'cayir'){ const X = x + WO.x, Z = z + WO.z; h = Math.sin(X * .006) * 5 + Math.cos(Z * .007) * 4 + Math.sin((X - Z) * .013) * 1.5 + 2; }
   else if (KIND === 'kanyon'){ h = baseH(x, z) * .6 + 6; const t = Math.min(1, Math.max(0, (Math.abs(z - canyonZ(x)) - 22) / 26)), q = t * t * (3 - 2 * t); h = -31 * (1 - q) + h * q; }
   return h;
 }
@@ -516,7 +523,7 @@ function cactus(x, z, s){ addRes(x, z, 'wood');
     add(g, CYL, cactM, d * .42 * s, hgt, 0, .18 * s, .18 * s, .18 * s).rotation.z = Math.PI / 2; g.children[g.children.length - 1].scale.set(.18 * s, .7 * s, .18 * s); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .6 * s);
 }
-function near(x, z, r){ if (Math.hypot(x - TOWN.x, z - TOWN.z) < 70) return true; if (Math.hypot(x - MANOR_AT.x, z - MANOR_AT.z) < 34) return true; for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < r) return true; for (const p of HAMLETS) if (Math.hypot(x - p.x, z - p.z) < r + 12) return true; return Math.abs(z + (x * .1) - 60) < 6 && false; }
+function near(x, z, r){ if (Math.hypot(x - TOWN.x, z - TOWN.z) < 70) return true; for (const c of CAMP0) if (Math.hypot(x - c.x, z - c.z) < 7) return true; if (Math.hypot(x - MANOR_AT.x, z - MANOR_AT.z) < 34) return true; for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < r) return true; for (const p of HAMLETS) if (Math.hypot(x - p.x, z - p.z) < r + 12) return true; return Math.abs(z + (x * .1) - 60) < 6 && false; }
 function pine(x, z, s){ addRes(x, z, 'wood'); const g = new THREE.Group(); add(g, CYL, woodBk, 0, 1 * s, 0, .25 * s, 2 * s, .25 * s);
   for (let k = 0; k < 3; k++){ add(g, new THREE.ConeGeometry((2.2 - k * .55) * s, 2.6 * s, 9), pineM, 0, (2.4 + k * 1.5) * s, 0, 1); if (KIND === 'kar' || SET.time === 'kis') add(g, new THREE.ConeGeometry((1.5 - k * .4) * s, 1.0 * s, 9), snowM, 0, (3.3 + k * 1.5) * s, 0, 1); }
   g.position.set(x, H(x, z), z); scene.add(g); col(x, z, .5 * s); }
@@ -1025,6 +1032,15 @@ function gunMesh(kind){
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, mz); g.add(muzzle); g.userData.muzzle = muzzle;
   return g;
 }
+// a single smooth head: egg shape with a narrower jaw, soft chin and flat-ish cheeks
+var HEADGEO_ = null; function HEADGEO_make(){ const g = new THREE.SphereGeometry(1, 36, 28), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++){ let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (y < .15){ const k = Math.pow((.15 - y) / 1.15, 1.6); x *= 1 - .32 * k; z *= 1 - .18 * k; if (z < 0) z -= .1 * k * Math.max(0, -z); }
+    if (y > .55) z *= 1 - .06 * (y - .55);
+    if (z < -.6 && Math.abs(y) < .5) z *= .96;
+    p.setXYZ(i, x, y, z); }
+  g.computeVertexNormals(); return g; }
+var NOSEGEO_ = null; function NOSEGEO_make(){ const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++){ const y = p.getY(i); p.setX(i, p.getX(i) * (.65 + .35 * (1 - y) / 2)); } g.computeVertexNormals(); return g; }
 function makePerson(o){
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const rig = {root, body, legs:[], arms:[], tails:[], opt:{}, lids:[]};
@@ -1084,12 +1100,11 @@ function makePerson(o){
   }
   // head & face
   const head = new THREE.Group(); head.position.y = .72; torso.add(head); rig.head = head;
-  add(head, SPH, sk, 0, .11, 0, .118, .135, .125);
-  add(head, SPH, sk, 0, .04, -.02, .1, .075, .1);
-  add(head, BOX, sk, 0, .095, -.128, .03, .05, .04).rotation.x = -.25;           // nose
-  for (const s of [-1, 1]){ add(head, SPH, sk, s * .118, .1, 0, .02, .035, .025);   // ears
+  add(head, HEADGEO_ || (HEADGEO_ = HEADGEO_make()), sk, 0, .1, .005, .118, .148, .128);
+  add(head, NOSEGEO_ || (NOSEGEO_ = NOSEGEO_make()), sk, 0, .088, -.124, .02, .038, .022).rotation.x = -.35;      // nose
+  for (const s of [-1, 1]){ add(head, SPH, sk, s * .115, .105, .005, .016, .03, .022);   // ears
     add(head, SPH, M(0xf4f0e8), s * .045, .13, -.112, .02, .014, .01, false); add(head, SPH, o.eye || M(0x3a2414), s * .045, .13, -.12, .01, .01, .006, false);
-    if (!TOUCH){ add(head, SPH, M(0x0a0604), s * .045, .13, -.125, .005, .005, .003, false); add(head, SPH, new THREE.MeshBasicMaterial({color:0xffffff}), s * .042, .134, -.127, .002, .002, .001, false); add(head, SPH, M(0xe08a7a, {transparent:true, opacity:.35}), s * .068, .085, -.098, .03, .02, .012, false); add(head, SPH, M(0x2a1410), s * .014, .072, -.143, .007, .005, .005, false); }
+    if (!TOUCH){ add(head, SPH, M(0x0a0604), s * .045, .13, -.125, .005, .005, .003, false); add(head, SPH, new THREE.MeshBasicMaterial({color:0xffffff}), s * .042, .134, -.127, .002, .002, .001, false); add(head, SPH, M(0x2a1410), s * .01, .062, -.138, .005, .004, .004, false); }
     add(head, BOX, o.brow || M(0x2a1a10), s * .046, .158, -.118, .04, .01, .01, false).rotation.z = -s * .12; }
   add(head, BOX, M(0x5a2a22), 0, .045, -.118, .04, .008, .01, false);              // mouth
   if (!TOUCH) add(head, BOX, M(0x9a5a4a), 0, .036, -.116, .036, .007, .01, false);
@@ -2432,10 +2447,10 @@ function mpSendAll(msg, except){ const s = JSON.stringify(msg); if (MP.host){ fo
 function myState(){ return {t:'st', id:MP.myId, n:MP.name, c:CH.id, x:+S.x.toFixed(2), y:+S.y.toFixed(2), z:+S.z.toFixed(2), h:+S.head.toFixed(3), f:S.foot ? 1 : 0, s:+(S.foot ? Math.hypot(F.vx, F.vz) : S.speed).toFixed(2), a:W.aim ? 1 : 0, w:W.cur, hx:+HS.x.toFixed(2), hz:+HS.z.toFixed(2), hh:+HS.head.toFixed(3), in:S.inside ? S.inside.id : '', se:P.seat ? SAL.seats.indexOf(P.seat) : -1, dr:P.sip > 0 ? 1 : 0, dead:P.dead ? 1 : 0, ps:PASS.on ? PASS.id : '', o:SV.outfit ? JSON.stringify(SV.outfit) : '', hb:SV.horse, wg:WAGON.on ? 1 : 0, tm:MP.host ? +DAYT.toFixed(4) : undefined}; }
 function mpHandle(msg, fromId){
   if (msg.t === 'hello' && MP.host){ const c = MP.conns.get(fromId); if (!c) return;
-    c.send(JSON.stringify({t:'welcome', id:fromId, map:KIND, pvp:MP.pvp, players:[{id:MP.myId, n:MP.name, c:CH.id}, ...[...MP.players.values()].filter(p => p.id !== fromId).map(p => ({id:p.id, n:p.name, c:p.charId}))]}));
+    c.send(JSON.stringify({t:'welcome', id:fromId, map:KIND, seed:WSEED, pvp:MP.pvp, players:[{id:MP.myId, n:MP.name, c:CH.id}, ...[...MP.players.values()].filter(p => p.id !== fromId).map(p => ({id:p.id, n:p.name, c:p.charId}))]}));
     if (!MP.players.has(fromId)) makeRemote(fromId, msg.n, msg.c); mpSendAll({t:'join', id:fromId, n:msg.n, c:msg.c}, fromId); chatLine('🟢 ' + msg.n + ' odaya katıldı'); return; }
   if (msg.t === 'welcome' && msg.pvp !== undefined) pvpSet(!!msg.pvp);
-  if (msg.t === 'welcome'){ if (msg.map !== KIND){ try { sessionStorage.setItem('mp_join', MP.code); sessionStorage.setItem('mp_name', MP.name); } catch(e){} mpStatus('Ev sahibinin haritası yükleniyor…'); location.hash = msg.map; location.reload(); return; }
+  if (msg.t === 'welcome'){ if (msg.map !== KIND || (msg.seed && msg.seed !== WSEED)){ try { sessionStorage.setItem('mp_join', MP.code); sessionStorage.setItem('mp_name', MP.name); if (msg.seed) sessionStorage.setItem('mp_seed', msg.seed); } catch(e){} mpStatus('Ev sahibinin haritası yükleniyor…'); location.hash = msg.map; location.reload(); return; }
     MP.myId = msg.id; for (const p of msg.players) if (!MP.players.has(p.id)) makeRemote(p.id, p.n, p.c); mpStatus('Bağlandın!'); chatLine('🟢 Odaya katıldın: ' + MP.code); mpStartPlaying(); return; }
   if (msg.t === 'join'){ if (msg.id !== MP.myId && !MP.players.has(msg.id)){ makeRemote(msg.id, msg.n, msg.c); chatLine('🟢 ' + msg.n + ' odaya katıldı'); } return; }
   if (msg.t === 'leave'){ const p = MP.players.get(msg.id); if (p) chatLine('🔴 ' + p.name + ' ayrıldı'); removeRemote(msg.id); return; }
@@ -3108,7 +3123,7 @@ function closeSettings(){ SETOPEN = false; $('settings').classList.add('hidden')
 $('setBtn').onclick = openSettings; $('setOpen').onclick = openSettings; $('setClose').onclick = closeSettings;
 addEventListener('keydown', e => { if (e.code === 'KeyP'){ SETOPEN ? closeSettings() : openSettings(); } else if (e.code === 'Escape' && SETOPEN) closeSettings(); });
 document.body.classList.toggle('nohud', !SET.hud);
-buildHome(); buildStable(); buildManor(); loadGame(); applyChar(CH); renderPickers(); updateLevelHud(); applyBreed(SV.horse); markHouse(); setupManor(); if (SV.wagon && SV.wagonOn) toggleWagon(true); campList().forEach(it => { try { buildCampItem(it); } catch(e){} });
+buildHome(); buildStable(); buildManor(); loadGame(); applyChar(CH); renderPickers(); updateLevelHud(); applyBreed(SV.horse); markHouse(); setupManor(); if (SV.wagon && SV.wagonOn) toggleWagon(true); campList().forEach(it => { try { if (!inWater(it.x, it.z)) buildCampItem(it); } catch(e){} });
 $('play').onclick = () => begin(true); $('again').onclick = () => { if (lastMission >= 0) startCombat(lastMission); else begin(true); };
 $('combat').onclick = () => { renderMissionList(); $('start').classList.add('hidden'); $('done').classList.add('hidden'); $('missions').classList.remove('hidden'); };
 $('combat2').onclick = $('combat').onclick; $('mback').onclick = () => { $('missions').classList.add('hidden'); $('start').classList.remove('hidden'); };
@@ -3365,6 +3380,7 @@ function finish(){
   $('finalInfo').textContent = 'Beş durağın hepsine uğradın.' + (nb ? ' Yeni rekor!' : ' Rekorun: ' + fmt(best));
   setTimeout(() => $('done').classList.remove('hidden'), 1200);
 }
+Math.random = _MR;
 mergeStatic([horse, mill, terrain, walker.root, ...keepers, ...tumble, ...bushes, ...npcs.map(n => n.rig.root), ...DYN, ...FIRES.map(f => f.fl), ...DEST.map(d => d.g)]);
 try { applyRealism(); } catch(e){ console.warn('realism', e); }
 try { buildCalm(); } catch(e){ console.warn('calm', e); }
