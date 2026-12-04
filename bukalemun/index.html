@@ -318,7 +318,7 @@ function slide(o, nx, nz, r){ if (!collides(nx, nz, r)){ o.x = nx; o.z = nz; ret
 function capsule(r, L){ const pts = []; for (let i = 0; i <= 7; i++){ const a = -Math.PI / 2 + i / 7 * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r + .0001, -L / 2 + Math.sin(a) * r)); } for (let i = 0; i <= 7; i++){ const a = i / 7 * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r + .0001, L / 2 + Math.sin(a) * r)); } return new THREE.LatheGeometry(pts, 16); }
 function bean(){ const P = [[0, -.31], [.12, -.3], [.2, -.26], [.245, -.17], [.255, -.05], [.245, .08], [.22, .18], [.17, .26], [.09, .305], [0, .315]]; return new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x + .0001, y)), 22); }
 let GEO = null; const geos = () => GEO || (GEO = {torso:bean(), head:new THREE.SphereGeometry(.25, 22, 16), arm:capsule(.072, .17), leg:capsule(.088, .1)});
-function paintPart(name, geo, size){ const c = cnv(size, size, g => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, size, size); }), tex = new THREE.CanvasTexture(c);
+function paintPart(name, geo, size){ const c = cnv(size, size, g => { g.fillStyle = '#6cc644'; g.fillRect(0, 0, size, size); }), tex = new THREE.CanvasTexture(c);
   const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({map:tex})); m.userData = {part:name, canvas:c, ctx:c.getContext('2d'), tex, size}; return m; }
 const BLOBG = new THREE.CircleGeometry(.36, 20), BLOBM = new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.22, depthWrite:false});
 function makeChar(kind, color){ const root = new THREE.Group(), body = new THREE.Group(); root.add(body); const parts = [], seeker = kind === 'seeker', G = geos();
@@ -348,7 +348,7 @@ function applyPose(ch, dt){ const P = ch.pose, w = Math.min(1, dt * 10), L = (o,
   ch.root.position.set(ch.x, ch.y || 0, ch.z); ch.root.rotation.y = ch.face; ch.ph += dt; const br = ch.moving ? 0 : Math.sin(ch.ph * 2.2) * .012; ch.torsoP.scale.set(1 - br * .5, 1 + br, 1 - br * .5);
   if (ch.kind === 'seeker') ch.head.rotation.y = (ch.look || 0) * .8; ch.blob.position.set(ch.x, (ch.y || 0) + .015, ch.z); ch.blob.scale.setScalar(P === 'lie' ? 1.9 : P === 'star' ? 1.4 : 1); ch.blob.visible = ch.root.visible; }
 function removeChar(ch){ scene.remove(ch.root); if (ch.blob) scene.remove(ch.blob); ch.parts.forEach(p => { if (p.userData.tex) p.userData.tex.dispose(); p.material.dispose(); }); }
-function resetPaint(ch){ ch.parts.forEach(p => { const u = p.userData; if (!u.ctx) return; u.ctx.fillStyle = '#f4f4f4'; u.ctx.fillRect(0, 0, u.canvas.width, u.canvas.height); u.tex.needsUpdate = true; }); }
+function resetPaint(ch){ ch.parts.forEach(p => { const u = p.userData; if (!u.ctx) return; u.ctx.fillStyle = '#6cc644'; u.ctx.fillRect(0, 0, u.canvas.width, u.canvas.height); u.tex.needsUpdate = true; }); }
 
 // ================= sound =================
 let AC = null; const ac = () => { if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
