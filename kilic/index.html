@@ -57,7 +57,7 @@ button.ghost{background:rgba(241,228,198,.1);color:#f1e4c6;box-shadow:inset 0 0 
 #endBox .stats{font-size:18px;line-height:1.7;margin:10px 0}
 /* touch controls */
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none;display:none}
-body.touch #touch{display:block}
+body.touch #touch{display:block}body.touch.nb #touch{display:none!important}
 #joy{position:absolute;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(241,228,198,.12);border:2px solid rgba(241,228,198,.35);pointer-events:auto}
 #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(241,228,198,.5)}
 .tb{position:absolute;pointer-events:auto;width:66px;height:66px;border-radius:50%;padding:0;font-size:26px;display:grid;place-items:center;background:rgba(232,196,106,.85)}
@@ -86,6 +86,21 @@ body.touch .help{display:none}
 #ordBar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}#ordBar button{font-size:13px;padding:6px 10px}#ordBar button.grp{background:rgba(20,12,6,.75);color:#f1e4c6;box-shadow:inset 0 0 0 1px rgba(241,228,198,.35)}#ordBar button.grp.on{background:#e8c46a;color:#2a1a0a}
 body.touch #ordBar{display:none}
 @media (max-width:820px){.cb{grid-template-columns:1fr}}
+
+#mapHud{position:fixed;inset:0;pointer-events:none;z-index:6}
+#mTop{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:16px;background:rgba(20,12,6,.75);border:1px solid rgba(217,178,90,.5);border-radius:10px;padding:7px 16px;font-size:16px;white-space:nowrap}
+#mBtns{position:absolute;right:10px;top:56px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}#mBtns button{font-size:14px;padding:8px 12px;text-align:left}
+#mapLabels{position:absolute;inset:0;overflow:hidden}
+.ml{position:absolute;transform:translate(-50%,-100%);font-size:12px;white-space:nowrap;padding:1px 6px;border-radius:5px;background:rgba(20,12,6,.6);text-shadow:0 1px 2px #000;border-bottom:2px solid}
+.ml.st{font-size:14px;font-weight:700;background:rgba(20,12,6,.72)}.ml.me{font-weight:700;color:#ffe08a}
+#mLog{position:absolute;left:10px;bottom:34px;width:min(420px,60vw);font-size:13px}#mLog div{background:rgba(20,12,6,.6);margin-top:3px;padding:3px 8px;border-radius:6px;animation:fd 9s forwards}
+#mHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px;opacity:.75;text-shadow:0 1px 2px #000;white-space:nowrap}
+#mCard h2{margin:.1em 0 .3em;color:#e8c46a}#mCard .row button{font-size:15px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;text-align:left;margin:8px 0}.tbl td,.tbl th{padding:5px 6px;border-bottom:1px solid rgba(217,178,90,.2)}.tbl th{color:#e8c46a;font-weight:700}
+.tbl button{font-size:12px;padding:4px 8px}.mopts{display:flex;flex-direction:column;gap:7px;margin-top:10px}.mopts button{text-align:left;font-size:16px}
+.mopts button:disabled,.tbl button:disabled{opacity:.4;cursor:default}
+.bars{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0;font-size:15px}.bars span{background:rgba(0,0,0,.3);padding:4px 10px;border-radius:7px}
+body.touch #mHint{display:none}body.touch #mTop{font-size:13px;gap:9px;padding:5px 10px}body.touch #mBtns button{font-size:12px;padding:6px 8px}
 </style>
 </head>
 <body>
@@ -117,6 +132,21 @@ body.touch #ordBar{display:none}
     <div class="row"><button class="ghost" onclick="location.href='../'">← Oyun seçimine dön</button></div>
   </div>
 </div>
+<div id="title" class="panel hidden"><div class="card"><p class="sub">— ORTAÇAĞ SAVAŞLARI —</p><h1>WARSALT</h1><p>Ne oynamak istersin?</p>
+  <div class="row"><button id="tCamp" class="choice"><span class="ic">🗺️</span>Sefer<small>Dünya haritası · krallıklar · ordunu büyüt · kale fethet · kendi krallığını kur</small></button><button id="tCustom" class="choice"><span class="ic">⚔️</span>Özel Savaş<small>İki orduyu seç, hemen savaş</small></button></div>
+  <div class="row"><button class="ghost" onclick="location.href='../'">← Oyun seçimi</button></div></div></div>
+<div id="newCamp" class="panel hidden"><div class="card wide" style="width:min(760px,96vw)"><p class="sub">— SEFER —</p><h1 style="font-size:46px">Yeni sefer</h1>
+  <div id="ncCont" class="row hidden"><button id="ncLoad" style="font-size:19px">▶ Kayıtlı seferi sürdür</button></div>
+  <div class="opt" style="grid-template-columns:1fr"><div><label>Adın</label><input id="ncName" maxlength="18" value="Sancaktar" style="width:100%;font:inherit;font-size:18px;padding:8px;border-radius:8px;border:1px solid #8a6a3a;background:#1a110a;color:#f1e4c6"></div>
+  <div><label>Nereden geliyorsun? (Başlangıç askerlerin bu kültürden olur)</label><div class="cults" id="ncCult" style="grid-template-columns:1fr 1fr 1fr"></div></div></div>
+  <div class="row"><button id="ncStart" style="font-size:21px">🗺️ Sefere başla</button><button class="ghost" id="ncBack">Geri</button></div></div></div>
+<div id="mapHud" class="hidden">
+  <div id="mTop"><span id="mDate">1. gün</span><span>💰 <b id="mGold">0</b></span><span>🍞 <b id="mFood">0</b></span><span>👥 <b id="mTroops">0</b></span><span>⭐ <b id="mRen">0</b></span><span id="mFac"></span></div>
+  <div id="mBtns"><button id="bParty">👥 Ordu</button><button id="bChar">🤺 Karakter</button><button id="bKing">👑 Krallıklar</button><button id="bWait">⏳ Bekle</button><button id="bSave">💾 Kaydet</button><button id="bMenu" class="ghost">☰</button></div>
+  <div id="mapLabels"></div><div id="mLog"></div>
+  <div id="mHint">Gitmek istediğin yere tıkla · Fare tekerleği: yakınlaş · Sağ tuşla sürükle: döndür · Boşluk: zamanı durdur</div>
+</div>
+<div id="mPanel" class="panel hidden"><div class="card wide" id="mCard" style="width:min(860px,96vw)"></div></div>
 <div id="menu" class="panel hidden">
   <div class="card wide">
     <p class="sub">— ÖZEL SAVAŞ —</p><h1 style="font-size:clamp(34px,6vw,58px)">WARSALT</h1>
@@ -134,7 +164,7 @@ body.touch #ordBar{display:none}
       </div>
       <div class="col" id="colR"><h3>⚔️ Düşman ordusu</h3><div class="cults" id="cultR"></div><div id="slR"></div></div>
     </div>
-    <div class="row"><button id="startBtn" style="font-size:22px;padding:14px 34px">⚔️ SAVAŞA BAŞLA</button><button class="ghost" id="helpBtn">Tuşlar</button><button class="ghost" onclick="location.href='../'">← Oyun seçimi</button></div>
+    <div class="row"><button id="startBtn" style="font-size:22px;padding:14px 34px">⚔️ SAVAŞA BAŞLA</button><button class="ghost" id="helpBtn">Tuşlar</button><button class="ghost" id="cbBack">← Ana menü</button></div>
     <div class="help hidden" id="helpBox">
       <div><b>WASD</b> hareket · <b>Shift</b> koş · <b>Boşluk</b> zıpla</div><div><b>Fare</b> bak · <b>Sol tık</b> saldır (fareyi oynattığın yönden)</div>
       <div><b>Sağ tık</b> blok (kalkansızsan silahla, yön önemli)</div><div><b>Q / tekerlek</b> ana silah ↔ yedek silah · <b>E</b> ata bin/in</div>
@@ -146,9 +176,10 @@ body.touch #ordBar{display:none}
 <div id="wpick" class="panel hidden"><div class="card wide"><h2 id="wpTitle">Silah seç</h2><div class="tabs" id="wpTabs"></div><div class="wgrid" id="wpGrid"></div><div class="row"><button class="ghost" id="wpClose">Kapat</button></div></div></div>
 <div id="pause" class="panel hidden"><div class="card"><h1 style="font-size:48px">Mola</h1>
   <div class="opt"><div><label>Fare hassasiyeti</label><input type="range" id="sSens" min=".3" max="2.5" step=".1" value="1"></div><div><label>Ses</label><input type="range" id="sVol" min="0" max="1" step=".05" value=".7"></div></div>
-  <div class="row"><button id="resume">Devam et</button><button id="restart" class="ghost">Savaşı yeniden başlat</button><button id="toMenu" class="ghost">Ana menü</button></div></div></div>
+  <div class="opt"><button id="sEasy" style="width:100%;padding:10px;border-radius:8px;font-weight:700"></button></div>
+  <div class="row"><button id="resume">Devam et</button><button id="restart" class="ghost">Savaşı yeniden başlat</button><button id="toMenu" class="ghost">Ana menü</button><button id="retreatBtn" class="ghost hidden">🏳️ Savaştan çekil</button></div></div></div>
 <div id="endBox" class="panel hidden"><div class="card"><p class="sub" id="endSub">— SAVAŞ BİTTİ —</p><h1 id="endTitle">ZAFER!</h1><div class="stats" id="endStats"></div>
-  <div class="row"><button id="again">⚔️ Yeni savaş</button><button id="endMenu" class="ghost">Ana menü</button></div></div></div>
+  <div class="row" id="endRow"><button id="again">⚔️ Yeni savaş</button><button id="endMenu" class="ghost">Ana menü</button></div><div class="row hidden" id="endRowC"><button id="endMap">🗺️ Haritaya dön</button></div></div></div>
 
 <script src="../three.min.js"></script>
 <script>
@@ -161,13 +192,13 @@ if (MODE !== 'pc' && MODE !== 'mobil'){
   $(touchy ? 'goMobil' : 'goPc').classList.add('rec');
   const go = m => { const u = new URL(location.href); u.searchParams.set('mod', m); location.href = u.toString(); };
   $('goMobil').onclick = () => go('mobil'); $('goPc').onclick = () => go('pc');
-} else { $('chooser').classList.add('hidden'); $('menu').classList.remove('hidden'); if (TOUCH) document.body.classList.add('touch'); boot(); }
+} else { $('chooser').classList.add('hidden'); $('title').classList.remove('hidden'); if (TOUCH) document.body.classList.add('touch'); boot(); }
 
 function boot(){
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const sstep = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const SET = Object.assign({sens:1, vol:.7, voice:true}, (() => { try { return JSON.parse(localStorage.getItem('warsalt_set')) || {}; } catch(e){ return {}; } })());
+const SET = Object.assign({sens:1, vol:.7, voice:true, easy:true}, (() => { try { return JSON.parse(localStorage.getItem('warsalt_set')) || {}; } catch(e){ return {}; } })());
 const FIELD = 430, MAXSIDE = TOUCH ? 50 : 160;
 
 // ================= WEAPONS (106) =================
@@ -285,14 +316,14 @@ function skyMesh(top, bot){ const g = new THREE.SphereGeometry(1800, 24, 12), m 
   vertexShader:'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader:'uniform vec3 top; uniform vec3 bot; varying vec3 vP; void main(){ float h = clamp(vP.y * 1.6 + .1, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, h), 1.0); }'}); return new THREE.Mesh(g, m); }
 function buildWorld(){ if (world){ scene.remove(world); world.traverse(o => { if (o.geometry && ![SPH, BOX, CYL, SPL, CYLL, CONE].includes(o.geometry)) o.geometry.dispose(); }); } trees.length = 0; FLAGS.length = 0; TGRID.clear(); world = new THREE.Group(); scene.add(world); SEED = rnd(0, 100);
-  const tm = TIMES[OPTS.time || 'ogle'], fc = new THREE.Color(MAP.fog), night = OPTS.time === 'gece', eve = OPTS.time === 'aksam' || OPTS.time === 'sabah';
+  const TM = (CB ? CB.time : OPTS.time) || 'ogle', tm = TIMES[TM], fc = new THREE.Color(MAP.fog), night = TM === 'gece', eve = TM === 'aksam' || TM === 'sabah';
   if (night) fc.multiplyScalar(.22); if (eve) fc.lerp(new THREE.Color(0xf0a070), .35);
   scene.fog = new THREE.Fog(fc, 120 * tm.fogk, 720 * tm.fogk); hemi.color.setHex(MAP.hemi[0]); hemi.groundColor.setHex(MAP.hemi[1]); hemi.intensity = tm.hemi; sun.color.setHex(tm.col); sun.intensity = tm.int; renderer.toneMappingExposure = tm.exp; SUNDIR.set(...tm.sun).normalize();
   const st = new THREE.Color(MAP.sky[0]), sb = new THREE.Color(MAP.sky[1]); if (night){ st.setHex(0x0a1230); sb.setHex(0x1a2440); } if (eve){ sb.lerp(new THREE.Color(0xff9a5a), .55); st.lerp(new THREE.Color(0x5a5a90), .3); } world.add(skyMesh(st, sb));
   if (night){ const sg = new THREE.BufferGeometry(), sp = []; for (let i = 0; i < 1200; i++){ const a = rnd(0, 6.28), e = rnd(.1, 1.5); sp.push(Math.cos(a) * Math.cos(e) * 1500, Math.sin(e) * 1500, Math.sin(a) * Math.cos(e) * 1500); } sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); world.add(new THREE.Points(sg, new THREE.PointsMaterial({color:0xffffff, size:2, sizeAttenuation:false, fog:false})));
     const moon = add(world, SPH, new THREE.MeshBasicMaterial({color:0xf0f0e0, fog:false}), 600, 700, -900, 40, 40, 40, false); }
   const N = TOUCH ? 140 : 240, S = FIELD * 2 + 300, g = new THREE.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position, cols = [], c0 = new THREE.Color(MAP.ground[0]), c1 = new THREE.Color(MAP.ground[1]), c2 = new THREE.Color(MAP.ground[2]), c = new THREE.Color();
-  for (let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), y = H(x, z); p.setY(i, y); const n = Math.sin(x * .05) * Math.cos(z * .043) * .5 + .5; c.copy(c0).lerp(c1, n * .8).lerp(c2, clamp((y - 6) / 14, 0, 1) * .5 + Math.random() * .05); cols.push(c.r, c.g, c.b); }
+  for (let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), y = H(x, z); p.setY(i, y); const n = Math.sin(x * .05) * Math.cos(z * .043) * .5 + .5; c.copy(c0).lerp(c1, n * .8).lerp(c2, clamp((y - 6) / 14, 0, 1) * .5 + Math.random() * .05); c.convertSRGBToLinear(); cols.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1})); ground.receiveShadow = true; world.add(ground);
   const tmat = M(MAP.tree), bark = M(0x4a3220), rock = M(0x7a7a72, {flatShading:true}), treeG = new THREE.Group(); world.add(treeG);
   const clumps = []; for (let k = 0; k < (TOUCH ? 10 : 18) * MAP.trees; k++){ const a = rnd(0, 6.28), r = rnd(110, FIELD - 20); clumps.push([Math.cos(a) * r * 1.1, Math.sin(a) * r * .9, rnd(15, 45)]); }
@@ -423,10 +454,11 @@ function mountUnit(u, h){ u.mount = h; h.rider = u; h.m.hb.add(u.rig.root); u.ri
 function dismountUnit(u){ const h = u.mount; if (!h) return; h.m.hb.remove(u.rig.root); scene.add(u.rig.root); h.rider = null; u.mount = null; u.x = h.x + Math.cos(h.face) * 1.3; u.z = h.z - Math.sin(h.face) * 1.3; u.y = H(u.x, u.z); h.speed = 0; u.rig.legs.forEach(l => { l.hip.rotation.set(0, 0, 0); l.knee.rotation.x = 0; }); }
 function clearBattle(){ decals.forEach(d => scene.remove(d.m)); decals.length = 0; units.forEach(u => scene.remove(u.rig.root)); horses.forEach(h => scene.remove(h.m.g)); projs.forEach(a => { if (a.m.parent) a.m.parent.remove(a.m); }); drops.forEach(d => scene.remove(d)); units.length = horses.length = projs.length = drops.length = 0; }
 function spawnArmies(){ clearBattle(); FORM = [newForm(0), newForm(1)]; FLED = [0, 0];
-  for (const team of [0, 1]){ const S = OPTS.sides[team]; for (const role of GRPS){ const n = S[role] || 0; for (let k = 0; k < n; k++) newUnit(team, troopKit(S.cult, role, clamp(S.tier + (Math.random() < .25 ? -1 : 0), 1, 5))); } }
-  const pk = {cult:OPTS.sides[0].cult, role:'inf', tier:5, hero:true, main:WEAPONS[OPTS.main], side:OPTS.side >= 0 ? WEAPONS[OPTS.side] : null, shield:OPTS.shield};
-  player = newUnit(0, pk, true); player.hp = player.maxHp = 180; player.armor = 32; player.isPlayer = true; player.grp = 'hero'; player.ammo = pk.side ? (pk.side.st === 'throw' ? pk.side.ammo + 1 : 36) : 0; player.x = 0; player.z = 101;
-  assignSlots(true); if (OPTS.mount){ const h = newHorse(0, 0, 101, OPTS.mount === 2); h.hp = OPTS.mount === 2 ? 300 : 200; mountUnit(player, h); } SEL = new Set(GRPS); updOrderHud(); }
+  for (const team of [0, 1]){ const list = CB ? CB.stacks[team] : GRPS.map(role => ({cult:OPTS.sides[team].cult, role, tier:OPTS.sides[team].tier, n:OPTS.sides[team][role] || 0, rnd:true}));
+    for (const st of list) for (let k = 0; k < st.n; k++){ const u = newUnit(team, troopKit(st.cult, st.role, clamp(st.tier + (st.rnd && Math.random() < .25 ? -1 : 0), 1, 5))); u.stk = st; } }
+  const HO = CB ? CB.hero : OPTS, pk = {cult:CB ? CS.cult : OPTS.sides[0].cult, role:'inf', tier:5, hero:true, main:WEAPONS[HO.main], side:HO.side >= 0 ? WEAPONS[HO.side] : null, shield:HO.shield};
+  player = newUnit(0, pk, true); player.hp = player.maxHp = CB ? CB.hero.hp : 180; player.armor = CB ? CB.hero.armor : 32; player.isPlayer = true; player.grp = 'hero'; player.ammo = pk.side ? (pk.side.st === 'throw' ? pk.side.ammo + 1 : 36) : 0; player.x = 0; player.z = 101;
+  assignSlots(true); if (HO.mount){ const h = newHorse(0, 0, 101, HO.mount === 2); h.hp = HO.mount === 2 ? 300 : 200; mountUnit(player, h); } SEL = new Set(GRPS); updOrderHud(); }
 function assignSlots(place){ for (const team of [0, 1]) for (const g of GRPS){ const list = units.filter(u => u.team === team && u.grp === g && !u.dead && !u.rout && !u.isPlayer); list.forEach((u, i) => { u.slot = i; u.grpN = list.length; });
     if (place) list.forEach(u => { const p = slotPos(u); u.x = p.x; u.z = p.z; u.face = FORM[team][g].face; if (u.mount){ u.mount.x = u.x; u.mount.z = u.z; u.mount.face = u.face; } u.y = H(u.x, u.z); }); } }
 function slotPos(u){ const F = FORM[u.team][u.grp], n = u.grpN || 1, mounted = u.grp === 'cav' || u.grp === 'ha', sp = mounted ? 3.2 : u.grp === 'arch' ? 1.9 : (F.order === 'wall' ? 1.0 : F.order === 'loose' ? 2.6 : 1.45), w = mounted ? Math.max(4, Math.ceil(n / 2)) : Math.max(6, Math.ceil(Math.sqrt(n * (u.grp === 'arch' ? 5 : 3.2))));
@@ -459,9 +491,13 @@ addEventListener('mousemove', e => { if (!document.pointerLockElement || paused)
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && battleOn && !ended && !TOUCH && !paused && !ordClick) setPause(true); ordClick = false; });
 let ordClick = false;
 document.querySelectorAll('#ordBar button').forEach(b => { b.addEventListener('mousedown', e => { e.stopPropagation(); ordClick = true; }); b.onclick = e => { e.stopPropagation(); if (b.dataset.g) selGrp(b.dataset.g); else giveOrder(b.dataset.o); if (!TOUCH && !paused) $('c').requestPointerLock(); }; });
+let manualT = 0, autoI = 0;
+function autoDir(){ const w = curW(player), pole = w.st === 'pole' || w.st === 'pole1'; const seq = pole ? (w.t === 'kes' ? ['ust', 'sag', 'batir'] : ['batir', 'batir', 'ust']) : w.t === 'del' ? ['batir', 'ust', 'batir'] : ['sag', 'sol', 'ust', 'sag', 'sol', 'batir'];
+  // pick the next direction; skip the one the nearest enemy is guarding
+  const foe = nearestEnemy && nearestEnemy(player, 4); let d = seq[autoI++ % seq.length]; if (foe && foe.blk && foe.blkDir === d) d = seq[autoI++ % seq.length]; return d; }
 function readAimDir(){ dirHist.push([mdx, mdy]); mdx = mdy = 0; if (dirHist.length > 10) dirHist.shift(); let x = 0, y = 0; dirHist.forEach(([a, b]) => { x += a; y += b; });
   const w = player && curW(player); const pole = w && (w.st === 'pole' || w.st === 'pole1');
-  if (Math.hypot(x, y) > 6){ aimDir = Math.abs(x) > Math.abs(y) ? (x < 0 ? 'sol' : 'sag') : (y < 0 ? 'ust' : 'batir'); } if (pole && (aimDir === 'sag' || aimDir === 'sol')) aimDir = w.t === 'kes' ? aimDir : 'batir';
+  if (Math.hypot(x, y) > (SET.easy ? 40 : 6)){ manualT = performance.now(); aimDir = Math.abs(x) > Math.abs(y) ? (x < 0 ? 'sol' : 'sag') : (y < 0 ? 'ust' : 'batir'); } if (pole && (aimDir === 'sag' || aimDir === 'sol')) aimDir = w.t === 'kes' ? aimDir : 'batir';
   for (const [id, d] of [['aU', 'ust'], ['aD', 'batir'], ['aL', 'sol'], ['aR', 'sag']]) $(id).classList.toggle('on', aimDir === d && player && !isRanged(curW(player))); }
 const joy = {x:0, y:0, id:null}, look = {id:null, x:0, y:0};
 if (TOUCH){ const J = $('joy'), K = $('knob');
@@ -501,6 +537,7 @@ function setPause(p){ paused = p; $('pause').classList.toggle('hidden', !p); if 
 $('resume').onclick = () => { setPause(false); if (!TOUCH) $('c').requestPointerLock(); };
 $('restart').onclick = () => { setPause(false); startBattle(); }; $('toMenu').onclick = () => { setPause(false); toMenu(); };
 $('sSens').value = SET.sens; $('sVol').value = SET.vol; $('sSens').oninput = e => { SET.sens = +e.target.value; saveSet(); }; $('sVol').oninput = e => { SET.vol = +e.target.value; if (MASTER) MASTER.gain.value = SET.vol; saveSet(); };
+const easyLbl = () => { $('sEasy').textContent = SET.easy ? '✅ Kolay dövüş AÇIK (yön ve blok otomatik)' : '⬜ Kolay dövüş KAPALI (yönü fareyle seç)'; }; easyLbl(); $('sEasy').onclick = () => { SET.easy = !SET.easy; easyLbl(); saveSet(); };
 function saveSet(){ try { localStorage.setItem('warsalt_set', JSON.stringify(SET)); } catch(e){} }
 
 // ================= CUSTOM BATTLE MENU =================
@@ -531,21 +568,21 @@ sideUI(0); sideUI(1); updPick();
 $('startBtn').onclick = () => { ac(); for (const S of OPTS.sides){ let n = GRPS.reduce((a, g) => a + S[g], 0); while (n > MAXSIDE){ for (const g of GRPS) if (S[g] > 0 && n > MAXSIDE){ S[g]--; n--; } } if (n === 0) S.inf = 5; }
   try { localStorage.setItem('warsalt_cb', JSON.stringify(OPTS)); } catch(e){} startBattle(); };
 $('again').onclick = () => { $('endBox').classList.add('hidden'); startBattle(); }; $('endMenu').onclick = () => { $('endBox').classList.add('hidden'); toMenu(); };
-function toMenu(){ battleOn = false; ended = false; paused = true; $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); sideUI(0); sideUI(1); if (document.pointerLockElement) document.exitPointerLock(); if (ROAR) roar(0); }
-function startBattle(){ MAP = MAPS[OPTS.map || 'ova']; buildWorld(); spawnArmies(); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); battleOn = true; paused = false; ended = false; battleT = 0; KILLS = 0; enemyPlan = 'wait'; routMsg = [0, 0];
-  yaw = 0; pitch = .12; player.wp = 'main'; showWeapon(player); updWpHud(); $('feed').innerHTML = ''; $('who').textContent = 'Sen · ' + CULT[OPTS.sides[0].cult].n + ' komutanı';
-  toast(CULT[OPTS.sides[0].cult].n + ' ⚔ ' + CULT[OPTS.sides[1].cult].n, 3.5); SFX.horn(); setTimeout(() => SFX.horn(true), 1400); setTimeout(() => shout('Saflarınızı koruyun! Emrimi bekleyin!'), 1800); if (!TOUCH) $('c').requestPointerLock(); }
+function toMenu(){ if (CB){ $('retreatBtn').onclick(); return; } battleOn = false; ended = false; paused = true; $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); sideUI(0); sideUI(1); if (document.pointerLockElement) document.exitPointerLock(); if (ROAR) roar(0); }
+function startBattle(){ MAP = MAPS[(CB ? CB.map : OPTS.map) || 'ova']; buildWorld(); spawnArmies(); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); battleOn = true; paused = false; ended = false; battleT = 0; KILLS = 0; enemyPlan = 'wait'; routMsg = [0, 0];
+  yaw = 0; pitch = .12; player.wp = 'main'; showWeapon(player); updWpHud(); $('feed').innerHTML = ''; $('who').textContent = CB ? CS.name : 'Sen · ' + CULT[OPTS.sides[0].cult].n + ' komutanı';
+  toast(CB ? CB.names[0] + ' ⚔ ' + CB.names[1] : CULT[OPTS.sides[0].cult].n + ' ⚔ ' + CULT[OPTS.sides[1].cult].n, 3.5); SFX.horn(); setTimeout(() => SFX.horn(true), 1400); setTimeout(() => shout('Saflarınızı koruyun! Emrimi bekleyin!'), 1800); if (!TOUCH) $('c').requestPointerLock(); }
 
 // ================= COMBAT =================
 // swing keyframes for the right arm: [windup, strike] → shoulder x/z, elbow, torso twist
-const POSE = {sag:[{sx:.7, sz:-1.25, el:.5, ty:-.7}, {sx:1.35, sz:.55, el:.15, ty:.55}], sol:[{sx:1.1, sz:1.05, el:1.1, ty:.65}, {sx:1.35, sz:-.75, el:.15, ty:-.55}],
-  ust:[{sx:2.9, sz:-.15, el:.9, ty:-.1}, {sx:.9, sz:.05, el:.05, ty:.1}], batir:[{sx:.55, sz:-.2, el:1.7, ty:-.45}, {sx:1.6, sz:0, el:0, ty:.35}]};
+const POSE = {sag:[{sx:2.05, sz:-1.15, el:.95, ty:-.85}, {sx:1.15, sz:.65, el:.12, ty:.6}], sol:[{sx:2.15, sz:1.0, el:1.35, ty:.75}, {sx:1.2, sz:-.8, el:.12, ty:-.6}],
+  ust:[{sx:3.15, sz:-.2, el:1.25, ty:-.2}, {sx:.75, sz:.05, el:.05, ty:.12}], batir:[{sx:.55, sz:-.2, el:1.7, ty:-.45}, {sx:1.6, sz:0, el:0, ty:.35}]};
 const POLEPOSE = {batir:[{sx:.9, sz:-.1, el:1.5, ty:-.5}, {sx:1.55, sz:0, el:.05, ty:.3}], ust:[{sx:2.7, sz:-.1, el:.6, ty:-.1}, {sx:1.0, sz:0, el:.1, ty:.15}], sag:[{sx:1.0, sz:-1.1, el:.4, ty:-.8}, {sx:1.3, sz:.5, el:.2, ty:.6}], sol:[{sx:1.2, sz:.9, el:.8, ty:.7}, {sx:1.3, sz:-.6, el:.2, ty:-.6}]};
 function timing(w){ const s = (w ? w.spd : 1) || 1; return {wind:.36 / s, strike:.2 / Math.sqrt(s), recover:.3 / s}; }
 function startAttack(u, dir){ if (u.atk || u.stag > 0 || u.dead) return false; const w = curW(u); if (isRanged(w)) return false; u.atk = {dir, t:0, hit:false, tm:timing(w), w}; u.blk = false; return true; }
 function pressAttack(){ if (!player || player.dead || !battleOn) return; const w = curW(player);
   if (isRanged(w)){ if (player.ammo <= 0){ toast('Mühimmat bitti — Q ile ana silaha geç', 1.5); return; } if (w.st === 'bow') player.draw = .001; else if (w.st === 'xbow'){ if (!(player.reload > 0)) fireRanged(player, null); } else { if (!(player.reload > 0)){ player.throwT = .001; } } return; }
-  if (startAttack(player, aimDir)) player.atk.hold = true; }
+  const d = SET.easy && performance.now() - manualT > 500 ? autoDir() : aimDir; if (startAttack(player, d)) player.atk.hold = true; }
 function releaseAttack(){ if (!player || player.dead) return; const w = curW(player); if (w.st === 'bow' && player.draw > 0){ if (player.draw > .35) fireRanged(player, null); player.draw = 0; return; } if (player.atk) player.atk.hold = false; }
 const reachOf = u => { const w = curW(u); return (u.mount ? .7 : 0) + (isRanged(w) ? 1.6 : w.reach); };
 const uy = u => u.mount ? u.mount.m.g.position.y + 1.12 : u.y;
@@ -619,7 +656,7 @@ function enemyGeneral(){ const F = FORM[1], me = centroid(1, 'inf') || centroid(
   if (enemyPlan === 'advance'){ F.inf.order = 'move'; F.inf.x = me.x + (foe.x - me.x) * .25; F.inf.z = me.z + (foe.z - me.z) * .25; F.inf.face = face;
     F.arch.order = 'move'; F.arch.x = F.inf.x + Math.sin(face) * 14; F.arch.z = F.inf.z + Math.cos(face) * 14; F.arch.face = face;
     if (battleT > 14){ F.cav.order = 'charge'; F.ha.order = 'charge'; } if (d < 38){ enemyPlan = 'charge'; feed('⚔️ Düşman hücuma kalktı!', 'bad'); setTimeout(SFX.cry, 100); } }
-  if (enemyPlan === 'charge'){ F.inf.order = 'charge'; F.cav.order = 'charge'; F.ha.order = 'charge'; F.arch.order = 'hold'; if (units.some(u => u.team === 0 && !u.dead && Math.hypot(u.x - F.arch.x, u.z - F.arch.z) < 18)) F.arch.order = 'charge'; }
+  if (enemyPlan === 'charge'){ F.inf.order = 'charge'; F.cav.order = 'charge'; F.ha.order = 'charge'; F.arch.order = 'hold'; if (alive(0).length <= 4 || !units.some(u => u.team === 1 && u.grp === 'arch' && !u.dead && u.ammo > 0) || units.some(u => u.team === 0 && !u.dead && Math.hypot(u.x - F.arch.x, u.z - F.arch.z) < 18)) F.arch.order = 'charge'; }
   const ratio = alive(1).length / Math.max(1, alive(0).length); if (ratio < .5 && battleT > 30) units.forEach(u => { if (u.team === 1 && !u.dead) u.mor -= .5; }); }
 function rangedAI(u, t, d, dt){ const w = u.kit.side; if (!w || u.ammo <= 0) return false; if (d > w.reach * 1.05 || d < 3.5) return false;
   if (u.wp !== 'side'){ u.wp = 'side'; showWeapon(u); } u.aiming = true; u.shootT -= dt; u.reload = Math.max(0, (u.reload || 0) - dt);
@@ -675,7 +712,7 @@ function updateUnit(u, dt, T){
   let mx = 0, mz = 0, run = false, want = null;
   if (u.isPlayer){ if (!paused){ let ix = 0, iz = 0; if (keys.KeyW) iz -= 1; if (keys.KeyS) iz += 1; if (keys.KeyA) ix -= 1; if (keys.KeyD) ix += 1; if (TOUCH){ ix += joy.x; iz += joy.y; } const l = Math.hypot(ix, iz);
       if (l > .05){ if (l > 1){ ix /= l; iz /= l; } const cy = Math.cos(yaw), sy = Math.sin(yaw); mx = ix * cy + iz * sy; mz = -ix * sy + iz * cy; } run = keys.ShiftLeft || keys.ShiftRight || (TOUCH && l > .9);
-      const w = curW(u); u.blk = mouseR && !isRanged(w) && !u.atk && u.stag <= 0; u.blkDir = u.rig.shield && u.rig.shield.visible ? 'auto' : aimDir; want = yaw;
+      const w = curW(u); u.blk = mouseR && !isRanged(w) && !u.atk && u.stag <= 0; u.blkDir = (u.rig.shield && u.rig.shield.visible) || SET.easy ? 'auto' : aimDir; want = yaw;
       if (u.throwT > 0){ u.throwT += dt; if (u.throwT > .35){ u.throwT = 0; fireRanged(u, null); } } } }
   else { const ai = aiThink(u, dt); const dx = ai.gx - u.x, dz = ai.gz - u.z, d = Math.hypot(dx, dz); if (d > .35){ const k = Math.min(1, d / 1.5); mx = dx / d * k; mz = dz / d * k; } run = ai.run; want = ai.want;
     if (u.throwT > 0){ u.throwT += dt; if (u.throwT > .45){ u.throwT = 0; if (u.target && !u.target.dead) fireRanged(u, u.target); } } }
@@ -710,13 +747,19 @@ function updateHorse(h, dt, T){ if (h.dead) return; if (!h.rider){ if (h.panic >
 // ================= POSES / ANIMATION =================
 function lerpA(o, k, v, w){ o[k] += (v - o[k]) * w; }
 function armPose(r, i, sx, sy, sz, el, w){ const A = r.arms[i]; lerpA(A.sh.rotation, 'x', sx, w); lerpA(A.sh.rotation, 'y', sy, w); lerpA(A.sh.rotation, 'z', sz, w); lerpA(A.el.rotation, 'x', el, w); }
-function attackArms(u){ const r = u.rig, a = u.atk, w = a.w, pole = w.st === 'pole' || w.st === 'pole1', P = (pole ? POLEPOSE : POSE)[a.dir] || POSE.sag, tm = a.tm, t = a.t; let p, ty;
-  if (t < tm.wind){ const k = sstep(t / tm.wind); p = {sx:.5 + (P[0].sx - .5) * k, sz:-.1 + (P[0].sz + .1) * k, el:.8 + (P[0].el - .8) * k}; ty = P[0].ty * k; }
-  else if (t < tm.wind + tm.strike){ const k = sstep((t - tm.wind) / tm.strike); p = {sx:P[0].sx + (P[1].sx - P[0].sx) * k, sz:P[0].sz + (P[1].sz - P[0].sz) * k, el:P[0].el + (P[1].el - P[0].el) * k}; ty = P[0].ty + (P[1].ty - P[0].ty) * k; }
-  else { const k = sstep((t - tm.wind - tm.strike) / tm.recover); p = {sx:P[1].sx + (.5 - P[1].sx) * k, sz:P[1].sz + (-.1 - P[1].sz) * k, el:P[1].el + (.8 - P[1].el) * k}; ty = P[1].ty * (1 - k); }
-  const A = r.arms[1]; A.sh.rotation.set(p.sx, 0, -p.sz); A.el.rotation.x = p.el; r.torso.rotation.y = ty;
-  if (twoHand(w)){ const B = r.arms[0]; B.sh.rotation.set(p.sx * .95, 0, p.sz * .6 + .35); B.el.rotation.x = p.el + .3; }   // second hand on the grip
-  r.main.rotation.x = pole ? -1.45 : -1.1; }
+const eIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, eOB = k => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+function attackArms(u){ const r = u.rig, a = u.atk, w = a.w, pole = w.st === 'pole' || w.st === 'pole1', P = (pole ? POLEPOSE : POSE)[a.dir] || POSE.sag, tm = a.tm, t = a.t, two = twoHand(w); let p, ty, blade, lean = 0, lunge = 0;
+  const thrust = a.dir === 'batir', side = a.dir === 'sag' ? 1 : a.dir === 'sol' ? -1 : 0;
+  if (t < tm.wind){ const k = eIO(Math.min(1, t / tm.wind)), held = a.hold && t >= tm.wind * .98 ? Math.sin(performance.now() / 90) * .03 : 0;   // raise the weapon and cock the blade back
+    p = {sx:.5 + (P[0].sx - .5) * k + held, sz:-.1 + (P[0].sz + .1) * k, el:.8 + (P[0].el - .8) * k}; ty = P[0].ty * k; blade = -1.1 + (thrust ? -.35 : .95) * k; lean = (thrust ? .12 : -.1) * k; }
+  else if (t < tm.wind + tm.strike){ const raw = (t - tm.wind) / tm.strike, k = eOB(raw);   // fast cut with a little follow-through overshoot
+    p = {sx:P[0].sx + (P[1].sx - P[0].sx) * k, sz:P[0].sz + (P[1].sz - P[0].sz) * k, el:P[0].el + (P[1].el - P[0].el) * k}; ty = P[0].ty + (P[1].ty - P[0].ty) * k;
+    blade = (-1.1 + (thrust ? -.35 : .95)) + ((thrust ? -1.5 : -1.45) - (-1.1 + (thrust ? -.35 : .95))) * Math.min(1, k); lean = (thrust ? .12 : -.1) + ((thrust ? -.25 : .22) - (thrust ? .12 : -.1)) * Math.min(1, raw * 1.4); lunge = Math.sin(Math.min(1, raw) * Math.PI) * .22; }
+  else { const k = eIO(Math.min(1, (t - tm.wind - tm.strike) / tm.recover)); p = {sx:P[1].sx + (.5 - P[1].sx) * k, sz:P[1].sz + (-.1 - P[1].sz) * k, el:P[1].el + (.8 - P[1].el) * k}; ty = P[1].ty * (1 - k); blade = (thrust ? -1.5 : -1.45) + ((thrust ? 1.5 : 1.45) - 1.1) * k; lean = (thrust ? -.25 : .22) * (1 - k); }
+  const A = r.arms[1]; A.sh.rotation.set(p.sx, 0, -p.sz); A.el.rotation.x = p.el; r.torso.rotation.y = ty; r.torso.rotation.z = side * .08 * Math.sign(ty || 1) * Math.min(1, Math.abs(ty));
+  r.body.position.z = -lunge; u._lean = lean;
+  if (two){ const B = r.arms[0]; B.sh.rotation.set(p.sx * .95, 0, p.sz * .6 + .35); B.el.rotation.x = p.el + .3; }   // second hand on the grip
+  r.main.rotation.x = pole ? -1.45 + (thrust ? 0 : (blade + 1.1) * .4) : blade; r.main.rotation.z = pole ? 0 : side * .35; }
 function idleArms(u, k, ph, w8){ const r = u.rig, w = curW(u), pole = w.st === 'pole' || w.st === 'pole1', two = twoHand(w);
   if (pole){ armPose(r, 1, .7, 0, .15, .9, w8); armPose(r, 0, 1.0, 0, -.45, 1.2, w8); r.main.rotation.x = -1.35; }
   else if (two){ armPose(r, 1, .75, 0, .25, 1.0, w8); armPose(r, 0, .9, 0, -.4, 1.3, w8); r.main.rotation.x = -1.7; }
@@ -733,8 +776,8 @@ function poseUnit(u, dt, T){ const r = u.rig, w8 = Math.min(1, dt * 12), sp = Ma
   // legs follow the real movement, with a slight lean into the run and a crouch when guarding
   const fwd = sp > .3 ? Math.cos(Math.atan2(-u.vx, -u.vz) - u.face) : 1, guard = u.blk ? 1 : 0;
   r.legs.forEach((L, i) => { const p = ph + (i ? Math.PI : 0); L.hip.rotation.x = Math.sin(p) * .65 * k * (fwd < -.3 ? -1 : 1) - guard * .25; L.knee.rotation.x = -Math.max(0, Math.sin(p + .6)) * 1.15 * k - guard * .4 - .05; L.hip.rotation.z = (i ? 1 : -1) * (guard * .12 + (Math.abs(fwd) < .5 ? Math.abs(Math.sin(p)) * .2 * k : 0)); });
-  r.body.position.y = Math.abs(Math.sin(ph)) * .05 * k - guard * .08; r.body.rotation.z = Math.sin(ph) * .03 * k;
-  r.torso.rotation.x = -.14 * Math.max(0, k - .5) - guard * .1 - (u.atk && u.atk.dir === 'ust' && u.atk.t > u.atk.tm.wind ? .28 : 0) + (u.flinch > 0 ? .3 * u.flinch / .35 : 0);
+  r.body.position.y = Math.abs(Math.sin(ph)) * .05 * k - guard * .08; r.body.rotation.z = Math.sin(ph) * .03 * k; if (!u.atk){ r.body.position.z *= .8; if (r.main) r.main.rotation.z *= .8; r.torso.rotation.z *= .8; }
+  r.torso.rotation.x = -.14 * Math.max(0, k - .5) - guard * .1 + (u.atk ? (u._lean || 0) - (u.atk.dir === 'ust' && u.atk.t > u.atk.tm.wind ? .18 : 0) : 0) + (u.flinch > 0 ? .3 * u.flinch / .35 : 0);
   r.head.rotation.x = u.isPlayer ? -pitch * .4 : (u.flinch > 0 ? -.2 : 0); if (r.cape) r.cape.rotation.x = .12 + k * .3 + Math.sin(T * 3) * .03;
   const w = curW(u); if (isRanged(w)){ rangedArms(u, w8); shieldArm(u, w8); return; }
   if (u.atk) attackArms(u); else if (u.blk && !(r.shield && r.shield.visible)) weaponBlock(u); else idleArms(u, k, ph, w8);
@@ -770,11 +813,346 @@ function updateHud(dt){ if (!player) return; hudT -= dt; if (hudT <= 0){ hudT = 
 function checkEnd(){ if (ended) return; for (const t of [0, 1]){ const r = units.filter(u => u.team === t && u.rout && !u.dead).length; if (r >= 6 && r > routMsg[t] + 5){ routMsg[t] = r; feed(t ? '🏳️ Düşman askerleri kaçıyor!' : '🏳️ Askerlerin kaçıyor!', t ? 'me' : 'bad'); } }
   const b = alive(0).length, r = alive(1).length; if (b && r) return; ended = true; battleOn = false; if (document.pointerLockElement) document.exitPointerLock(); const win = r === 0;
   if (win){ shout('Zafer bizim!'); setTimeout(SFX.cry, 200); }
-  setTimeout(() => { $('endTitle').textContent = win ? 'ZAFER!' : 'YENİLGİ'; $('endTitle').style.color = win ? '#e8c46a' : '#e0503a'; $('endSub').textContent = win ? '— DÜŞMAN ORDUSU DAĞILDI —' : '— ORDUN DAĞILDI —';
+  setTimeout(() => { if (CB){ campBattleEnd(win, false); return; } $('endTitle').textContent = win ? 'ZAFER!' : 'YENİLGİ'; $('endTitle').style.color = win ? '#e8c46a' : '#e0503a'; $('endSub').textContent = win ? '— DÜŞMAN ORDUSU DAĞILDI —' : '— ORDUN DAĞILDI —';
     const m = Math.floor(battleT / 60), s = Math.floor(battleT % 60), deadR = units.filter(u => u.team === 1 && u.dead && !u.fled).length, deadB = units.filter(u => u.team === 0 && u.dead && !u.fled && !u.isPlayer).length, nR = units.filter(u => u.team === 1).length, nB = units.filter(u => u.team === 0 && !u.isPlayer).length;
     $('endStats').innerHTML = `⚔️ Senin öldürdüğün: <b>${KILLS}</b><br>💀 Düşman (${CULT[OPTS.sides[1].cult].n}): <b>${deadR}</b> ölü, <b>${FLED[1]}</b> kaçtı / ${nR}<br>🛡️ Senin ordun (${CULT[OPTS.sides[0].cult].n}): <b>${deadB}</b> ölü, <b>${FLED[0]}</b> kaçtı / ${nB}<br>⏱️ Savaş süresi: <b>${m}:${String(s).padStart(2, '0')}</b>`;
     $('endBox').classList.remove('hidden'); if (win){ [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => { tone(f, f, .45, 'sawtooth', .05, i * .2); tone(f / 2, f / 2, .45, 'triangle', .05, i * .2); }); [0, .4, .8, 1.2].forEach(d => setTimeout(() => SFX.drum(.6, true), d * 1000)); }
     else [330, 294, 262, 196].forEach((f, i) => tone(f, f * .98, .7, 'sawtooth', .05, i * .45)); }, 2200); }
+
+// ================= CAMPAIGN (SEFER): world map, kingdoms, parties, settlements =================
+let GMODE = 'menu', CB = null, CS = null;
+const mapScene = new THREE.Scene(), mapCam = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 1, 8000);
+addEventListener('resize', () => { mapCam.aspect = innerWidth / innerHeight; mapCam.updateProjectionMatrix(); });
+const WSZ = 1150;   // world half size
+const KC = {valand:0xe0c040, sturgar:0x4a7ae0, aserun:0xe0802a, kuzeyt:0x38b0b0, batan:0x3aa83a, imp:0x9a4ad0, player:0xf4f4f4, bandit:0x6a6a6a, caravan:0xc8a878};
+const KCENTER = {sturgar:[0, -760], kuzeyt:[760, -260], aserun:[520, 640], valand:[-640, 470], batan:[-760, -360], imp:[20, 20]};
+const SYL = {valand:[['Pra', 'Gal', 'Ost', 'Ver', 'Lan', 'Mar', 'Sen', 'Dun', 'Rov'], ['vel', 'dor', 'gard', 'lon', 'mont', 'ric', 'ford', 'mar']],
+  sturgar:[['Bal', 'Ruv', 'Tyal', 'Sib', 'Var', 'Kor', 'Dra', 'Ost'], ['grad', 'ovo', 'sk', 'in', 'heim', 'yar', 'mir']], aserun:[['Qas', 'Har', 'Sar', 'Uss', 'Ham', 'Iya', 'Zar', 'Mal'], ['ira', 'ab', 'un', 'ah', 'an', 'id', 'ar']],
+  kuzeyt:[['Mak', 'Ort', 'Kar', 'Tor', 'Bat', 'Ala', 'Ak', 'Kız'], ['kent', 'su', 'tepe', 'bulak', 'ordu', 'han', 'yurt']], batan:[['Mar', 'Duin', 'Seo', 'Ath', 'Car', 'Glen', 'Tor', 'Lo'], ['nach', 'dun', 'ros', 'wyn', 'ath', 'mor', 'loch']],
+  imp:[['Lyc', 'Ar', 'Myz', 'Ept', 'Dio', 'Ama', 'Ono', 'Tes'], ['aron', 'ea', 'os', 'ion', 'ira', 'ys', 'ica']]};
+const LNAMES = {valand:['Derthert', 'Aldric', 'Galbert', 'Ingomar', 'Ralf'], sturgar:['Raganvad', 'Olek', 'Varcheg', 'Yaroslav', 'Svyatop'], aserun:['Unqid', 'Hamez', 'Nasir', 'Tamir', 'Yusra'], kuzeyt:['Monchug', 'Batur', 'Tolun', 'Kaya', 'Esen'], batan:['Caladog', 'Fiachan', 'Morcon', 'Ergeon', 'Bryn'], imp:['Lucon', 'Garios', 'Rhagaea', 'Varros', 'Pentor']};
+const KNAME = k => k === 'player' ? (CS && CS.kname || 'Senin krallığın') : k === 'bandit' ? 'Haydutlar' : CULT[k] ? CULT[k].n : k;
+const crand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647);
+function MH(x, z){ const s = CS ? CS.seed : 1; let h = 9 + Math.sin(x * .004 + s) * 6 + Math.cos(z * .0035 + s * 2) * 6 + Math.sin((x + z) * .009 + s) * 3 + Math.sin(x * .021 - z * .017) * 1.2;
+  const dn = Math.hypot(x - KCENTER.sturgar[0], z - KCENTER.sturgar[1]); h += Math.max(0, 1 - dn / 420) * 22 * (.6 + .4 * Math.sin(x * .02) * Math.cos(z * .025));
+  const r = Math.max(Math.abs(x), Math.abs(z)); if (r > WSZ - 120) h -= (r - WSZ + 120) * .3;
+  for (const [lx, lz, lr] of [[300, -560, 90], [-300, 160, 70], [260, 330, 60]]){ const d = Math.hypot(x - lx, z - lz); if (d < lr * 1.6) h -= Math.max(0, 1 - d / (lr * 1.6)) * 22; }
+  return h; }
+const onLand = (x, z) => MH(x, z) > 1.5;
+function regionOf(x, z){ let best = 'imp', bd = 1e9; for (const k in KCENTER){ const d = Math.hypot(x - KCENTER[k][0], z - KCENTER[k][1]); if (d < bd){ bd = d; best = k; } } return best; }
+const BIOME = {sturgar:[0xd8dee6, 0x8a9a9a], kuzeyt:[0xb8b070, 0x8a9a4a], aserun:[0xd8b47a, 0xc89a5a], valand:[0x5a8a3a, 0x7aa04a], batan:[0x3a6a2a, 0x4a7a32], imp:[0x7a9a4a, 0x9aa85a]};
+let mapGround = null, mapObjs = null, partyTok = new Map(), setTok = new Map();
+function buildMap(){ if (mapObjs) mapScene.remove(mapObjs); mapObjs = new THREE.Group(); mapScene.add(mapObjs); partyTok.clear(); setTok.clear();
+  mapScene.background = new THREE.Color(0x8ab0d0); mapScene.fog = new THREE.Fog(0x8ab0d0, 900, 2600);
+  const hl = new THREE.HemisphereLight(0xeef4ff, 0x4a5a3a, .55), dl = new THREE.DirectionalLight(0xfff2dc, .95); dl.position.set(400, 900, 300); mapObjs.add(hl, dl);
+  const N = TOUCH ? 150 : 230, S = WSZ * 2, g = new THREE.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position, cols = [], c = new THREE.Color(), c2 = new THREE.Color();
+  for (let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), y = MH(x, z); p.setY(i, Math.max(y, -3)); const b = BIOME[regionOf(x, z)]; c.setHex(b[0]).lerp(c2.setHex(b[1]), (Math.sin(x * .03) * Math.cos(z * .027) + 1) / 2 * .7);
+    if (y > 26) c.lerp(c2.setHex(0xf4f6f8), clamp((y - 26) / 10, 0, 1)); if (y < 3) c.lerp(c2.setHex(0xd8c890), clamp((3 - y) / 2, 0, 1)); cols.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); mapGround = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, flatShading:true})); mapObjs.add(mapGround);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(S * 2, S * 2), new THREE.MeshStandardMaterial({color:0x3a78b0, roughness:.25, metalness:.2, transparent:true, opacity:.85})); water.rotation.x = -Math.PI / 2; water.position.y = 1; mapObjs.add(water);
+  // forests
+  const R = crand(CS.seed * 977 + 3), n = TOUCH ? 1400 : 3200, tg = new THREE.ConeGeometry(4, 13, 5); tg.translate(0, 6.5, 0); const im = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({color:0x2a5a24, flatShading:true}), n), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(); let k = 0;
+  for (let i = 0; i < n * 3 && k < n; i++){ const x = (R() * 2 - 1) * WSZ, z = (R() * 2 - 1) * WSZ, reg = regionOf(x, z), y = MH(x, z); const dens = {batan:.8, sturgar:.45, valand:.4, imp:.25, kuzeyt:.06, aserun:.02}[reg]; if (y < 2.5 || y > 30 || R() > dens) continue;
+    if (Math.sin(x * .012) * Math.cos(z * .014) < -.1 && reg !== 'batan') continue; const s = .7 + R() * .7; ps.set(x, y, z); sc.set(s, s, s); mm.compose(ps, q, sc); im.setMatrixAt(k++, mm); } im.count = k; mapObjs.add(im);
+  // roads between settlements of the same kingdom
+  const roadM = new THREE.MeshStandardMaterial({color:0xa89a70, roughness:1});
+  for (const a of CS.sets) for (const b of CS.sets){ if (a.id >= b.id || a.cult !== b.cult || Math.hypot(a.x - b.x, a.z - b.z) > 380) continue; const L = Math.hypot(a.x - b.x, a.z - b.z), steps = Math.ceil(L / 14);
+    for (let s = 0; s < steps; s++){ const t = (s + .5) / steps, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t; if (!onLand(x, z)) continue; const m = new THREE.Mesh(BOX, roadM); m.scale.set(3.2, .3, L / steps + .5); m.position.set(x, MH(x, z) + .3, z); m.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); mapObjs.add(m); } }
+  for (const st of CS.sets) buildSetTok(st); }
+function buildSetTok(st){ const g = new THREE.Group(), y = MH(st.x, st.z), wall = M(st.cult === 'aserun' ? 0xd8c09a : st.cult === 'sturgar' ? 0x8a7a6a : 0xb8b0a0, {flatShading:true}), roof = M(st.cult === 'aserun' ? 0xc8a878 : 0x8a3a2a, {flatShading:true});
+  if (st.type === 'village'){ for (let i = 0; i < 6; i++){ const a = i / 6 * 6.28, r = 7 + (i % 2) * 4; add(g, BOX, M(0xa88a5a), Math.cos(a) * r, 2, Math.sin(a) * r, 5, 4, 4); add(g, CONE, roof, Math.cos(a) * r, 5.4, Math.sin(a) * r, 4.2, 3, 4.2); }
+    for (let i = 0; i < 4; i++) add(g, BOX, M(i % 2 ? 0xc8b860 : 0x8aa040), (i - 1.5) * 9, .4, 20, 8, .5, 9); }
+  else { const big = st.type === 'town', R = big ? 30 : 18, nW = big ? 14 : 10; for (let i = 0; i < nW; i++){ const a = i / nW * 6.28, a2 = (i + 1) / nW * 6.28, x = (Math.cos(a) + Math.cos(a2)) / 2 * R, z = (Math.sin(a) + Math.sin(a2)) / 2 * R; const w = add(g, BOX, wall, x, 4, z, R * 6.28 / nW + 1, 8, 2.5); w.rotation.y = -(a + a2) / 2 + Math.PI / 2; add(g, CYL, wall, Math.cos(a) * R, 6, Math.sin(a) * R, 2.6, 12, 2.6); add(g, CONE, roof, Math.cos(a) * R, 13.5, Math.sin(a) * R, 3.2, 4, 3.2); }
+    add(g, BOX, wall, 0, big ? 9 : 8, 0, big ? 13 : 10, big ? 18 : 16, big ? 13 : 10); add(g, CONE, roof, 0, big ? 21 : 18.5, 0, big ? 10 : 8, 8, big ? 10 : 8).rotation.y = Math.PI / 4;
+    if (big) for (let i = 0; i < 12; i++){ const a = i / 12 * 6.28 + .2, r = 13 + (i % 3) * 4; add(g, BOX, M(0xb89a6a), Math.cos(a) * r, 2.5, Math.sin(a) * r, 5, 5, 5); add(g, CONE, roof, Math.cos(a) * r, 6.5, Math.sin(a) * r, 4, 3, 4); } }
+  const flag = add(g, BOX, M(KC[st.owner] || 0xffffff, {side:THREE.DoubleSide}), 3, st.type === 'village' ? 14 : st.type === 'town' ? 34 : 30, 0, 6, 4, .3); add(g, CYL, M(0x4a3020), 0, st.type === 'village' ? 11 : st.type === 'town' ? 31 : 27, 0, .4, 9, .4);
+  g.position.set(st.x, y, st.z); mapObjs.add(g); setTok.set(st.id, {g, flag}); }
+function partyModel(color, big){ const g = new THREE.Group(), s = big ? 1.25 : 1; add(g, BOX, M(0x5a3a22), 0, 3.2 * s, 0, 2.2 * s, 2.2 * s, 5 * s); for (const [x, z] of [[-.8, -1.8], [.8, -1.8], [-.8, 1.8], [.8, 1.8]]) add(g, BOX, M(0x3a2414), x * s, 1.1 * s, z * s, .6 * s, 2.4 * s, .6 * s);
+  add(g, BOX, M(0x5a3a22), 0, 4.8 * s, -2.8 * s, 1.2 * s, 2.6 * s, 1.2 * s); add(g, CYL, M(color), 0, 6.2 * s, .2, 1.1 * s, 3.2 * s, 1.1 * s); add(g, SPL, M(0xe8bc98), 0, 8.4 * s, .2, .9 * s);
+  add(g, CYL, M(0x4a3020), 1.6 * s, 9 * s, .8, .25, 12 * s, .25); const fl = add(g, BOX, M(color, {side:THREE.DoubleSide}), 3.4 * s, 13 * s, .8, 3.6 * s, 2.6 * s, .2); g.userData.flag = fl; return g; }
+
+// ---------- troop helpers ----------
+const ROLEN = {inf:'Piyade', arch:'Okçu', cav:'Süvari', ha:'Atlı okçu'};
+const troopName = s => CULT[s.cult].n.split(' ')[0] + ' ' + (s.role === 'arch' && CULT[s.cult].arch[0] && WN(CULT[s.cult].arch[0]).st === 'xbow' ? 'Arbaletçi' : ROLEN[s.role]) + ' ' + '★'.repeat(s.tier);
+const strength = list => list.reduce((a, s) => a + s.n * Math.pow(s.tier, 1.25) * (s.role === 'cav' || s.role === 'ha' ? 1.4 : 1), 0);
+const tcount = list => list.reduce((a, s) => a + s.n, 0);
+function addTroops(list, cult, role, tier, n){ if (n <= 0) return; let s = list.find(x => x.cult === cult && x.role === role && x.tier === tier); if (!s){ s = {cult, role, tier, n:0, xp:0}; list.push(s); } s.n += n; }
+function mkArmy(cult, n, tmin, tmax, R){ const L = []; for (let i = 0; i < n; i++){ const r = R(), role = r < .55 ? 'inf' : r < .78 ? 'arch' : cult === 'kuzeyt' && r < .9 ? 'ha' : 'cav'; addTroops(L, cult, role, Math.min(5, tmin + Math.floor(R() * (tmax - tmin + 1))), 1); } return L; }
+function killTroops(list, n){ let left = n; const order = list.slice().sort((a, b) => a.tier - b.tier); while (left > 0 && tcount(list) > 0){ for (const s of order){ if (left <= 0) break; if (s.n > 0){ s.n--; left--; } } } for (let i = list.length - 1; i >= 0; i--) if (list[i].n <= 0) list.splice(i, 1); }
+const wage = s => s.n * (s.tier + (s.role === 'cav' || s.role === 'ha' ? 2 : 0)) * .6;
+const recruitCost = (tier, role) => 10 + tier * tier * 12 + (role === 'cav' || role === 'ha' ? 40 : 0);
+const upCost = s => 15 * s.tier + (s.tier >= 3 ? 30 : 0);
+
+// ---------- new campaign ----------
+function newCampaign(name, cult){ const seed = Math.floor(Math.random() * 1e6) + 7, R = crand(seed);
+  CS = {v:1, seed, name, cult, day:1, hour:8, gold:600, food:30, renown:10, troops:[], faction:null, hostile:[], kname:null, hero:{main:WN('Kısa Kılıç').id, side:WN('Av Yayı').id, shield:'round', mount:1, armor:16, hp:140, owned:[]}, sets:[], lords:[], parties:[], wars:[], log:[], loot:0, morale:70, pid:1};
+  addTroops(CS.troops, cult, 'inf', 1, 8); addTroops(CS.troops, cult, 'arch', 1, 4);
+  // settlements per kingdom
+  let id = 0; for (const k of CKEYS){ const [cx, cz] = KCENTER[k], types = ['town', 'town', 'castle', 'castle', 'village', 'village', 'village', 'village', 'village'], used = new Set();
+    for (const type of types){ let x, z, ok = false; for (let t = 0; t < 400 && !ok; t++){ const a = R() * 6.28, r = (type === 'town' ? 60 : 90) + R() * (type === 'village' ? 330 : 280); x = cx + Math.cos(a) * r; z = cz + Math.sin(a) * r; ok = onLand(x, z) && MH(x, z) < 30 && Math.max(Math.abs(x), Math.abs(z)) < WSZ - 140 && CS.sets.every(s => Math.hypot(s.x - x, s.z - z) > 105); }
+      if (!ok) continue; let nm; do { nm = SYL[k][0][Math.floor(R() * SYL[k][0].length)] + SYL[k][1][Math.floor(R() * SYL[k][1].length)]; } while (used.has(nm)); used.add(nm);
+      const st = {id:id++, name:nm, type, cult:k, x, z, owner:k, fief:null, garrison:[], pool:[], prosp:R() * .5 + .5, siege:null}; if (type !== 'village') st.garrison = mkArmy(k, type === 'town' ? 34 : 22, 1, 3, R); CS.sets.push(st); } }
+  // lords
+  for (const k of CKEYS){ const homes = CS.sets.filter(s => s.cult === k && s.type !== 'village'); LNAMES[k].slice(0, 4).forEach((nm, i) => { const h = homes[i % homes.length]; CS.lords.push({id:'L' + CS.lords.length, name:(i === 0 ? 'Kral ' : 'Lord ') + nm, k, king:i === 0, home:h.id, dead:0}); }); }
+  CS.lords.forEach(l => spawnLordParty(l, R)); for (let i = 0; i < 12; i++) spawnBandits(R); for (let i = 0; i < 6; i++) spawnCaravan(R);
+  // a few starting wars
+  const ks = CKEYS.slice(); for (let i = 0; i < 3; i++){ const a = ks[Math.floor(R() * 6)], b = ks[Math.floor(R() * 6)]; if (a !== b) setWar(a, b, true, true); }
+  const home = CS.sets.filter(s => s.cult === cult && s.type === 'town')[0] || CS.sets.find(s => s.cult === cult); CS.x = home.x + 30; CS.z = home.z + 30; CS.tx = CS.x; CS.tz = CS.z;
+  refreshPools(true); mlog('📜 ' + name + ', seferin başladı! ' + KNAME(cult) + ' topraklarındasın.'); }
+function spawnLordParty(l, R){ const h = CS.sets.find(s => s.id === l.home && s.owner === l.k) || CS.sets.find(s => s.owner === l.k && s.type !== 'village'); if (!h){ l.dead = 999; return; }
+  const p = {id:'P' + (CS.pid++), kind:'lord', lord:l.id, name:l.name, k:l.k, x:h.x + 15, z:h.z + 15, tx:h.x, tz:h.z, troops:mkArmy(l.k, l.king ? 70 : 35 + Math.floor((R || Math.random)() * 25), 1, l.king ? 4 : 3, R || Math.random), state:'idle', t:0}; CS.parties.push(p); return p; }
+function spawnBandits(R){ R = R || Math.random; let x, z; for (let t = 0; t < 50; t++){ x = (R() * 2 - 1) * (WSZ - 200); z = (R() * 2 - 1) * (WSZ - 200); if (onLand(x, z) && CS.sets.every(s => Math.hypot(s.x - x, s.z - z) > 90)) break; }
+  const reg = regionOf(x, z), kind = {batan:['Orman eşkıyaları', 'arch'], sturgar:['Dağ haydutları', 'inf'], aserun:['Çöl akıncıları', 'cav'], kuzeyt:['Bozkır akıncıları', 'ha'], valand:['Yağmacılar', 'inf'], imp:['Yağmacılar', 'inf']}[reg];
+  const L = []; const n = 6 + Math.floor(R() * 18); addTroops(L, reg, 'inf', 1, Math.ceil(n * .6)); addTroops(L, reg, kind[1] === 'inf' ? 'arch' : kind[1], kind[1] === 'inf' ? 1 : 2, Math.floor(n * .4));
+  CS.parties.push({id:'P' + (CS.pid++), kind:'bandit', name:kind[0], k:'bandit', x, z, tx:x, tz:z, troops:L, home:{x, z}, state:'idle', t:0}); }
+function spawnCaravan(R){ R = R || Math.random; const towns = CS.sets.filter(s => s.type === 'town'); const a = towns[Math.floor(R() * towns.length)]; const L = []; addTroops(L, a.cult, 'inf', 2, 8); addTroops(L, a.cult, 'cav', 2, 3);
+  CS.parties.push({id:'P' + (CS.pid++), kind:'caravan', name:a.name + ' kervanı', k:a.owner, x:a.x + 12, z:a.z, tx:a.x, tz:a.z, troops:L, state:'idle', t:0, gold:300}); }
+const warKey = (a, b) => [a, b].sort().join('|');
+const atWar = (a, b) => { if (a === b) return false; if (a === 'bandit' || b === 'bandit') return true; if (a === 'caravan' || b === 'caravan') return false; return CS.wars.includes(warKey(a, b)); };
+function setWar(a, b, on, quiet){ const k = warKey(a, b); const i = CS.wars.indexOf(k); if (on && i < 0) CS.wars.push(k); if (!on && i >= 0) CS.wars.splice(i, 1); if (!quiet) mlog(on ? '⚔️ ' + KNAME(a) + ' ile ' + KNAME(b) + ' savaşa girdi!' : '🕊️ ' + KNAME(a) + ' ile ' + KNAME(b) + ' barış yaptı.'); }
+const myFac = () => CS.faction ? CS.faction.k : null;   // the kingdom the player fights for (or 'player')
+function hostileToMe(k){ if (k === 'bandit') return true; if (k === 'caravan') return false; const f = myFac(); if (f) return atWar(f, k); return CS.hostile.includes(k); }
+function refreshPools(all){ for (const s of CS.sets){ if (!all && Math.random() < .5) continue; s.pool = []; const n = s.type === 'village' ? 3 + Math.floor(Math.random() * 4) : s.type === 'town' ? 4 : 2;
+  for (let i = 0; i < n; i++){ const r = Math.random(), role = s.type === 'castle' ? (r < .5 ? 'cav' : 'inf') : r < .62 ? 'inf' : r < .9 ? 'arch' : 'cav'; s.pool.push({cult:s.cult, role:role === 'cav' && s.cult === 'kuzeyt' && Math.random() < .5 ? 'ha' : role, tier:s.type === 'village' ? 1 : s.type === 'town' ? 1 + (Math.random() < .4 ? 1 : 0) : 2}); } } }
+function mlog(t){ CS && CS.log.push(t); const d = document.createElement('div'); d.textContent = t; $('mLog').appendChild(d); setTimeout(() => d.remove(), 9000); while ($('mLog').children.length > 6) $('mLog').firstChild.remove(); }
+
+// ---------- save / load ----------
+function saveCamp(silent){ if (!CS) return; try { localStorage.setItem('warsalt_camp', JSON.stringify(CS)); if (!silent) mlog('💾 Sefer kaydedildi.'); } catch(e){ mlog('Kaydedilemedi!'); } }
+function loadCamp(){ try { const d = JSON.parse(localStorage.getItem('warsalt_camp')); if (d && d.v === 1){ CS = d; return true; } } catch(e){} return false; }
+
+// ---------- title / new campaign screens ----------
+$('tCustom').onclick = () => { $('title').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+$('cbBack').onclick = () => { $('menu').classList.add('hidden'); $('title').classList.remove('hidden'); };
+let ncCult = 'imp';
+$('tCamp').onclick = () => { ac(); $('title').classList.add('hidden'); $('newCamp').classList.remove('hidden'); $('ncCont').classList.toggle('hidden', !localStorage.getItem('warsalt_camp'));
+  $('ncCult').innerHTML = CKEYS.map(k => `<button data-k="${k}" class="${ncCult === k ? 'on' : ''}">${CULT[k].ic} ${CULT[k].n}<small>${CULT[k].d}</small></button>`).join('');
+  $('ncCult').querySelectorAll('button').forEach(b => b.onclick = () => { ncCult = b.dataset.k; $('ncCult').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }); };
+$('ncBack').onclick = () => { $('newCamp').classList.add('hidden'); $('title').classList.remove('hidden'); };
+$('ncStart').onclick = () => { if (localStorage.getItem('warsalt_camp') && !confirm('Kayıtlı seferin silinip yenisi başlasın mı?')) return; newCampaign(($('ncName').value || 'Sancaktar').trim(), ncCult); enterMap(); saveCamp(true); };
+$('ncLoad').onclick = () => { if (loadCamp()) enterMap(); };
+function enterMap(){ $('newCamp').classList.add('hidden'); $('title').classList.add('hidden'); $('hud').classList.add('hidden'); $('mapHud').classList.remove('hidden'); GMODE = 'map'; if (!mapObjs || mapObjs.userData.seed !== CS.seed){ buildMap(); mapObjs.userData.seed = CS.seed; }
+  partyTok.forEach(t => mapObjs.remove(t)); partyTok.clear(); setTok.forEach((t, id) => { const st = CS.sets.find(s => s.id === id); t.flag.material = M(KC[st.owner] || 0xffffff, {side:THREE.DoubleSide}); }); mapPaused = true; updMapHud(); if (ROAR) roar(0); }
+
+// ---------- map input ----------
+let mapYaw = .6, mapZoom = 1, mapPaused = true, mdrag = null, labels = new Map();
+const MKEY = {};
+addEventListener('keydown', e => { if (GMODE !== 'map') return; if ($('mPanel').classList.contains('hidden') === false) return; if (e.code === 'Space'){ e.preventDefault(); mapPaused = !mapPaused; mlog(mapPaused ? '⏸ Zaman durdu' : '▶ Zaman akıyor'); } MKEY[e.code] = true; });
+addEventListener('keyup', e => { MKEY[e.code] = false; });
+$('c').addEventListener('pointerdown', e => { if (GMODE !== 'map') return; mdrag = {x:e.clientX, y:e.clientY, b:e.button, moved:0, id:e.pointerId}; });
+addEventListener('pointermove', e => { if (GMODE !== 'map' || !mdrag || e.pointerId !== mdrag.id) return; const dx = e.clientX - mdrag.x; mdrag.moved += Math.abs(dx) + Math.abs(e.clientY - mdrag.y); if (mdrag.b === 2 || (TOUCH && mdrag.moved > 12)) mapYaw -= dx * .006; mdrag.x = e.clientX; mdrag.y = e.clientY; });
+addEventListener('pointerup', e => { if (GMODE !== 'map' || !mdrag || e.pointerId !== mdrag.id) return; const d = mdrag; mdrag = null; if (d.b === 0 && d.moved < 12) mapClick(e.clientX, e.clientY); });
+addEventListener('wheel', e => { if (GMODE === 'map') mapZoom = clamp(mapZoom * (e.deltaY > 0 ? 1.12 : .89), .35, 3.2); }, {passive:true});
+let pinch = null; addEventListener('touchmove', e => { if (GMODE !== 'map' || e.touches.length !== 2) { pinch = null; return; } const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) mapZoom = clamp(mapZoom * pinch / d, .35, 3.2); pinch = d; mdrag = null; }, {passive:true});
+const _rc = new THREE.Raycaster(), _v2 = new THREE.Vector2(), _pv = new THREE.Vector3();
+function screenOf(x, y, z){ _pv.set(x, y, z).project(mapCam); return {x:(_pv.x * .5 + .5) * innerWidth, y:(-_pv.y * .5 + .5) * innerHeight, ok:_pv.z < 1}; }
+function mapClick(cx, cy){ ac(); // click a party, a settlement or the ground
+  let best = null, bd = 34; for (const p of CS.parties){ const s = screenOf(p.x, MH(p.x, p.z) + 6, p.z); const d = Math.hypot(s.x - cx, s.y - cy); if (s.ok && d < bd){ bd = d; best = {party:p}; } }
+  for (const st of CS.sets){ const s = screenOf(st.x, MH(st.x, st.z) + 10, st.z); const d = Math.hypot(s.x - cx, s.y - cy) - 10; if (s.ok && d < bd){ bd = d; best = {set:st}; } }
+  if (best){ CS.target = best.party ? {party:best.party.id} : {set:best.set.id}; mapPaused = false; return; }
+  _v2.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); _rc.setFromCamera(_v2, mapCam); const hit = _rc.intersectObject(mapGround)[0]; if (hit && onLand(hit.point.x, hit.point.z)){ CS.target = {x:hit.point.x, z:hit.point.z}; mapPaused = false; } }
+
+// ---------- map simulation ----------
+const pspeed = list => { const n = tcount(list), cav = list.reduce((a, s) => a + (s.role === 'cav' || s.role === 'ha' ? s.n : 0), 0); return clamp(13 - n * .035 + (n ? cav / n * 3 : 0), 6, 15); };
+function moveToward(o, tx, tz, sp, dt){ const dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz); if (d < .5) return true; const st = Math.min(d, sp * dt), nx = o.x + dx / d * st, nz = o.z + dz / d * st;
+  if (onLand(nx, nz)){ o.x = nx; o.z = nz; } else { const a = Math.atan2(dz, dx) + .9; const ax = o.x + Math.cos(a) * st, az = o.z + Math.sin(a) * st; if (onLand(ax, az)){ o.x = ax; o.z = az; } } o.face = Math.atan2(dx, dz); return d < st + .5; }
+const HOURS_PER_SEC = 4;
+let hourAcc = 0;
+function mapTick(dt){ const moving = !mapPaused && $('mPanel').classList.contains('hidden'); if (!moving) return; const hrs = dt * HOURS_PER_SEC;
+  // player movement toward the target
+  let tx = CS.x, tz = CS.z, tp = null, tsetl = null; if (CS.target){ if (CS.target.party){ tp = CS.parties.find(p => p.id === CS.target.party); if (tp){ tx = tp.x; tz = tp.z; } else CS.target = null; } else if (CS.target.set !== undefined){ tsetl = CS.sets.find(s => s.id === CS.target.set); tx = tsetl.x; tz = tsetl.z; } else { tx = CS.target.x; tz = CS.target.z; } }
+  const sp = pspeed(CS.troops) * (CS.food <= 0 ? .7 : 1); const arrived = CS.target ? moveToward(CS, tx, tz, sp, hrs) : true;
+  if (tp && Math.hypot(tp.x - CS.x, tp.z - CS.z) < 9){ CS.target = null; mapPaused = true; encounter(tp, false); return; }
+  if (tsetl && Math.hypot(tsetl.x - CS.x, tsetl.z - CS.z) < 14){ CS.target = null; mapPaused = true; openSettlement(tsetl); return; }
+  if (arrived && CS.target && !tp && !tsetl){ CS.target = null; mapPaused = true; }
+  // AI parties
+  for (const p of CS.parties){ aiParty(p, hrs); }
+  // AI battles between hostile parties
+  for (let i = 0; i < CS.parties.length; i++) for (let j = i + 1; j < CS.parties.length; j++){ const a = CS.parties[i], b = CS.parties[j]; if (a.dead || b.dead || !atWar(a.k, b.k) || (a.kind === 'bandit' && b.kind === 'bandit')) continue; if (Math.hypot(a.x - b.x, a.z - b.z) < 7) autoBattle(a, b); }
+  CS.parties = CS.parties.filter(p => !p.dead);
+  // hostile parties hunting the player
+  for (const p of CS.parties){ if (!hostileToMe(p.k)) continue; const d = Math.hypot(p.x - CS.x, p.z - CS.z); if (d < 8){ mapPaused = true; CS.target = null; encounter(p, true); return; } }
+  hourAcc += hrs; while (hourAcc >= 1){ hourAcc -= 1; CS.hour++; if (CS.hour >= 24){ CS.hour = 0; CS.day++; newDay(); } } }
+function aiParty(p, hrs){ p.t -= hrs; const sp = pspeed(p.troops) * (p.kind === 'caravan' ? .8 : 1);
+  if (p.kind === 'bandit'){ if (p.t <= 0){ p.t = 3; p.chase = null; let best = null, bd = 130; for (const q of CS.parties){ if (q === p || q.kind === 'bandit') continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd && strength(q.troops) < strength(p.troops) * .9){ bd = d; best = q; } }
+      const dp = Math.hypot(CS.x - p.x, CS.z - p.z); if (dp < 140 && strength(CS.troops) < strength(p.troops) * 1.1 && dp < bd) best = 'me'; p.chase = best; if (!best){ const a = Math.random() * 6.28; p.tx = p.home.x + Math.cos(a) * 120; p.tz = p.home.z + Math.sin(a) * 120; } }
+    if (p.chase === 'me'){ p.tx = CS.x; p.tz = CS.z; } else if (p.chase && !p.chase.dead){ p.tx = p.chase.x; p.tz = p.chase.z; } moveToward(p, p.tx, p.tz, sp * .9, hrs); return; }
+  if (p.kind === 'caravan'){ if (Math.hypot(p.tx - p.x, p.tz - p.z) < 6 || p.t < -48){ const towns = CS.sets.filter(s => s.type === 'town' && !atWar(s.owner, p.k)); const t = towns[Math.floor(Math.random() * towns.length)]; if (t){ p.tx = t.x; p.tz = t.z; } p.t = 0; } moveToward(p, p.tx, p.tz, sp, hrs); return; }
+  // lords
+  const sg = p.state === 'siege' && CS.sets.find(x => x.id === p.siegeOf); if (sg && atWar(p.k, sg.owner) && strength(p.troops) > strength(sg.garrison) * .9) p.t = Math.max(p.t, 1);
+  if (p.t <= 0){ p.t = 4; const st = strength(p.troops), home = CS.sets.find(s => s.owner === p.k && s.type !== 'village' && (s.id === (CS.lords.find(l => l.id === p.lord) || {}).home)) || CS.sets.find(s => s.owner === p.k && s.type !== 'village');
+    p.state = 'patrol'; p.siegeT = 0;
+    if (st < 40 && home){ p.state = 'recruit'; p.tx = home.x; p.tz = home.z; }
+    else { let best = null, bd = 260; for (const q of CS.parties){ if (q === p || !atWar(p.k, q.k) || q.kind === 'caravan' && !atWar(p.k, q.k)) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd && strength(q.troops) < st * .85){ bd = d; best = q; } }
+      const dp = Math.hypot(CS.x - p.x, CS.z - p.z); if (hostileToMe(p.k) && dp < 220 && strength(CS.troops) + 30 < st * .85 && dp < bd) best = 'me';
+      if (best){ p.state = 'chase'; p.chase = best; }
+      else { const tgt = CS.sets.filter(s => s.type !== 'village' && atWar(p.k, s.owner) && Math.hypot(s.x - p.x, s.z - p.z) < 650 && strength(s.garrison) * 1.3 < st).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+        if (tgt && st > 60){ p.state = 'siege'; p.siegeOf = tgt.id; p.tx = tgt.x; p.tz = tgt.z; } else { const own = CS.sets.filter(s => s.owner === p.k); const o = own[Math.floor(Math.random() * own.length)]; if (o){ p.tx = o.x + (Math.random() - .5) * 120; p.tz = o.z + (Math.random() - .5) * 120; } } } } }
+  if (p.state === 'chase'){ if (p.chase === 'me'){ p.tx = CS.x; p.tz = CS.z; } else if (p.chase && !p.chase.dead){ p.tx = p.chase.x; p.tz = p.chase.z; } }
+  const there = moveToward(p, p.tx, p.tz, sp, hrs);
+  if (p.state === 'recruit' && there){ p.rec = (p.rec || 0) + hrs; if (p.rec > 24){ p.rec = 0; addTroops(p.troops, p.k, Math.random() < .3 ? 'arch' : Math.random() < .2 ? 'cav' : 'inf', 1 + Math.floor(Math.random() * 2), 6); } }
+  if (p.state === 'siege'){ const s = CS.sets.find(x => x.id === p.siegeOf); if (!s || !atWar(p.k, s.owner)){ p.state = 'patrol'; p.t = 0; return; } if (Math.hypot(s.x - p.x, s.z - p.z) < 16){ s.siege = p.id; p.siegeT = (p.siegeT || 0) + hrs;
+      if (p.siegeT > 24){ p.siegeT = 0; const a = strength(p.troops), b = strength(s.garrison) * 1.4; const win = Math.random() < a / (a + b); const lossA = Math.round(tcount(p.troops) * (win ? .15 : .4)), lossB = Math.round(tcount(s.garrison) * (win ? 1 : .3)); killTroops(p.troops, lossA); killTroops(s.garrison, lossB);
+        if (win){ const prev = s.owner, wasMine = s.fief === 'me' || prev === 'player'; s.owner = p.k; s.fief = null; s.siege = null; const g = []; for (const t of p.troops) if (t.n > 4){ const m = Math.floor(t.n * .3); addTroops(g, t.cult, t.role, t.tier, m); t.n -= m; } s.garrison = g; mlog('🏰 ' + s.name + ' düştü! ' + KNAME(prev) + ' → ' + KNAME(p.k)); setFlag(s); if (wasMine) mlog('⚠️ ' + s.name + ' mülkünü kaybettin!'); }
+        else { s.siege = null; p.state = 'patrol'; } } } } }
+function setFlag(s){ const t = setTok.get(s.id); if (t) t.flag.material = M(KC[s.owner] || 0xffffff, {side:THREE.DoubleSide}); }
+function autoBattle(a, b){ const sa = strength(a.troops) * rnd(.75, 1.25), sb = strength(b.troops) * rnd(.75, 1.25); const win = sa > sb ? a : b, lose = win === a ? b : a; const ratio = Math.min(sa, sb) / Math.max(sa, sb);
+  killTroops(win.troops, Math.round(tcount(win.troops) * ratio * .35)); lose.dead = true; if (lose.kind === 'lord'){ const l = CS.lords.find(x => x.id === lose.lord); if (l) l.dead = 72; }
+  if (Math.hypot(a.x - CS.x, a.z - CS.z) < 300) mlog('⚔️ ' + win.name + ', ' + lose.name + ' ordusunu yendi.'); }
+function newDay(){ // wages, food, income, recruits, respawns, diplomacy
+  const n = tcount(CS.troops), food = Math.ceil(n / 10); CS.food -= food; if (CS.food < 0){ CS.food = 0; CS.morale -= 8; mlog('🍞 Yiyecek bitti! Askerlerin aç.'); } else CS.morale = Math.min(100, CS.morale + 2);
+  const w = Math.round(CS.troops.reduce((a, s) => a + wage(s), 0)); let inc = 0; for (const s of CS.sets) if (s.fief === 'me' || s.owner === 'player') inc += s.type === 'town' ? 120 : s.type === 'castle' ? 50 : 20; if (CS.faction && CS.faction.type === 'merc') inc += Math.round(n * 2.5);
+  CS.gold += inc - w; if (inc) mlog('💰 Gelir +' + inc + ' · Maaşlar −' + w); if (CS.gold < 0){ CS.gold = 0; CS.morale -= 10; mlog('💸 Maaşlar ödenemedi! Moral düşüyor.'); }
+  if (CS.morale < 25 && n > 0){ const d = Math.max(1, Math.round(n * .08)); killTroops(CS.troops, d); mlog('🏃 ' + d + ' asker ordudan kaçtı!'); CS.morale += 10; }
+  if (CS.day % 3 === 0) refreshPools(false);
+  for (const v of CS.sets) if (v.type === 'village'){ let best = null, bd = 1e9; for (const c of CS.sets) if (c.type !== 'village'){ const d = Math.hypot(c.x - v.x, c.z - v.z); if (d < bd){ bd = d; best = c; } } if (best && best.owner !== v.owner){ v.owner = best.owner; v.fief = best.fief; setFlag(v); } }
+  for (const s of CS.sets) if (s.type !== 'village' && s.owner !== 'player' && s.fief !== 'me' && tcount(s.garrison) < (s.type === 'town' ? 60 : 40) && !s.siege) addTroops(s.garrison, s.owner === 'player' ? CS.cult : CULT[s.owner] ? s.owner : s.cult, 'inf', 2, 2);
+  for (const p of CS.parties) if (p.kind === 'lord' && tcount(p.troops) < ((CS.lords.find(l => l.id === p.lord) || {}).king ? 140 : 100)) addTroops(p.troops, p.k, Math.random() < .3 ? 'arch' : Math.random() < .2 ? 'cav' : 'inf', 1 + Math.floor(Math.random() * 3), 3);
+  for (const l of CS.lords){ if (l.dead > 0){ l.dead -= 24; if (l.dead <= 0 && CS.sets.some(s => s.owner === l.k && s.type !== 'village')){ l.dead = 0; spawnLordParty(l); } } }
+  if (CS.parties.filter(p => p.kind === 'bandit').length < 12) spawnBandits(); if (CS.parties.filter(p => p.kind === 'caravan').length < 6) spawnCaravan();
+  if (Math.random() < .12){ const a = pick(CKEYS), b = pick(CKEYS); if (a !== b){ const on = !atWar(a, b); const wa = CS.wars.filter(k => k.includes(a)).length; if (!on || wa < 2) setWar(a, b, on); } }
+  for (const k of CKEYS){ if (CS.sets.every(s => s.owner !== k) && CS.lords.some(l => l.k === k && !l.gone)){ CS.lords.forEach(l => { if (l.k === k) l.gone = true; }); mlog('💀 ' + KNAME(k) + ' yıkıldı!'); } }
+  if (CS.day % 2 === 0) saveCamp(true); updMapHud(); }
+
+// ---------- map rendering ----------
+function mapLoop(dt, T){ mapTick(dt); const y = MH(CS.x, CS.z); const dist = 260 * mapZoom; if (MKEY.KeyQ) mapYaw += dt; if (MKEY.KeyE) mapYaw -= dt;
+  mapCam.position.set(CS.x + Math.sin(mapYaw) * dist * .75, y + dist, CS.z + Math.cos(mapYaw) * dist * .75); mapCam.lookAt(CS.x, y, CS.z);
+  // party tokens
+  const seen = new Set(); const all = [{id:'me', x:CS.x, z:CS.z, k:'player', me:true, face:CS.face}].concat(CS.parties);
+  for (const p of all){ seen.add(p.id); let t = partyTok.get(p.id); if (!t){ const col = p.me ? (CS.faction ? KC[CS.faction.k] : 0xf4f4f4) : KC[p.k] || 0xffffff; t = partyModel(col, p.me || p.kind === 'lord'); t.scale.setScalar(p.me ? 1.1 : 1); mapObjs.add(t); partyTok.set(p.id, t); }
+    t.position.set(p.x, MH(p.x, p.z), p.z); if (p.face !== undefined) t.rotation.y = p.face + Math.PI; t.userData.flag.rotation.y = Math.sin(T * 3 + p.x) * .3; }
+  for (const [id, t] of partyTok) if (!seen.has(id)){ mapObjs.remove(t); partyTok.delete(id); }
+  updLabels(all); renderer.render(mapScene, mapCam); }
+function updLabels(all){ const box = $('mapLabels'), used = new Set(), maxD = 900 * mapZoom;
+  const put = (key, x, y, z, html, col, cls) => { if (Math.hypot(x - CS.x, z - CS.z) > maxD) return; const s = screenOf(x, y, z); if (!s.ok || s.x < -50 || s.y < -20 || s.x > innerWidth + 50 || s.y > innerHeight + 20) return; used.add(key); let el = labels.get(key); if (!el){ el = document.createElement('div'); el.className = 'ml ' + (cls || ''); box.appendChild(el); labels.set(key, el); } if (el._h !== html){ el.innerHTML = html; el._h = html; } el.style.borderColor = '#' + new THREE.Color(col).getHexString(); el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; };
+  for (const st of CS.sets) put('s' + st.id, st.x, MH(st.x, st.z) + (st.type === 'village' ? 16 : 38), st.z, (st.type === 'town' ? '🏙️ ' : st.type === 'castle' ? '🏰 ' : '🏘️ ') + st.name + (st.siege ? ' ⚔️' : '') + (st.fief === 'me' || st.owner === 'player' ? ' ★' : ''), KC[st.owner] || 0xffffff, 'st');
+  for (const p of all) put('p' + p.id, p.x, MH(p.x, p.z) + 17, p.z, p.me ? '⭐ ' + CS.name + ' (' + tcount(CS.troops) + ')' : p.name + ' (' + tcount(p.troops) + ')' + (hostileToMe(p.k) ? ' ⚠️' : ''), p.me ? 0xffe08a : KC[p.k] || 0xffffff, p.me ? 'me' : '');
+  for (const [k, el] of labels) if (!used.has(k)){ el.remove(); labels.delete(k); } }
+function updMapHud(){ if (!CS) return; $('mDate').textContent = CS.day + '. gün · ' + String(CS.hour).padStart(2, '0') + ':00'; $('mGold').textContent = Math.floor(CS.gold); $('mFood').textContent = CS.food; $('mTroops').textContent = tcount(CS.troops) + ' / ' + partyLimit(); $('mRen').textContent = Math.floor(CS.renown);
+  $('mFac').textContent = CS.faction ? (CS.faction.type === 'own' ? '👑 ' + CS.kname : (CS.faction.type === 'merc' ? '🗡️ Paralı asker: ' : '🛡️ Vasal: ') + KNAME(CS.faction.k)) : '🚶 Bağımsız'; }
+const partyLimit = () => 30 + Math.floor(CS.renown / 8) + (CS.faction && CS.faction.type !== 'merc' ? 20 : 0);
+setInterval(() => { if (GMODE === 'map') updMapHud(); document.body.classList.toggle('nb', $('hud').classList.contains('hidden') || GMODE === 'map'); }, 250);
+
+// ---------- panels ----------
+function panel(html){ $('mCard').innerHTML = html; $('mPanel').classList.remove('hidden'); mapPaused = true; }
+function closePanel(){ $('mPanel').classList.add('hidden'); updMapHud(); }
+function btns(list){ return '<div class="mopts">' + list.map((b, i) => `<button data-i="${i}" ${b.dis ? 'disabled' : ''}>${b.t}</button>`).join('') + '</div>'; }
+function bindBtns(list){ $('mCard').querySelectorAll('.mopts button').forEach(b => b.onclick = () => list[+b.dataset.i].fn()); }
+function stackTable(list, opts){ return '<table class="tbl"><tr><th>Asker</th><th>Sayı</th>' + (opts && opts.xp ? '<th>Tecrübe</th><th></th>' : '') + '</tr>' + list.filter(s => s.n > 0).map((s, i) => `<tr><td>${CULT[s.cult].ic} ${troopName(s)}</td><td>${s.n}</td>` + (opts && opts.xp ? `<td>${s.tier < 5 ? Math.floor(s.xp) + ' / ' + upCost(s) * s.n : '—'}</td><td>${s.tier < 5 ? `<button data-up="${i}" ${s.xp < upCost(s) ? 'disabled' : ''}>★ Yükselt</button>` + ((s.role === 'inf' && s.tier === 2) || (s.role === 'arch' && s.tier === 2 && s.cult === 'kuzeyt') ? ` <button data-br="${i}" ${s.xp < upCost(s) || CS.gold < 60 ? 'disabled' : ''}>🐎 ${s.role === 'inf' ? 'Süvari' : 'Atlı okçu'} ($60)</button>` : '') : ''} <button data-dis="${i}">✖</button></td>` : '') + '</tr>').join('') + '</table>'; }
+function partyPanel(){ const L = CS.troops.filter(s => s.n > 0); const w = Math.round(CS.troops.reduce((a, s) => a + wage(s), 0));
+  panel(`<h2>👥 Ordun</h2><div class="bars"><span>Asker: ${tcount(CS.troops)} / ${partyLimit()}</span><span>Güç: ${Math.round(strength(CS.troops))}</span><span>Moral: ${Math.round(CS.morale)}</span><span>Günlük maaş: $${w}</span><span>Yiyecek: ${CS.food} (günde ${Math.ceil(tcount(CS.troops) / 10)})</span></div>` + stackTable(L, {xp:true}) + '<p style="font-size:13px;opacity:.75">Askerler savaşlarda tecrübe kazanır. Tecrübe dolunca ★ ile bir üst seviyeye yükseltebilirsin.</p>' + btns([{t:'Kapat', fn:closePanel}]));
+  bindBtns([{fn:closePanel}]);
+  $('mCard').querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const s = L[+b.dataset.up], cost = upCost(s), k = Math.min(s.n, Math.floor(s.xp / cost)); if (k <= 0) return; s.xp -= k * cost; s.n -= k; addTroops(CS.troops, s.cult, s.role, s.tier + 1, k); cleanStacks(); tone(660, 990, .2, 'triangle', .06); partyPanel(); });
+  $('mCard').querySelectorAll('[data-br]').forEach(b => b.onclick = () => { const s = L[+b.dataset.br], cost = upCost(s), k = Math.min(s.n, Math.floor(s.xp / cost), Math.floor(CS.gold / 60)); if (k <= 0) return; s.xp -= k * cost; s.n -= k; CS.gold -= 60 * k; addTroops(CS.troops, s.cult, s.role === 'inf' ? 'cav' : 'ha', 3, k); cleanStacks(); partyPanel(); });
+  $('mCard').querySelectorAll('[data-dis]').forEach(b => b.onclick = () => { const s = L[+b.dataset.dis]; if (confirm(s.n + ' ' + troopName(s) + ' ordudan çıkarılsın mı?')){ s.n = 0; cleanStacks(); partyPanel(); } }); }
+function cleanStacks(){ for (let i = CS.troops.length - 1; i >= 0; i--) if (CS.troops[i].n <= 0) CS.troops.splice(i, 1); }
+function charPanel(){ const h = CS.hero, m = WEAPONS[h.main], s = h.side >= 0 ? WEAPONS[h.side] : null;
+  panel(`<h2>🤺 ${CS.name}</h2><div class="bars"><span>Can: ${h.hp}</span><span>Zırh: ${h.armor}</span><span>Ün: ${Math.floor(CS.renown)}</span><span>${CULT[CS.cult].ic} ${CULT[CS.cult].n}</span></div>
+    <p>Ana silah: <b>${CLS[m.cls].ic} ${m.name}</b> · Yedek: <b>${s ? CLS[s.cls].ic + ' ' + s.name : 'yok'}</b> · Kalkan: <b>${{none:'yok', round:'yuvarlak', kite:'badem', tower:'büyük'}[h.shield]}</b> · Binek: <b>${['yaya', 'at', 'zırhlı at'][h.mount]}</b></p>
+    <p style="opacity:.8;font-size:14px">Yeni silah, zırh ve atı şehirlerdeki demirciden alırsın.</p>` + btns([{t:'Kapat', fn:closePanel}])); bindBtns([{fn:closePanel}]); }
+function kingPanel(){ const rows = CKEYS.map(k => { const ss = CS.sets.filter(s => s.owner === k), ls = CS.parties.filter(p => p.k === k && p.kind === 'lord'); const wars = CKEYS.filter(o => atWar(k, o)).map(o => CULT[o].ic).join(' ') || '—';
+    return `<tr><td>${CULT[k].ic} ${CULT[k].n}</td><td>${ss.filter(s => s.type === 'town').length} / ${ss.filter(s => s.type === 'castle').length} / ${ss.filter(s => s.type === 'village').length}</td><td>${ls.length}</td><td>${Math.round(ls.reduce((a, p) => a + tcount(p.troops), 0))}</td><td>${wars}${CS.faction && CS.faction.k === 'player' && atWar('player', k) ? ' ⭐' : ''}</td><td>${hostileToMe(k) ? '⚔️ Düşman' : 'Barış'}</td></tr>`; }).join('');
+  const mine = CS.sets.filter(s => s.owner === 'player' || s.fief === 'me');
+  const opts = [{t:'Kapat', fn:closePanel}]; if (mine.length && (!CS.faction || CS.faction.type === 'merc')) opts.unshift({t:'👑 Kendi krallığını kur', fn:foundKingdom});
+  if (CS.faction && CS.faction.type !== 'own') opts.unshift({t:'🚪 ' + KNAME(CS.faction.k) + ' hizmetinden ayrıl', fn:() => { mlog('🚪 ' + KNAME(CS.faction.k) + ' hizmetinden ayrıldın.'); CS.faction = null; CS.hostile = []; closePanel(); }});
+  panel(`<h2>👑 Krallıklar</h2><table class="tbl"><tr><th>Krallık</th><th>Şehir/Kale/Köy</th><th>Lord</th><th>Asker</th><th>Savaşta</th><th>Sana karşı</th></tr>${rows}</table><p>Mülklerin: ${mine.map(s => s.name).join(', ') || 'yok'}</p>` + btns(opts)); bindBtns(opts); }
+function foundKingdom(){ const nm = prompt('Krallığının adı ne olsun?', CS.name + ' Krallığı'); if (!nm) return; CS.kname = nm.slice(0, 28); CS.faction = {type:'own', k:'player'}; for (const s of CS.sets) if (s.fief === 'me'){ s.owner = 'player'; setFlag(s); } CS.renown += 50;
+  CKEYS.forEach(k => { if (Math.random() < .35) setWar('player', k, true); }); mlog('👑 ' + CS.kname + ' kuruldu! Artık kendi krallığının kralısın.'); [392, 523, 659, 784].forEach((f, i) => tone(f, f, .4, 'sawtooth', .05, i * .18)); partyTok.get('me') && (mapObjs.remove(partyTok.get('me')), partyTok.delete('me')); closePanel(); }
+
+// ---------- settlements ----------
+function openSettlement(s){ const friendly = !hostileToMe(s.owner) || s.owner === 'player' || s.fief === 'me', mine = s.owner === 'player' || s.fief === 'me', tName = {town:'Şehir', castle:'Kale', village:'Köy'}[s.type];
+  const head = `<h2>${s.type === 'town' ? '🏙️' : s.type === 'castle' ? '🏰' : '🏘️'} ${s.name}</h2><div class="bars"><span>${tName}</span><span>${CULT[s.owner] ? CULT[s.owner].ic : '👑'} ${KNAME(s.owner)}</span>${s.type !== 'village' ? `<span>Garnizon: ${tcount(s.garrison)}</span>` : ''}<span>💰 ${Math.floor(CS.gold)}</span><span>🍞 ${CS.food}</span>${mine ? '<span>★ Senin mülkün</span>' : ''}</div>`;
+  const o = [];
+  if (!friendly){ if (s.type !== 'village') o.push({t:'⚔️ Kuşat ve surlara saldır (garnizon: ' + tcount(s.garrison) + ')', fn:() => { closePanel(); siegeBattle(s); }}); else o.push({t:'🔥 Köyü yağmala (+yiyecek, +para, ün kaybı)', fn:() => { CS.food += 25; CS.gold += 120; CS.renown = Math.max(0, CS.renown - 5); s.prosp *= .5; CS.hostile.includes(s.owner) || CS.hostile.push(s.owner); mlog('🔥 ' + s.name + ' yağmalandı.'); closePanel(); }}); }
+  else {
+    o.push({t:'👥 Asker topla (' + s.pool.length + ' gönüllü)', fn:() => recruitPanel(s)});
+    o.push({t:'🍞 Yiyecek al (10 yiyecek = $' + (s.type === 'village' ? 20 : 30) + ')', fn:() => { const c = s.type === 'village' ? 20 : 30; if (CS.gold < c) return; CS.gold -= c; CS.food += 10; tone(500, 700, .08, 'triangle', .04); openSettlement(s); }});
+    if (s.type === 'town'){ o.push({t:'🗡️ Demirci: silah, zırh, at', fn:() => smithPanel(s)}); o.push({t:'🍺 Meyhane: dinlen (moral +20, can dolar) $' + Math.max(10, tcount(CS.troops)), fn:() => { const c = Math.max(10, tcount(CS.troops)); if (CS.gold < c) return; CS.gold -= c; CS.morale = Math.min(100, CS.morale + 20); CS.hour = 8; CS.day++; newDay(); mlog('🍺 Ordun meyhanede dinlendi.'); openSettlement(s); }});
+      if (CS.loot > 0) o.push({t:'💰 Ganimeti sat (+$' + Math.round(CS.loot) + ')', fn:() => { CS.gold += Math.round(CS.loot); CS.loot = 0; tone(700, 1000, .15, 'triangle', .05); openSettlement(s); }}); }
+    if (!mine && s.type !== 'village' && !(CS.faction && CS.faction.k === s.owner)) o.push({t:'⚔️ Kuşat (' + KNAME(s.owner) + ' sana düşman olur · garnizon ' + tcount(s.garrison) + ')', fn:() => { if (!confirm(KNAME(s.owner) + ' ile savaşa girilsin mi?')) return; closePanel(); siegeBattle(s); }});
+    if (mine && s.type !== 'village') o.push({t:'🏰 Garnizonu yönet (' + tcount(s.garrison) + ' asker)', fn:() => garrisonPanel(s)});
+    if (s.type !== 'village' && CULT[s.owner] && !CS.faction) o.push({t:'👑 ' + KNAME(s.owner) + ' kralının hizmetine gir', fn:() => joinPanel(s.owner)}); }
+  o.push({t:'🚪 Ayrıl', fn:closePanel}); panel(head + btns(o)); bindBtns(o); }
+function recruitPanel(s){ const rows = s.pool.map((t, i) => `<tr><td>${CULT[t.cult].ic} ${troopName(Object.assign({n:1}, t))}</td><td>$${recruitCost(t.tier, t.role)}</td><td><button data-r="${i}" ${CS.gold < recruitCost(t.tier, t.role) || tcount(CS.troops) >= partyLimit() ? 'disabled' : ''}>Al</button></td></tr>`).join('');
+  panel(`<h2>👥 ${s.name}: gönüllüler</h2><div class="bars"><span>💰 ${Math.floor(CS.gold)}</span><span>👥 ${tcount(CS.troops)} / ${partyLimit()}</span></div><table class="tbl"><tr><th>Gönüllü</th><th>Ücret</th><th></th></tr>${rows || '<tr><td colspan=3>Şu an gönüllü yok, birkaç gün sonra gel.</td></tr>'}</table>` + btns([{t:'Hepsini al', fn:() => { s.pool.slice().forEach((t, i) => buy1(s, t)); recruitPanel(s); }}, {t:'Geri', fn:() => openSettlement(s)}]));
+  bindBtns([{fn:() => { s.pool.slice().forEach(t => buy1(s, t)); recruitPanel(s); }}, {fn:() => openSettlement(s)}]); $('mCard').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { buy1(s, s.pool[+b.dataset.r]); recruitPanel(s); }); }
+function buy1(s, t){ const c = recruitCost(t.tier, t.role); if (CS.gold < c || tcount(CS.troops) >= partyLimit()) return; CS.gold -= c; addTroops(CS.troops, t.cult, t.role, t.tier, 1); s.pool.splice(s.pool.indexOf(t), 1); tone(600, 800, .08, 'triangle', .05); }
+const wPrice = w => Math.round((w.dmg * 9 + (isRanged(w) ? 120 : 0) + (twoHand(w) ? 60 : 0)) * (w.spd || 1) * 1.6);
+function smithPanel(s){ const h = CS.hero; const arm = [[16, 'Gambeson (hafif)', 0], [24, 'Zincir zırh', 400], [34, 'Pullu zırh', 1100], [44, 'Tam plaka zırh', 2600]], shields = [['round', 'Yuvarlak kalkan', 60], ['kite', 'Badem kalkan', 140], ['tower', 'Büyük kalkan', 220], ['none', 'Kalkansız', 0]], mounts = [[0, 'Yaya', 0], [1, 'Savaş atı', 300], [2, 'Zırhlı savaş atı', 1400]];
+  const o = [{t:'🗡️ Ana silah satın al (' + WEAPONS[h.main].name + ')', fn:() => buyWeapon(s, 'main')}, {t:'🏹 Yedek silah satın al (' + (h.side >= 0 ? WEAPONS[h.side].name : 'yok') + ')', fn:() => buyWeapon(s, 'side')}];
+  arm.forEach(([a, n, p]) => { if (a > h.armor) o.push({t:'🛡️ ' + n + ' (zırh ' + a + ') $' + p, dis:CS.gold < p, fn:() => { CS.gold -= p; h.armor = a; h.hp = 140 + (a - 16) * 2; smithPanel(s); }}); });
+  shields.forEach(([k, n, p]) => { if (k !== h.shield) o.push({t:'🛡️ ' + n + (p ? ' $' + p : ''), dis:CS.gold < p, fn:() => { CS.gold -= p; h.shield = k; smithPanel(s); }}); });
+  mounts.forEach(([k, n, p]) => { if (k !== h.mount) o.push({t:'🐎 ' + n + (p ? ' $' + p : ''), dis:CS.gold < p, fn:() => { CS.gold -= p; h.mount = k; smithPanel(s); }}); });
+  o.push({t:'Geri', fn:() => openSettlement(s)}); panel(`<h2>🗡️ ${s.name} demircisi</h2><div class="bars"><span>💰 ${Math.floor(CS.gold)}</span><span>Zırh: ${h.armor}</span><span>Can: ${h.hp}</span></div>` + btns(o)); bindBtns(o); }
+let shopTab = 'k1';
+function buyWeapon(st, slot){ const cats = slot === 'main' ? Object.keys(CLS).filter(k => !['y', 'a', 'c'].includes(k)) : ['y', 'a', 'c', 'm'];
+  if (!cats.includes(shopTab)) shopTab = cats[0]; const cur = slot === 'main' ? CS.hero.main : CS.hero.side;
+  const tabs = cats.map(k => `<button data-k="${k}" class="${shopTab === k ? 'on' : ''}">${CLS[k].ic} ${CLS[k].n}</button>`).join('');
+  const grid = WEAPONS.filter(w => w.cls === shopTab).map(w => `<div class="wc ${w.id === cur ? 'on' : ''}" data-id="${w.id}"><b>${w.name}</b><div class="t">${TNAME[w.t]} · ${twoHand(w) ? 'iki el' : isRanged(w) ? 'menzilli' : 'tek el'}</div><div class="st"><span>Hasar</span><i style="width:${w.dmg / 64 * 100}%"></i><span>Hız</span><i style="width:${w.spd / 1.4 * 100}%"></i></div><div style="margin-top:4px;color:#e8c46a;font-weight:700">${w.id === cur ? 'Kuşanılı' : '$' + wPrice(w)}</div></div>`).join('');
+  panel(`<h2>🗡️ ${slot === 'main' ? 'Ana silah' : 'Yedek silah'} satın al</h2><div class="bars"><span>💰 ${Math.floor(CS.gold)}</span></div><div class="tabs">${tabs}</div><div class="wgrid">${grid}</div>` + btns([{t:'Geri', fn:() => smithPanel(st)}]));
+  bindBtns([{fn:() => smithPanel(st)}]);
+  $('mCard').querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.k; buyWeapon(st, slot); });
+  $('mCard').querySelectorAll('.wc').forEach(c => c.onclick = () => { const w = WEAPONS[+c.dataset.id], pr = wPrice(w); if (w.id === cur) return; if (CS.gold < pr){ tone(200, 150, .15, 'square', .04); return; } CS.gold -= pr; if (slot === 'main') CS.hero.main = w.id; else CS.hero.side = w.id; mlog('🗡️ ' + w.name + ' satın aldın.'); tone(700, 1000, .15, 'triangle', .05); smithPanel(st); }); }
+function garrisonPanel(s){ const o = [{t:'⬇️ Ordundaki en düşük seviyeli 10 askeri garnizona bırak', fn:() => { const L = CS.troops.slice().sort((a, b) => a.tier - b.tier); let k = 10; for (const t of L){ const m = Math.min(k, t.n); if (m > 0){ addTroops(s.garrison, t.cult, t.role, t.tier, m); t.n -= m; k -= m; } } cleanStacks(); garrisonPanel(s); }},
+  {t:'⬆️ Garnizondan 10 asker al', fn:() => { let k = Math.min(10, partyLimit() - tcount(CS.troops)); for (const t of s.garrison){ const m = Math.min(k, t.n); if (m > 0){ addTroops(CS.troops, t.cult, t.role, t.tier, m); t.n -= m; k -= m; } } s.garrison = s.garrison.filter(t => t.n > 0); garrisonPanel(s); }}, {t:'Geri', fn:() => openSettlement(s)}];
+  panel(`<h2>🏰 ${s.name} garnizonu</h2>` + stackTable(s.garrison) + btns(o)); bindBtns(o); }
+function joinPanel(k){ const king = CS.lords.find(l => l.k === k && l.king), o = [];
+  o.push({t:'🗡️ Paralı asker ol (asker başına günlük $2,5) · ün 20+', dis:CS.renown < 20, fn:() => { CS.faction = {type:'merc', k}; mlog('🗡️ ' + KNAME(k) + ' için paralı askersin.'); closePanel(); }});
+  o.push({t:'🛡️ Vasal ol (fethettiğin yerler senin olur, +20 asker sınırı) · ün 80+', dis:CS.renown < 80, fn:() => { CS.faction = {type:'vassal', k}; CS.renown += 10; mlog('🛡️ ' + (king ? king.name : 'Kral') + ' seni vasalı yaptı!'); closePanel(); }});
+  o.push({t:'Geri', fn:closePanel}); panel(`<h2>👑 ${king ? king.name : 'Kral'} · ${KNAME(k)}</h2><p>"Kılıcını bana adamak mı istiyorsun, ${CS.name}? Ünün ${Math.floor(CS.renown)}."</p><p style="opacity:.8">Hizmete girersen ${KNAME(k)}'in düşmanları senin de düşmanın olur.</p>` + btns(o)); bindBtns(o); }
+
+// ---------- encounters & battles ----------
+function encounter(p, forced){ const hostile = hostileToMe(p.k), myS = strength(CS.troops), thS = strength(p.troops);
+  const head = `<h2>${forced ? '⚠️ Saldırı!' : '🤝 Karşılaşma'}: ${p.name}</h2><div class="bars"><span>${CULT[p.k] ? CULT[p.k].ic + ' ' + KNAME(p.k) : p.kind === 'bandit' ? '🏴 Haydut' : '🐫 Kervan'}</span><span>Onların askeri: ${tcount(p.troops)} (güç ${Math.round(thS)})</span><span>Seninki: ${tcount(CS.troops)} (güç ${Math.round(myS)})</span></div>` + stackTable(p.troops);
+  const o = [];
+  if (hostile || !forced){ o.push({t:'⚔️ Saldır! (savaşa sen de katıl)', fn:() => { closePanel(); fieldBattle(p); }}); o.push({t:'📯 Askerlerini gönder (otomatik savaş)', dis:!tcount(CS.troops), fn:() => { closePanel(); autoVsMe(p); }}); }
+  if (!hostile && !forced && p.kind !== 'bandit') o.push({t:'💬 Konuş ve ayrıl', fn:() => { mlog('💬 ' + p.name + ': "Yolun açık olsun."'); closePanel(); }});
+  if (forced) o.push({t:'🏃 Kaçmaya çalış (' + (pspeed(CS.troops) > pspeed(p.troops) ? 'muhtemelen başarılı' : 'bazı askerlerini kaybedebilirsin') + ')', fn:() => { if (pspeed(CS.troops) <= pspeed(p.troops)){ const d = Math.ceil(tcount(CS.troops) * .15); killTroops(CS.troops, d); mlog('🏃 Kaçarken ' + d + ' asker kaybettin.'); } CS.x += (CS.x - p.x) * 2; CS.z += (CS.z - p.z) * 2; if (!onLand(CS.x, CS.z)){ CS.x = p.x + 25; CS.z = p.z + 25; } p.t = 6; p.chase = null; closePanel(); }});
+  else o.push({t:'🚪 Ayrıl', fn:closePanel});
+  if (!hostile && !forced && p.kind !== 'bandit') o[0].t = '⚔️ Saldır! (' + KNAME(p.k) + ' sana düşman olur)';
+  panel(head + btns(o)); bindBtns(o); }
+function autoVsMe(p){ const sa = strength(CS.troops) * rnd(.8, 1.2) * 1.1, sb = strength(p.troops) * rnd(.8, 1.2); const win = sa > sb, ratio = Math.min(sa, sb) / Math.max(sa, sb);
+  makeHostile(p.k); const myLoss = Math.round(tcount(CS.troops) * (win ? ratio * .35 : .6)), thLoss = win ? tcount(p.troops) : Math.round(tcount(p.troops) * ratio * .3);
+  finishBattle(p, win, myLoss, thLoss, null); }
+function makeHostile(k){ if (k === 'bandit' || hostileToMe(k)) return; if (CS.faction && CS.faction.k !== 'player'){ mlog('⚠️ Hizmet ettiğin krallığın barış içinde olduğu birine saldırdın!'); CS.faction = null; } if (!CS.hostile.includes(k)) CS.hostile.push(k); if (CS.faction && CS.faction.k === 'player') setWar('player', k, true); }
+function capStacks(list){ const n = tcount(list), f = n > MAXSIDE ? MAXSIDE / n : 1; return {f, stacks:list.filter(s => s.n > 0).map(s => ({cult:s.cult, role:s.role, tier:s.tier, n:Math.max(s.n ? 1 : 0, Math.round(s.n * f)), ref:s}))}; }
+function battleMapFor(x, z){ const r = regionOf(x, z); return r === 'sturgar' ? 'kar' : r === 'aserun' ? 'col' : r === 'batan' ? 'orman' : 'ova'; }
+const battleTime = () => CS.hour < 6 || CS.hour >= 21 ? 'gece' : CS.hour < 10 ? 'sabah' : CS.hour < 17 ? 'ogle' : 'aksam';
+function fieldBattle(p, siege){ makeHostile(p.k); const A = capStacks(CS.troops), B = capStacks(p.troops);
+  CB = {stacks:[A.stacks, B.stacks], f:[A.f, B.f], enemy:p, siege:siege || null, map:battleMapFor(CS.x, CS.z), time:battleTime(), hero:CS.hero, names:[CS.faction ? KNAME(CS.faction.k) : CS.name, p.name]};
+  $('mapHud').classList.add('hidden'); GMODE = 'battle'; mapPaused = true; startBattle(); $('retreatBtn').classList.remove('hidden'); $('restart').classList.add('hidden'); }
+function siegeBattle(s){ const pseudo = {id:'S' + s.id, kind:'garrison', name:s.name + ' garnizonu', k:s.owner, troops:s.garrison, set:s}; fieldBattle(pseudo, s); }
+function campBattleEnd(win, retreated){ const res = {my:0, th:0}; const f = CB.f;
+  // casualties: 60% of the fallen die, the rest are wounded and recover
+  const deadIn = (team, st) => units.filter(u => u.team === team && u.stk === st && u.dead && !u.fled).length;
+  for (const st of CB.stacks[0]){ const d = Math.round(deadIn(0, st) / f[0] * .6); st.ref.n = Math.max(0, st.ref.n - d); res.my += d; }
+  let enemyKilled = 0; for (const st of CB.stacks[1]){ const d = Math.round(deadIn(1, st) / f[1] * (win ? 1 : .8)); enemyKilled += d; st.ref.n = Math.max(0, st.ref.n - d); res.th += d; }
+  const p = CB.enemy, eStr0 = strength(p.troops) + enemyKilled * 2;
+  finishBattle(p, win && !retreated, res.my, 0, {enemyKilled, retreated}); CB = null; }
+function finishBattle(p, win, myLoss, thLoss, extra){ // shared by auto-resolve and real battles
+  const eStr = strength(p.troops), eCount = tcount(p.troops); if (!extra){ killTroops(CS.troops, myLoss); killTroops(p.troops, thLoss); } cleanStacks(); p.troops = p.troops.filter(s => s.n > 0);
+  let html = '', loot = 0, xp = 0, prisoners = [];
+  if (win){ loot = Math.round(eStr * 1.6 + 20 + (p.gold || 0)); xp = Math.round(15 + eStr / Math.max(1, tcount(CS.troops)) * 18); CS.loot += loot * .5; CS.gold += Math.round(loot * .5); CS.renown += Math.min(40, eStr / 12 + 2);
+    for (const s of CS.troops) s.xp += xp * s.n; for (const s of p.troops) if (s.tier <= 3 && s.n > 0 && p.kind !== 'garrison') prisoners.push({cult:s.cult, role:s.role, tier:s.tier, n:Math.ceil(s.n * .5)});
+    if (p.set){ const s = p.set; const prev = s.owner; s.garrison = []; s.siege = null;
+      if (CS.faction && CS.faction.type === 'vassal'){ s.owner = CS.faction.k; s.fief = 'me'; } else if (CS.faction && CS.faction.type === 'merc'){ s.owner = CS.faction.k; s.fief = null; CS.gold += 500; } else if (CS.faction && CS.faction.type === 'own'){ s.owner = 'player'; s.fief = 'me'; } else { s.owner = 'player'; s.fief = 'me'; }
+      setFlag(s); mlog('🏰 ' + s.name + ' fethedildi! (' + KNAME(prev) + ')'); html += `<p>🏰 <b>${s.name}</b> artık ${s.fief === 'me' ? 'senin mülkün! Her gün vergi getirir.' : KNAME(s.owner) + ' krallığının. Ödül: $500'}</p>`; if (!CS.faction && s.owner === 'player') html += '<p>👑 Bir mülkün oldu! Krallıklar panelinden kendi krallığını kurabilirsin.</p>'; }
+    else { p.dead = true; if (p.kind === 'lord'){ const l = CS.lords.find(x => x.id === p.lord); if (l){ l.dead = 96; mlog('⚔️ ' + l.name + ' yenildi ve kaçtı!'); } } } }
+  else if (!(extra && extra.retreated)){ // defeat: most of the army is captured, the hero escapes
+    const keep = Math.floor(tcount(CS.troops) * .15); const all = CS.troops; let k = tcount(all) - keep; killTroops(all, k); CS.gold = Math.floor(CS.gold * .75); CS.food = Math.floor(CS.food / 2); CS.morale = 40;
+    const safe = CS.sets.filter(s => !hostileToMe(s.owner) && s.type === 'town').sort((a, b) => Math.hypot(a.x - CS.x, a.z - CS.z) - Math.hypot(b.x - CS.x, b.z - CS.z))[0]; if (safe){ CS.x = safe.x + 20; CS.z = safe.z + 20; } html += '<p>Ordunun çoğu esir düştü. Sen kaçmayı başardın ve en yakın dost şehre ulaştın.</p>'; p.t = 10; }
+  else { html += '<p>Savaştan çekildin. Ordun dağılmadan geri çekildi.</p>'; const a = Math.atan2(CS.z - p.z, CS.x - p.x); CS.x += Math.cos(a) * 40; CS.z += Math.sin(a) * 40; if (!onLand(CS.x, CS.z)){ CS.x -= Math.cos(a) * 40; CS.z -= Math.sin(a) * 40; } p.t = 8; p.chase = null; }
+  GMODE = 'map'; $('hud').classList.add('hidden'); $('endBox').classList.add('hidden'); $('mapHud').classList.remove('hidden'); clearBattle(); battleOn = false; ended = false; paused = true; $('retreatBtn').classList.add('hidden'); $('restart').classList.remove('hidden');
+  const o = [{t:'🗺️ Haritaya dön', fn:() => { closePanel(); saveCamp(true); }}];
+  if (prisoners.length){ const pc = tcount(prisoners); o.unshift({t:'⛓️ Esirleri ordunu yaz (' + pc + ' asker, ücretsiz)', fn:() => { let room = partyLimit() - tcount(CS.troops); for (const s of prisoners){ const m = Math.min(room, s.n); addTroops(CS.troops, s.cult, s.role, s.tier, m); room -= m; } mlog('⛓️ Esirler orduna katıldı.'); closePanel(); saveCamp(true); }}); }
+  panel(`<h2 style="color:${win ? '#e8c46a' : '#e0503a'}">${win ? '🏆 ZAFER!' : extra && extra.retreated ? '🏳️ Geri çekildin' : '💀 YENİLGİ'}</h2><div class="bars"><span>Kaybın: ${myLoss} asker</span>${extra ? `<span>Düşman kaybı: ${extra.enemyKilled}</span>` : `<span>Düşman kaybı: ${thLoss}</span>`}${win ? `<span>Ganimet: $${Math.round(loot * .5)} + ${Math.round(loot * .5)} değerinde eşya</span><span>Tecrübe: +${xp}/asker</span>` : ''}</div>` + html + btns(o)); bindBtns(o); saveCamp(true); }
+
+// ---------- map HUD buttons ----------
+$('bParty').onclick = partyPanel; $('bChar').onclick = charPanel; $('bKing').onclick = kingPanel; $('bSave').onclick = () => saveCamp(false);
+$('bWait').onclick = () => { mapPaused = !mapPaused; CS.target = null; mlog(mapPaused ? '⏸ Zaman durdu' : '⏳ Bekliyorsun, zaman akıyor'); };
+$('bMenu').onclick = () => { saveCamp(true); GMODE = 'menu'; $('mapHud').classList.add('hidden'); $('title').classList.remove('hidden'); };
+$('retreatBtn').onclick = () => { if (!CB) return; setPause(false); ended = true; battleOn = false; if (document.pointerLockElement) document.exitPointerLock(); campBattleEnd(false, true); };
+$('endMap').onclick = () => {};
+window.__C = {unpause(){ mapPaused = false; }, get CS(){ return CS; }, fieldBattle, openSettlement, encounter, mapTick, partyPanel, kingPanel, smithPanel, get GMODE(){ return GMODE; }, campBattleEnd};
 
 // ================= MAIN LOOP =================
 let last = performance.now(), tickA = 0, slotT = 0;
@@ -786,6 +1164,7 @@ function step(dt, T){ battleT += dt; readAimDir(); sndBudget = 0; buildGrid();
   updateProjs(dt); updateParts(dt); FLAGS.forEach((f, i) => { f.rotation.y = Math.sin(T * 2 + i) * .25; }); musicTick(dt);
   let fighting = 0; for (const u of units) if (u.atk && !u.dead) fighting++; roar(Math.min(.12, fighting * .004)); }
 function loop(now){ requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; const T = now / 1000;
+  if (GMODE === 'map' && CS){ mapLoop(dt, T); return; }
   if (!battleOn && !ended){ camera.position.set(Math.sin(T * .04) * 160, 40, Math.cos(T * .04) * 160); camera.lookAt(0, 4, 0); renderer.render(scene, camera); return; }
   if (paused){ renderer.render(scene, camera); return; }
   step(dt, T); updateCamera(dt); updateHud(dt); checkEnd(); renderer.render(scene, camera); }
