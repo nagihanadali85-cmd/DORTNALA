@@ -238,7 +238,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
 <button class="touch tbtn soft" id="jumpBtn">Zıpla</button>
 <button class="touch tbtn soft" id="gallopBtn">Dörtnala</button>
 <button class="touch tbtn soft" id="downBtn">Alçal</button>
-<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="chatBtn" class="mpbtn">Sohbet</button><button id="campBtn">Kamp</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button><button id="photoBtn">📷</button><button id="drinkBtn" style="display:none">🍺 İç</button></div>
+<div id="tsec"><button id="weapBtn">Silah</button><button id="buildBtn" class="cbtn">Yap</button><button id="flyBtn" class="cbtn">Uç</button><button id="undoBtn" class="cbtn">Geri al</button><button id="chatBtn" class="mpbtn">Sohbet</button><button id="campBtn">Kamp</button><button id="mountBtn">İn / Bin</button><button id="actBtn">Konuş</button><button id="eatBtn">Ye</button><button id="photoBtn">📷</button><button id="drinkBtn" style="display:none">🍺 İç</button><button id="cheersBtn" style="display:none">🍻 Şerefe</button></div>
 <div id="rotHint">Daha rahat oynamak için telefonu yan çevir.<br><button id="rotClose" class="ghost">Tamam</button></div>
 
 <div class="panel" id="start">
@@ -263,6 +263,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
       <span>G</span><span>Konuş, dükkâna gir, satıcıyla alışveriş yap</span>
       <span>Y</span><span>Çantadan yiyecek ye. Tokluk barı boşalırsa canın azalır</span>
       <span>B</span><span>Salonda otururken içkini yudumla (her yudumda bardak azalır)</span>
+      <span>C</span><span>Salonda kadeh tokuştur (masadakilerle şerefe!)</span>
       <span>O</span><span>Fotoğraf modu: kamerayı serbestçe gezdir, filtre seç, fotoğraf çek (Boşluk)</span>
       <span>Yemek</span><span>Seyyar aşçılar, salon, bakkal, yabani meyve çalıları ve kamp ateşleri</span>
       <span>Av</span><span>Hayvanı vur, yanına gidip G ile et ve post al. Eti ateşte pişir, postu bakkala sat</span>
@@ -1041,6 +1042,7 @@ function makePerson(o){
     add(knee, T(.07, .058, .3), o.pants, 0, -.15, 0, 1);
     add(knee, T(.074, .07, .2), boots, 0, -.33, 0, 1);
     add(knee, BOX, boots, 0, -.45, -.06, .12, .07, .25); add(knee, BOX, M(0x1a1410), 0, -.47, .05, .1, .05, .07);
+    if (!TOUCH){ add(knee, SPH, boots, 0, -.45, -.17, .062, .04, .06, false); add(knee, BOX, M(0x2a1a10), 0, -.488, -.07, .125, .018, .28, false); add(knee, T(.078, .078, .02), M(0x2a1a10), 0, -.235, 0, 1); }
     if (o.spurs) add(knee, new THREE.TorusGeometry(.035, .008, 4, 10), M(0xaaaaaa, {metalness:.8, roughness:.3}), 0, -.44, .11, 1).rotation.y = Math.PI / 2;
     rig.legs.push({hip, knee});
   }
@@ -1051,6 +1053,8 @@ function makePerson(o){
   add(torso, SPH, o.top, 0, .44, -.05, .2, .15, .14);
   for (const s of [-1, 1]) add(torso, BOX, o.top, s * .05, .6, -.1, .07, .05, .03).rotation.z = s * .5;   // collar
   add(torso, T(.055, .06, .12), sk, 0, .66, 0, 1);
+  if (!TOUCH && !o.dress && !o.sleeveless && ((!o.vest && !o.coat) || o.carry)){ const bm = M(0xe8e0d0), pk = []; for (let k = 0; k < 4; k++) pk.push(add(torso, SPH, bm, 0, .2 + k * .11, -.196 - (k > 1 ? .02 : 0), .01, .01, .006, false));
+    for (const s of [-1, 1]){ pk.push(add(torso, BOX, o.top, s * .09, .44, -.205, .075, .075, .02, false)); pk.push(add(torso, BOX, o.top, s * .09, .48, -.212, .078, .025, .012, false)); } rig.opt.pockets = pk; }
   if (o.vest){ const v = []; v.push(add(torso, T(.225, .19, .44), o.vest, 0, .36, 0, 1)); for (let k = 0; k < 3; k++) v.push(add(torso, SPH, metal, 0, .26 + k * .1, -.215, .012, .012, .012, false)); rig.opt.vest = v; }
   if (o.coat){ const c = []; c.push(add(torso, T(.235, .2, .5), o.coat, 0, .33, 0, 1)); for (const s of [-1, 1]) c.push(add(torso, BOX, o.coat, s * .08, .45, -.2, .07, .26, .03));
     for (const [x, z] of [[-.1, -.06], [.1, -.06], [0, .14]]){ const t = new THREE.Group(); t.position.set(x, .06, z); torso.add(t); const m = add(t, BOX, o.coat, 0, -.4, 0, x ? .17 : .36, .8, .03); c.push(m); rig.tails.push(t); }
@@ -1071,9 +1075,11 @@ function makePerson(o){
     add(el, SPH, am, 0, 0, 0, .053, .053, .053);
     add(el, T(.05, .043, .26), am, 0, -.13, 0, 1);
     add(el, T(.048, .048, .03), o.cuff || am, 0, -.25, 0, 1);
+    if (!TOUCH && !o.sleeveless && !o.coat) add(el, T(.058, .058, .05), am, 0, -.02, 0, 1);
     const hand = new THREE.Group(); hand.position.y = -.29; el.add(hand);
     const gl = o.gloves || sk;
-    add(hand, BOX, gl, 0, -.02, 0, .055, .1, .08); add(hand, BOX, gl, -s * .03, .0, -.03, .025, .06, .025);
+    if (TOUCH){ add(hand, BOX, gl, 0, -.02, 0, .055, .1, .08); add(hand, BOX, gl, -s * .03, .0, -.03, .025, .06, .025); }
+    else { add(hand, BOX, gl, 0, -.015, 0, .05, .075, .08); for (let k = 0; k < 4; k++) add(hand, BOX, gl, 0, -.075, -.03 + k * .02, .04, .055, .017).rotation.x = -.15; add(hand, BOX, gl, -s * .028, -.02, -.035, .02, .055, .02).rotation.z = s * .4; }
     rig.arms.push({sh, el, hand});
   }
   // head & face
@@ -1082,21 +1088,24 @@ function makePerson(o){
   add(head, SPH, sk, 0, .04, -.02, .1, .075, .1);
   add(head, BOX, sk, 0, .095, -.128, .03, .05, .04).rotation.x = -.25;           // nose
   for (const s of [-1, 1]){ add(head, SPH, sk, s * .118, .1, 0, .02, .035, .025);   // ears
-    add(head, SPH, M(0xf4f0e8), s * .045, .13, -.112, .02, .014, .01, false); add(head, SPH, M(0x2a1a10), s * .045, .13, -.12, .01, .01, .006, false);
+    add(head, SPH, M(0xf4f0e8), s * .045, .13, -.112, .02, .014, .01, false); add(head, SPH, o.eye || M(0x3a2414), s * .045, .13, -.12, .01, .01, .006, false);
+    if (!TOUCH){ add(head, SPH, M(0x0a0604), s * .045, .13, -.125, .005, .005, .003, false); add(head, SPH, new THREE.MeshBasicMaterial({color:0xffffff}), s * .042, .134, -.127, .002, .002, .001, false); add(head, SPH, M(0xe08a7a, {transparent:true, opacity:.35}), s * .068, .085, -.098, .03, .02, .012, false); add(head, SPH, M(0x2a1410), s * .014, .072, -.143, .007, .005, .005, false); }
     add(head, BOX, o.brow || M(0x2a1a10), s * .046, .158, -.118, .04, .01, .01, false).rotation.z = -s * .12; }
   add(head, BOX, M(0x5a2a22), 0, .045, -.118, .04, .008, .01, false);              // mouth
+  if (!TOUCH) add(head, BOX, M(0x9a5a4a), 0, .036, -.116, .036, .007, .01, false);
   if (o.unibrow) add(head, BOX, M(0x120a04), 0, .162, -.122, .15, .022, .02, false).rotation.z = 0;
   if (!TOUCH) for (const s of [-1, 1]) rig.lids.push(add(head, BOX, sk, s * .045, .15, -.121, .036, .006, .012, false));
   if (o.hairMat){ rig.opt.hair = add(head, BOX, o.hairMat, 0, .02, .07, .25, .36, .1); }
   if (o.braids){ const br = []; for (const s of [-1, 1]){ const b = new THREE.Group(); b.position.set(s * .1, .08, .06); head.add(b); for (let k = 0; k < 5; k++) add(b, SPH, o.braidMat || o.hairMat, 0, -.06 - k * .075, .03 + k * .012, .042 - k * .003, .05, .042, false); add(b, SPH, M(0xe84a7a), 0, -.44, .09, .03, .03, .03, false); br.push(b); }
-    br.push(add(head, SPH, o.braidMat || o.hairMat, 0, .17, -.06, .13, .06, .1, false)); rig.opt.braids = br;
+    br.push(add(head, SPH, o.braidMat || o.hairMat, 0, .205, -.03, .125, .045, .1, false)); rig.opt.braids = br;
     const lm = M(0x1a0f08); rig.opt.lashes = []; for (const s of [-1, 1]) rig.opt.lashes.push(add(head, BOX, lm, s * .05, .148, -.123, .045, .008, .01, false)); rig.opt.lashes.push(add(head, BOX, M(0xc0485a), 0, .045, -.12, .045, .012, .012, false)); }
   add(head, SPH, o.hairShort || M(0x2a1a10), 0, .15, .02, .122, .1, .13);           // short hair under the hat
   if (o.beardMat) rig.opt.beard = add(head, SPH, o.beardMat, 0, .03, -.06, .105, .085, .08);
   if (o.mustache) rig.opt.must = add(head, BOX, o.mustache === true ? M(0x2a1a10) : o.mustache, 0, .065, -.128, .1, .022, .02);
   if (o.mask) rig.opt.mask = add(head, BOX, o.mask, 0, .06, -.07, .24, .1, .13);
   if (o.hat){ add(head, T(.3, .3, .02, 24), o.hat, 0, .21, 0, 1).scale.z = .92; add(head, T(.12, .14, .17, 16), o.hat, 0, .3, 0, 1);
-    add(head, BOX, M(0x000000, {transparent:true, opacity:.25}), 0, .385, 0, .06, .015, .18, false); add(head, T(.142, .142, .035, 16), o.hatBand || M(0x1a1410), 0, .24, 0, 1); }
+    add(head, BOX, M(0x000000, {transparent:true, opacity:.25}), 0, .385, 0, .06, .015, .18, false);
+    if (!TOUCH) for (const s of [-1, 1]){ const b = add(head, BOX, o.hat, s * .272, .228, 0, .05, .012, .3, false); b.rotation.z = -s * .3; } add(head, T(.142, .142, .035, 16), o.hatBand || M(0x1a1410), 0, .24, 0, 1); }
   if (o.bonnet) add(head, SPH, o.bonnet, 0, .16, .03, .16, .14, .16);
   // weapons carried on the body (player): rifle and shotgun on the back
   if (o.carry){ const r = gunMesh('rifle'); r.position.set(.05, .4, .17); r.rotation.set(0, 0, .6); r.rotation.order = 'ZXY'; r.rotateX(-Math.PI / 2); torso.add(r); rig.backRifle = r;
@@ -1704,7 +1713,7 @@ function applyChar(c){
   if (c.vest) vest.color.setHex(c.vest); if (c.hair) hairM.color.setHex(c.hair); if (c.beard) beardM.color.setHex(c.beard); if (c.coat) coatM.color.setHex(c.coat);
   for (const r of playerRigs){ const o = r.opt;
     o.hair.visible = !!c.hair; o.beard.visible = !!c.beard; o.must.visible = !!c.mustache || !!c.beard; o.mask.visible = !!c.mask; o.scarf.visible = !c.mask;
-    o.vest.forEach(m => m.visible = !!c.vest); o.coat.forEach(m => m.visible = !!c.coat); if (o.braids) o.braids.forEach(m => m.visible = !!c.braids); if (o.lashes) o.lashes.forEach(m => m.visible = !!c.lashes); }
+    o.vest.forEach(m => m.visible = !!c.vest); o.coat.forEach(m => m.visible = !!c.coat); if (o.braids) o.braids.forEach(m => m.visible = !!c.braids); if (o.pockets) o.pockets.forEach(m => m.visible = !c.vest && !c.coat); if (o.lashes) o.lashes.forEach(m => m.visible = !!c.lashes); }
   const sc = c.scale || 1; for (const r of playerRigs) r.root.scale.setScalar(sc); RIDER_Y = 1.2 + .95 * (1 - sc) * .9;
   applyOutfit(); P.maxHp = c.hp + (P.armor ? 25 : 0) + (lvlOf(SV.xp).l - 1) * 5; P.hp = Math.min(P.hp, P.maxHp); if (!S.run) P.hp = P.maxHp; try { localStorage.setItem('dortnala_char', c.id); } catch(e){}
   if (typeof updateHealthHud === 'function') updateHealthHud();
@@ -2128,7 +2137,7 @@ function buildSaloon(sh){
   SAL.waiter = {rig:wt, x:sh.ix + 3, z:IZ - hd + 3.8, face:0, state:'idle', path:[], t:0, order:null, seat:null, tray:null};
   // patrons drinking
   [[1, 0x6a3a22], [5, 0x3a4a6a], [8, 0x5a5a3a], [12, 0x7a2a2a]].forEach(([si, c]) => { const st = SAL.seats[si]; const p = makePerson({skin:pick(skinCols), top:M(c), vest:Math.random() < .5 ? M(0x2a1a10) : null, pants:M(0x3a2a20), boots:M(0x2a1a10), hat:M(pick([0x5a3a22, 0x2a2a2a, 0x8a6a40])), mustache:Math.random() < .6});
-    sitPose(p); p.root.position.set(st.x, -.42, st.z); p.root.rotation.y = st.face; scene.add(p.root); keepers.push(p.root); st.taken = 'npc'; SAL.patrons.push({rig:p, ph:rnd(0, 6)}); placeOnTable(st, 'bira'); });
+    sitPose(p); p.root.position.set(st.x, -.42, st.z); p.root.rotation.y = st.face; scene.add(p.root); keepers.push(p.root); st.taken = 'npc'; SAL.patrons.push({rig:p, ph:rnd(0, 6), st}); placeOnTable(st, 'bira'); });
 }
 function sitPose(r){ r.legs.forEach((l, i) => { l.hip.rotation.set(1.45, 0, (i ? 1 : -1) * .08); l.knee.rotation.x = -1.45; }); r.arms.forEach((a, i) => { a.sh.rotation.set(.5, 0, (i ? -1 : 1) * .15); a.el.rotation.x = .9; }); r.body.position.y = 0; r.torso.rotation.y = 0; }
 const mugM = M(0xd8d0b8, {transparent:true, opacity:.85, roughness:.2}), beerM = M(0xd89a20, {roughness:.3}), foamM = M(0xf8f4e8), plateM = M(0xf0ece2), stewM = M(0x7a3a1a);
@@ -2151,7 +2160,7 @@ function setDrinkLevel(d){ const g = d.mesh, L = Math.max(0, d.left), k = d.m.k;
   if (k === 'bira'){ const beer = g.children[1], foam = g.children[2]; beer.visible = L > .01; beer.scale.y = .2 * Math.max(.02, L); beer.position.y = .01 + .1 * Math.max(.02, L); foam.visible = L > .08; foam.position.y = .02 + .2 * L; foam.scale.y = .02 + .02 * L; }
   else if (k === 'viski'){ const liq = g.children[1]; liq.visible = L > .01; liq.scale.y = .06 * Math.max(.02, L); liq.position.y = .01 + .03 * Math.max(.02, L); }
   else { const c = g.children[1]; c.visible = L > .01; c.position.y = .012 + .083 * L; } }
-function drinkSip(){ const d = DRINK.cur; if (!P.seat || !d){ if (P.seat) toast('Önünde içecek yok — G ile garsonu çağır'); return; } if (DRINK.anim > 0) return; if (d.left <= .01){ toast('Bardak boş — G ile bir tane daha söyle'); return; }
+function drinkSip(){ if (CHEERS.t > 0) return; const d = DRINK.cur; if (!P.seat || !d){ if (P.seat) toast('Önünde içecek yok — G ile garsonu çağır'); return; } if (DRINK.anim > 0) return; if (d.left <= .01){ toast('Bardak boş — G ile bir tane daha söyle'); return; }
   DRINK.anim = .001; const hand = walker.arms[1].hand; hand.add(d.mesh); d.mesh.position.set(0, -.06, -.05); d.mesh.rotation.set(0, 0, 0); }
 function drinkAnim(dt, T){ const d = DRINK.cur; if (!d || DRINK.anim <= 0) return false; DRINK.anim += dt; const t = DRINK.anim, D = 2.2;
   const up = t < .55 ? sstep(t / .55) : t < 1.55 ? 1 : 1 - sstep((t - 1.55) / .55), tilt = t < .55 ? 0 : t < 1.55 ? Math.sin(Math.min(1, (t - .55) / .3) * Math.PI / 2) : 1 - sstep((t - 1.55) / .3);
@@ -2166,6 +2175,28 @@ function drinkAnim(dt, T){ const d = DRINK.cur; if (!d || DRINK.anim <= 0) retur
     if (d.left <= .01){ toast(m.k === 'bira' ? 'Bira bitti! Ahh, oh be… 🍺' : m.k === 'viski' ? 'Viski bitti, boğazın yandı! 🥃' : 'Kahve bitti, kendine geldin ☕'); d.item.t = 25; DRINK.cur = null; }
     else if (Math.random() < .35) toast(m.k === 'bira' ? pick(['Oh be! Buz gibi…', 'Mis gibi bira!', 'Bir yudum daha…']) : m.k === 'viski' ? 'Yakıyor ama iyi geliyor!' : 'Mis gibi kahve kokusu…'); }
   return true; }
+
+// ---------- cheers: clink glasses at the table ----------
+const CHEERS = {t:0, mates:[], clinked:false};
+function tableMates(){ const st = P.seat; if (!st) return []; const out = [];
+  SAL.patrons.forEach(pt => { if (pt.st && pt.st.table === st.table && pt.st !== st) out.push({kind:'npc', pt}); });
+  if (MP.on) for (const p of MP.players.values()){ const s = p.st; if (s && s.f && s.se >= 0 && SAL.seats[s.se] && SAL.seats[s.se].table === st.table && (s.in || '') === 'salon') out.push({kind:'mp', p}); }
+  return out; }
+function cheersStart(remote){ if (!P.seat){ return; } const d = DRINK.cur; if (!d || d.left <= .01){ if (!remote) toast('Tokuşturmak için önce bir içki söyle (G)'); return; } if (CHEERS.t > 0 || DRINK.anim > 0) return;
+  CHEERS.t = .001; CHEERS.clinked = false; CHEERS.mates = tableMates(); const hand = walker.arms[1].hand; hand.add(d.mesh); d.mesh.position.set(0, -.06, -.05); d.mesh.rotation.set(0, 0, 0);
+  CHEERS.mates.forEach(m => { if (m.kind === 'npc'){ m.pt.cheers = .001; if (!m.pt.mug){ m.pt.mug = itemMesh('bira'); m.pt.rig.arms[1].hand.add(m.pt.mug); m.pt.mug.position.set(0, -.06, -.05); } m.pt.mug.visible = true; } });
+  if (!remote && MP.on) mpSendAll({t:'cheers', id:MP.myId, n:MP.name, tb:P.seat.table});
+  if (!remote) toast(CHEERS.mates.length ? '🍻 Kadehler kalkıyor…' : '🍻 Masada kimse yok ama olsun, şerefe!'); }
+function cheersAnim(dt){ if (CHEERS.t <= 0) return false; const d = DRINK.cur; if (!d){ CHEERS.t = 0; return false; } CHEERS.t += dt; const t = CHEERS.t, D = 1.9;
+  const up = t < .45 ? sstep(t / .45) : t < 1.2 ? 1 : 1 - sstep((t - 1.2) / .6); const A = walker.arms[1], sh = .4 + up * 1.15, el = .9 - up * .6;
+  A.sh.rotation.set(sh, 0, -.05 - up * .25); A.sh.quaternion.setFromEuler(A.sh.rotation); A.el.rotation.x = el; d.mesh.rotation.x = -(sh + el) + .1 - (t > .45 && t < .75 ? .25 : 0); walker.head.rotation.x = .08 * up;
+  if (t > .5 && !CHEERS.clinked){ CHEERS.clinked = true; tone(2700, 2650, .18, 'sine', .06); tone(3400, 3300, .14, 'sine', .04, .02); tone(2100, 2050, .2, 'triangle', .03, .04); noise(.06, 5000, .04);
+    toast(pick(['ŞEREFE! 🍻', 'Sağlığa! 🍻', 'Dostluğa! 🍻', 'Vahşi Batı\'ya! 🍻'])); cheersFoam(); if (CHEERS.mates.length) gainXP(2); }
+  if (t >= D){ CHEERS.t = 0; scene.add(d.mesh); d.mesh.position.copy(d.home); d.mesh.rotation.set(0, 0, 0); setTimeout(() => { if (P.seat && DRINK.cur) drinkSip(); }, 150); }
+  return true; }
+function cheersFoam(){ const d = DRINK.cur; if (!d || d.m.k !== 'bira') return; const w = new THREE.Vector3(); d.mesh.getWorldPosition(w); for (let i = 0; i < 10; i++){ const m = new THREE.Mesh(SPH, M(0xfff8e8)); m.scale.setScalar(rnd(.015, .03)); m.position.copy(w).add(new THREE.Vector3(rnd(-.05, .05), .22, rnd(-.05, .05))); scene.add(m); const v = new THREE.Vector3(rnd(-.6, .6), rnd(.6, 1.4), rnd(-.6, .6)); let life = .6; const tick = () => { life -= .016; v.y -= .05; m.position.addScaledVector(v, .016); if (life > 0) requestAnimationFrame(tick); else scene.remove(m); }; tick(); } }
+function patronCheers(pt, dt){ if (!(pt.cheers > 0)) return false; pt.cheers += dt; const t = pt.cheers, up = t < .45 ? sstep(t / .45) : t < 1.2 ? 1 : 1 - sstep((t - 1.2) / .6), A = pt.rig.arms[1], sh = .4 + up * 1.15, el = .9 - up * .6;
+  A.sh.rotation.set(sh, 0, -.05 - up * .25); A.el.rotation.x = el; if (pt.mug) pt.mug.rotation.x = -(sh + el) + .1; pt.rig.head.rotation.x = .05; if (t > 1.9){ pt.cheers = 0; if (pt.mug) pt.mug.visible = false; } return true; }
 function standUp(){ const st = P.seat; if (!st) return; if (DRINK.anim > 0){ DRINK.anim = 2.2; drinkAnim(0, 0); } if (DRINK.cur){ DRINK.cur.item.t = 20; DRINK.cur = null; } st.taken = null; P.seat = null; S.x = st.x + st.side * .7; S.z = st.z + .9; walker.root.position.y = 0; }
 const SIRNAME = () => CH.id === 'leyla' || CH.fem ? 'hanımefendi' : 'bayım';
 function callWaiter(){ const w = SAL.waiter; if (w.state !== 'idle'){ toast('Garson geliyor, biraz bekle'); return; }
@@ -2198,7 +2229,7 @@ function updateSaloon(dt, T){
   else if (w.state === 'idle'){ w.t += dt; if (w.t > 6){ w.t = 0; w.path = [{x:sh.ix + rnd(-5, 5), z:IZ - sh.hd + 3.8}]; } }
   r.root.position.set(w.x, 0, w.z); r.root.rotation.y = w.face; poseWalk(r, w.ph || 0, w.path.length ? 1 : 0); if (w.tray) { r.arms[0].sh.rotation.set(1.2, 0, .2); r.arms[0].el.rotation.x = .9; }
   // patrons sip now and then
-  SAL.patrons.forEach(p => { p.ph += dt; const k = Math.max(0, Math.sin(p.ph * .6)); p.rig.arms[1].sh.rotation.x = .5 + k * 1.3; p.rig.arms[1].el.rotation.x = .9 + k * .9; p.rig.head.rotation.x = -k * .2; });
+  SAL.patrons.forEach(p => { if (patronCheers(p, dt)) return; p.ph += dt; const k = Math.max(0, Math.sin(p.ph * .6)); p.rig.arms[1].sh.rotation.x = .5 + k * 1.3; p.rig.arms[1].el.rotation.x = .9 + k * .9; p.rig.head.rotation.x = -k * .2; });
   // table items fade out after a while
   for (let i = SAL.items.length - 1; i >= 0; i--){ const it = SAL.items[i]; if (it.st.taken === 'npc') continue; it.t -= dt; if (it.t <= 0){ scene.remove(it.m); SAL.items.splice(i, 1); } }
   // honky-tonk piano while inside
@@ -2208,8 +2239,9 @@ function updateSaloon(dt, T){
 }
 function seatedUpdate(dt, T){ const st = P.seat; S.x = st.x; S.z = st.z; S.y = 0; F.vx = F.vz = 0; F.face = st.face; S.head = st.face;
   walker.root.position.set(S.x, -.42, S.z); walker.root.rotation.y = st.face; sitPose(walker);
-  { const db = $('drinkBtn'); if (db){ const want = DRINK.cur ? 'block' : 'none'; if (db.style.display !== want) db.style.display = want; } }
-  if (drinkAnim(dt, T)){}
+  { const db = $('drinkBtn'); if (db){ const want = DRINK.cur ? 'block' : 'none'; if (db.style.display !== want){ db.style.display = want; $('cheersBtn').style.display = want; } } }
+  if (cheersAnim(dt)){}
+  else if (drinkAnim(dt, T)){}
   else if (P.sip > 0){ P.sip -= dt; const k = Math.max(0, Math.sin(T * 1.6)); walker.arms[1].sh.rotation.x = .5 + k * 1.3; walker.arms[1].el.rotation.x = .9 + k * .9; walker.head.rotation.x = -k * .2; }
   const im = Math.hypot((keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD) ? 1 : 0, 0) + Math.hypot(joy.x, joy.y); if (im > .5 && !S.talk) standUp(); }
 
@@ -2283,7 +2315,7 @@ function interactTarget(){
   if (S.inside === CAMI) return camiTargets();
   if (S.inside === MANOR) return manorTargets();
   if (S.inside){ const sh = S.inside;
-    if (P.seat) return SAL.waiter.state === 'idle' ? {label:'Garsonu çağır' + (DRINK.cur && !TOUCH ? '  ·  [B] İç' : ''), fn:callWaiter} : {label:'Garson ilgileniyor…', fn:() => {}};
+    if (P.seat) return SAL.waiter.state === 'idle' ? {label:'Garsonu çağır' + (DRINK.cur && !TOUCH ? '  ·  [B] İç  ·  [C] Şerefe' : ''), fn:callWaiter} : {label:'Garson ilgileniyor…', fn:() => {}};
     if (Math.hypot(S.x - sh.ix, S.z - (IZ + sh.hd - .6)) < 1.6) return {label:'Dışarı çık', fn:exitShop};
     if (S.z < IZ - sh.hd + 4.4 && Math.abs(S.x - sh.ix) < (sh.id === 'salon' ? 7 : 3.6)) return {label:sh.keeperName + ' ile konuş', fn:() => shopDialog(sh)};
     if (sh.id === 'salon'){ const st = seatNear(); if (st) return {label:'Masaya otur', fn:() => sitDown(st)}; }
@@ -2415,6 +2447,7 @@ function mpHandle(msg, fromId){
   else if (msg.t === 'boom'){ const bp = new THREE.Vector3(...msg.p); explode(bp, true); const dp = Math.hypot(bp.x - S.x, bp.z - S.z); if (dp < 7 && MP.pvp) pvpHurt({id:msg.id, n:(MP.players.get(msg.id) || {}).name || '?', d:Math.round(60 * (1 - dp / 8) * .7), h:0}); }
   else if (msg.t === 'hit'){ if (msg.to === MP.myId) pvpHurt(msg); }
   else if (msg.t === 'kill'){ pvpKillMsg(msg); }
+  else if (msg.t === 'cheers'){ const p = MP.players.get(msg.id); if (p) p.cheersT = .001; if (P.seat && P.seat.table === msg.tb && S.inside && S.inside.id === 'salon'){ chatLine('🍻 ' + msg.n + ' kadeh kaldırdı!'); cheersStart(true); } }
   else if (msg.t === 'pvp'){ pvpSet(!!msg.on); chatLine(msg.on ? '⚔️ Ev sahibi PvP\'yi açtı: oyuncular birbirini vurabilir' : '🕊️ Ev sahibi PvP\'yi kapattı'); }
   else if (msg.t === 'chat'){ chatLine('💬 ' + msg.n + ': ' + msg.m); }
   else if (msg.t === 'treat' && msg.to === MP.myId){ chatLine('🍺 ' + msg.n + ' sana bira ısmarladı!'); if (P.seat && SAL.waiter.state === 'idle'){ SAL.waiter.seat = P.seat; order(MENU[0], true); } else { P.inv['Bira'] = (P.inv['Bira'] || 0); toast(msg.n + ' sana bira ısmarladı! Masaya otur, garson getirsin.'); } }
@@ -2501,7 +2534,8 @@ function updateMP(dt, T){
     p.x += (s.x - p.x) * k; p.y += (s.y - p.y) * k; p.z += (s.z - p.z) * k; p.h = ang(p.h, s.h); p.hx += (s.hx - p.hx) * k; p.hz2 += (s.hz - p.hz2) * k; p.hh = ang(p.hh, s.hh);
     const sameRoom = (s.in || '') === (S.inside ? S.inside.id : ''); const stale = now - p.last > 6000, hide = stale || !sameRoom; p.phase += dt * Math.max(.5, s.s) * (s.f ? 2.4 : 1.1);
     if (s.f){ p.walker.root.visible = !hide; p.walker.root.position.set(p.x, p.y, p.z); p.walker.root.rotation.y = p.h; poseWalk(p.walker, p.phase, Math.min(1.3, s.s / 3.4));
-      if (s.se >= 0 && SAL.seats[s.se]){ const st = SAL.seats[s.se]; p.walker.root.position.set(st.x, -.42, st.z); p.walker.root.rotation.y = st.face; sitPose(p.walker); if (s.dr){ const k = Math.max(0, Math.sin(T * 1.6)); p.walker.arms[1].sh.rotation.x = .5 + k * 1.3; p.walker.arms[1].el.rotation.x = .9 + k * .9; } }
+      if (s.se >= 0 && SAL.seats[s.se]){ const st = SAL.seats[s.se]; p.walker.root.position.set(st.x, -.42, st.z); p.walker.root.rotation.y = st.face; sitPose(p.walker); if (s.dr){ const k = Math.max(0, Math.sin(T * 1.6)); p.walker.arms[1].sh.rotation.x = .5 + k * 1.3; p.walker.arms[1].el.rotation.x = .9 + k * .9; }
+        if (p.cheersT > 0){ p.cheersT += dt; const t = p.cheersT, up = t < .45 ? sstep(t / .45) : t < 1.2 ? 1 : 1 - sstep((t - 1.2) / .6); p.walker.arms[1].sh.rotation.set(.4 + up * 1.15, 0, -.05 - up * .25); p.walker.arms[1].el.rotation.x = .9 - up * .6; if (t > 1.9) p.cheersT = 0; } }
       if (s.ps) passRemote(p, s, hide);
       if (s.a){ p.walker.arms[1].sh.rotation.set(1.5, 0, .05); p.walker.arms[1].el.rotation.x = 0; }
       p.hz.position.set(p.hx, H(p.hx, p.hz2), p.hz2); p.hz.rotation.y = p.hh; p.rider.root.visible = false; }
@@ -2608,7 +2642,8 @@ const BREEDS = [
   {id:'kir', name:'Kır at (beyaz)', coat:0xe8e4da, mane:0xb8b0a0, price:150, lvl:2, spd:1.1, st:1, desc:'Hız +%10'},
   {id:'alaca', name:'Alaca (benekli)', coat:0xf0ece4, mane:0x2a1a10, price:180, lvl:2, spd:1.05, st:1.2, desc:'Hız +%5, nefes +%20', spots:true},
   {id:'yagiz', name:'Yağız (siyah)', coat:0x1a1412, mane:0x0a0806, price:220, lvl:3, spd:1.05, st:1.4, desc:'Nefes +%40'},
-  {id:'kula', name:'Kula (sarı)', coat:0xc89a50, mane:0x4a3020, price:300, lvl:4, spd:1.18, st:1.15, desc:'Hız +%18, nefes +%15'}];
+  {id:'kula', name:'Kula (sarı)', coat:0xc89a50, mane:0x4a3020, price:300, lvl:4, spd:1.18, st:1.15, desc:'Hız +%18, nefes +%15'},
+  {id:'simsek', name:'Şimşek (Arap atı)', coat:0x9a4a1a, mane:0xf0e0b8, price:250, lvl:4, spd:1.4, st:1.3, desc:'ÇOK ÇOK HIZLI: hız +%40, nefes +%30'}];
 let HB = BREEDS[0]; const spots = [];
 function applyBreed(id){ HB = BREEDS.find(b => b.id === id) || BREEDS[0]; coat.color.setHex(HB.coat); coatD.color.setHex(HB.mane);
   if (!spots.length){ const sm = M(0x2a1a10); for (const [x, y, z, s] of [[.3, 1.6, .2, .3], [-.32, 1.5, -.4, .26], [.28, 1.45, .7, .22], [-.3, 1.7, .5, .3], [0, 1.95, .3, .25]]) spots.push(add(hb, SPH, sm, x, y, z, s, s * .8, s, false)); }
@@ -2650,7 +2685,7 @@ const CLOTH = {
 const CLOTHMAT = () => ({hat:hatM, shirt:shirt, vest:vest, jeans:jeans, coat:coatM, scarf:scarf});
 function applyOutfit(){ const o = SV.outfit; if (!o) return; const m = CLOTHMAT();
   for (const k in o){ if (o[k] === -1) continue; m[k].color.setHex(o[k]); }
-  for (const r of playerRigs){ if ('vest' in o) r.opt.vest.forEach(x => x.visible = o.vest !== -1); if ('coat' in o) r.opt.coat.forEach(x => x.visible = o.coat !== -1); } }
+  for (const r of playerRigs){ if ('vest' in o) r.opt.vest.forEach(x => x.visible = o.vest !== -1); if ('coat' in o) r.opt.coat.forEach(x => x.visible = o.coat !== -1); if (r.opt.pockets) r.opt.pockets.forEach(x => x.visible = !r.opt.vest[0].visible && !r.opt.coat[0].visible); } }
 function tailorDialog(wardrobe){ const ch = Object.entries(CLOTH).map(([k, c]) => ({t:c.name + (wardrobe ? '' : ' — $' + c.price), fn:() => tailorPick(k, wardrobe)}));
   if (SV.outfit) ch.push({t:'Karakterin ilk kıyafetine dön', fn:() => { SV.outfit = null; applyChar(CH); saveGame(); toast('İlk kıyafetine döndün'); closeDialog(); }});
   ch.push(bye); openDialog(wardrobe ? 'Gardırop' : 'Terzi Zehra', wardrobe ? 'Ne giymek istersin?' : 'Hoş geldin! En şık kovboy sen ol. Neye bakalım? (Paran: $' + P.money + ')', ch); }
@@ -3087,6 +3122,7 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space'){
   if (e.code === 'Tab' || e.code === 'KeyQ'){ e.preventDefault(); if (S.run) WMOPEN ? closeWeaponMenu() : openWeaponMenu(); return; } if (e.code === 'Escape'){ if (WMOPEN) closeWeaponMenu(); if (BUILDOPEN) closeBuild(); }
   if (e.code === 'KeyK'){ CAMPOPEN ? closeCamp() : openCamp(); return; } if (e.code === 'Escape' && CAMPOPEN) closeCamp();
   if (e.code === 'KeyB' && !CREATIVE && P.seat){ drinkSip(); return; }
+  if (e.code === 'KeyC' && P.seat){ cheersStart(false); return; }
   if (e.code === 'KeyB' && CREATIVE){ BUILDOPEN ? closeBuild() : openBuild(); return; } if (e.code === 'KeyZ' && CREATIVE) undoPlace(); if (e.code === 'KeyU' && CREATIVE) toggleFly();
   if (dg >= 0 && dg < 7 && S.run) catCycle(dg);
   if ((e.code === 'KeyT' || e.code === 'Enter') && MP.on && S.run){ e.preventDefault(); openChat(); return; }
@@ -3141,7 +3177,7 @@ $('buildBtn').addEventListener('pointerdown', e => { e.preventDefault(); openBui
 ['pointerdown'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('jumpBtn').addEventListener(ev, () => flyUp = false));
 $('wclose').onclick = closeWeaponMenu; $('bclose').onclick = closeBuild; $('bundo').onclick = () => { undoPlace(); }; $('creative').onclick = startCreative;
 $('campBtn').addEventListener('pointerdown', e => { e.preventDefault(); openCamp(); }); $('pvpBtn').onclick = () => { if (MP.on && !MP.host){ toast('PvP ayarını sadece ev sahibi değiştirebilir'); return; } pvpSet(!MP.pvp); if (MP.on) mpSendAll({t:'pvp', on:MP.pvp}); toast(MP.pvp ? '⚔️ PvP açık' : '🕊️ PvP kapalı'); };
-$('photoBtn').addEventListener('pointerdown', e => { e.preventDefault(); photoOpen(); }); $('drinkBtn').addEventListener('pointerdown', e => { e.preventDefault(); drinkSip(); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
+$('photoBtn').addEventListener('pointerdown', e => { e.preventDefault(); photoOpen(); }); $('drinkBtn').addEventListener('pointerdown', e => { e.preventDefault(); drinkSip(); }); $('cheersBtn').addEventListener('pointerdown', e => { e.preventDefault(); cheersStart(false); }); $('campClose').onclick = closeCamp; $('campUndo').onclick = () => { removeLastCamp(); };
 $('mpOpen').onclick = () => { $('mpName').value = MP.name || CH.name; $('start').classList.add('hidden'); $('mpPanel').classList.remove('hidden'); mpStatus(MP.on ? 'Odadasın: ' + MP.code : ''); };
 $('mpBack').onclick = () => { $('mpPanel').classList.add('hidden'); if (!S.run) $('start').classList.remove('hidden'); };
 $('mpHostBtn').onclick = mpHost; $('mpJoinBtn').onclick = () => mpJoin(); $('mpPlay').onclick = mpStartPlaying; $('mpLeaveBtn').onclick = () => { mpLeave(); mpStatus('Odadan çıktın'); $('mpHostBox').classList.add('hidden'); };
