@@ -338,6 +338,7 @@ body:not(.playing) .touch,body:not(.playing) #tsec,body.talking .touch,body.talk
     <div class="chooseRow">
       <button id="pickDortnala" class="choice"><span class="ic">🤠</span>Vahşi Batı: Dörtnala<small>Kovboylar, atlar, haydutlar, salon ve kasaba</small></button>
       <button id="pickWarsalt" class="choice"><span class="ic">⚔️</span>WARSALT<small>Ortaçağ savaşları · kılıç, kalkan, ok ve ordular</small></button>
+      <button id="pickBukalemun" class="choice"><span class="ic">🦎</span>BUKALEMUN<small>Kendini boya, saklan, bul · arkadaşlarınla online</small></button>
     </div>
   </div>
   <div class="card" id="dnModePick" style="display:none">
@@ -359,6 +360,7 @@ if (window.__GO !== 'pc' && window.__GO !== 'mobil'){ window.__GO = null;
   const go = m => { const u = new URL(location.href); u.searchParams.set('mod', m); location.href = u.toString(); };
   document.getElementById('goMobil').onclick = () => go('mobil'); document.getElementById('goPc').onclick = () => go('pc');
   document.getElementById('pickWarsalt').onclick = () => { location.href = 'kilic/'; };
+  document.getElementById('pickBukalemun').onclick = () => { location.href = 'bukalemun/'; };
   document.getElementById('pickDortnala').onclick = () => { document.getElementById('gamePick').style.display = 'none'; document.getElementById('dnModePick').style.display = ''; }; }
 </script>
 <script>
